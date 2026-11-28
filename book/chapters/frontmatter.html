@@ -1,0 +1,148 @@
+<!-- ======================================================================
+     COVER PAGE
+     ====================================================================== -->
+<section class="cover-page">
+  <div class="cover-top-bar"></div>
+  <div class="cover-side-accent"></div>
+
+  <div>
+    <div class="cover-kicker">LLM DESK-SIDE POCKET GUIDE · 轻量手边学习手册</div>
+    <h1 class="cover-title">拆开大语言模型</h1>
+    <p class="cover-subtitle-zh">从 Llama 2 7B 权重文件到前沿推理部署的系统入门指南</p>
+    <p class="cover-subtitle-en">Dissecting Large Language Models: A Practical Guide from Llama 2 7B to Modern Deployment</p>
+    <div class="cover-rule"></div>
+
+    <div class="cover-hero">
+      {{SVG:svg_cover_hero}}
+    </div>
+
+    <div class="cover-pillars">
+      <div class="cover-pillar">
+        <div class="cover-pillar-num">PART I · 第 1–3 章</div>
+        <div class="cover-pillar-title">拆开黑盒与推理本质</div>
+        <div class="cover-pillar-desc">从 13.5 GB 权重文件与 500 行代码出发，逐层拆解 FP16/BF16、Transformer、QKVO、KV Cache 与 Dense/MoE。</div>
+      </div>
+      <div class="cover-pillar teal">
+        <div class="cover-pillar-num">PART II · 第 4–6 章</div>
+        <div class="cover-pillar-title">训练、分类与科学评测</div>
+        <div class="cover-pillar-desc">打通预训练、SFT、RLHF/GRPO 与 LoRA；建立主流模型全景分类，学会看懂榜单、防刷榜与自建黄金评测集。</div>
+      </div>
+      <div class="cover-pillar amber">
+        <div class="cover-pillar-num">PART III · 第 7–8 章</div>
+        <div class="cover-pillar-title">量化部署与前沿工程</div>
+        <div class="cover-pillar-desc">掌握量化三对象、Prefill/Decode/MTP、显存带宽核算、推理引擎选型、双机实操、FDE 决策及 RAG/MCP/Agent 趋势。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cover-footer">
+    <div class="cover-badges">
+      <span class="cover-badge">由浅入深 · 系统构建</span>
+      <span class="cover-badge">核心术语中英双语</span>
+      <span class="cover-badge">矢量图解 + 实拍拆解</span>
+      <span class="cover-badge">A4 护眼打印版</span>
+    </div>
+    <div class="cover-edition">2026 修订版 · 每日案头翻阅</div>
+  </div>
+</section>
+
+<!-- ======================================================================
+     FRONT MATTER: SINGLE-PAGE PREFACE & COMPLETE TOC
+     ====================================================================== -->
+<section class="front-section">
+  <div class="chapter-header" style="margin-top:0; margin-bottom:2.6mm;">
+    <div class="chapter-part-label">PREFACE &amp; CONTENTS · 阅读指南与目录</div>
+    <h1 class="chapter-title">如何用好这本案头小书</h1>
+    <p class="chapter-subtitle-en">How to Use This Book &amp; Four-Stage Learning Map</p>
+  </div>
+
+  <p style="margin-bottom:2mm;">本书专为<strong>打印出来放在手边、每天花 15–20 分钟系统翻阅</strong>而设计。我们从把真实的 <strong>Llama 2 7B</strong> 模型在磁盘上亲手拆开起步，让你亲眼看懂 13.5 GB 文件与 500 行代码如何协作吐字，再由浅入深串联起 Transformer、量化精度、显存带宽、模型分类、科学评测、私有化部署与 RAG/Agent/MCP 前瞻趋势。</p>
+
+  <div class="two-col" style="margin:2mm 0 2.6mm 0;">
+    <div class="mini-card">
+      <h4>📖 每日阅读与记忆法</h4>
+      <ul>
+        <li><strong>先看图，再读文</strong>：定制矢量图 + 原视频拆解图建立直观空间感。</li>
+        <li><strong>背熟英文锚点</strong>：核心术语均标标准英文，读论文看配置不卡壳。</li>
+        <li><strong>睡前扫速记卡</strong>：每章末设“一句话速记”，附录 A 为一页公式卡。</li>
+      </ul>
+    </div>
+    <div class="mini-card">
+      <h4>🗺️ 四阶段成长路线（对应全书）</h4>
+      <ul>
+        <li><strong>地基</strong>：数据单位、浮点精度、权重拆解（第 1 章）。</li>
+        <li><strong>原理</strong>：Transformer、QKVO、KV Cache、训练四阶段（第 2–4 章）。</li>
+        <li><strong>选型</strong>：主流模型分类、<code>config.json</code>、科学评测（第 5–6 章）。</li>
+        <li><strong>实战</strong>：量化、带宽核算、引擎、双机与 Agent/MCP（第 7–8 章）。</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 style="margin:2.6mm 0 1.4mm 0;">全书目录 <span class="en">Table of Contents</span></h2>
+
+  <div class="toc-part-title">第一部分 · 拆开黑盒：从磁盘文件到语言生成（Part I: Anatomy &amp; Inference）</div>
+  <ul class="toc-list">
+    <li class="toc-item">
+      <span class="toc-ch-num">第 1 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">大模型是程序，还是文件？——Llama 2 7B 首次拆解</span><span class="toc-ch-en">Code, Weights &amp; Precision</span></span>
+      <span class="toc-ch-tags">bit/Byte · safetensors · BF16/FP8</span>
+    </li>
+    <li class="toc-item">
+      <span class="toc-ch-num">第 2 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">解剖 67 亿参数——Transformer 内部与 Dense/MoE 演进</span><span class="toc-ch-en">Architecture &amp; MoE</span></span>
+      <span class="toc-ch-tags">Embedding · Attention · SwiGLU · MoE</span>
+    </li>
+    <li class="toc-item">
+      <span class="toc-ch-num">第 3 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">一个字是怎么生成的？——推理五步、QKVO 与 KV Cache</span><span class="toc-ch-en">Inference &amp; KV Cache</span></span>
+      <span class="toc-ch-tags">Tokenize · Softmax · QKVO · GQA/MLA</span>
+    </li>
+  </ul>
+
+  <div class="toc-part-title">第二部分 · 智能从何而来：训练、全景分类与能力评测（Part II: Training, Taxonomy &amp; Eval）</div>
+  <ul class="toc-list">
+    <li class="toc-item">
+      <span class="toc-ch-num">第 4 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">数字如何“学会”思考？——预训练、后训练与 LoRA 微调</span><span class="toc-ch-en">Training &amp; LoRA</span></span>
+      <span class="toc-ch-tags">Pre-training · SFT · RLHF/DPO · GRPO</span>
+    </li>
+    <li class="toc-item">
+      <span class="toc-ch-num">第 5 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">主流模型全景图——分类范式、架构谱系与“身份证”解读</span><span class="toc-ch-en">Taxonomy &amp; Spec</span></span>
+      <span class="toc-ch-tags">Base/Chat/Reasoning/Omni · config.json</span>
+    </li>
+    <li class="toc-item">
+      <span class="toc-ch-num">第 6 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">如何科学查看、测试与对比模型能力？</span><span class="toc-ch-en">Benchmarks &amp; Evaluation</span></span>
+      <span class="toc-ch-tags">LMArena · SWE-bench · 防刷榜 · 自测集</span>
+    </li>
+  </ul>
+
+  <div class="toc-part-title">第三部分 · 工程落地与前瞻视野：量化、部署与 Agent 时代（Part III: Deployment &amp; Frontier）</div>
+  <ul class="toc-list">
+    <li class="toc-item">
+      <span class="toc-ch-num">第 7 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">模型部署全拆解——量化、硬件带宽、推理引擎与 FDE 实战</span><span class="toc-ch-en">Deploy</span></span>
+      <span class="toc-ch-tags">GPTQ/AWQ/GGUF · Prefill/Decode/MTP</span>
+    </li>
+    <li class="toc-item">
+      <span class="toc-ch-num">第 8 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">走向前瞻——RAG、Agent、MCP 与下一代演进趋势</span><span class="toc-ch-en">Agents, MCP &amp; Trends</span></span>
+      <span class="toc-ch-tags">RAG · Agent · MCP · API.md · 端云协同</span>
+    </li>
+  </ul>
+
+  <div class="toc-part-title">案头速查附录（Appendices）</div>
+  <ul class="toc-list">
+    <li class="toc-item">
+      <span class="toc-ch-num">附录 A</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">核心公式与工程速算一页卡</span><span class="toc-ch-en">One-Page Formula &amp; Memory Cheat Sheet</span></span>
+      <span class="toc-ch-tags">体积 · KV Cache · 吐字上限 · 十条铁律</span>
+    </li>
+    <li class="toc-item">
+      <span class="toc-ch-num">附录 B</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">核心中英双语词汇表 &amp; 每日复习清单</span><span class="toc-ch-en">Glossary A–Z &amp; 7-Day Checklist</span></span>
+      <span class="toc-ch-tags">37 个高频术语 · 7 天打卡 · 随手笔记</span>
+    </li>
+  </ul>
+</section>

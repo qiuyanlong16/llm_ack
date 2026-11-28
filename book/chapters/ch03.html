@@ -1,0 +1,100 @@
+<section class="chapter" id="ch03">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART I · 第一部分：拆开黑盒</div>
+    <h1 class="chapter-title" data-running="第 3 章 · 推理五步、QKVO 与 KV Cache">第 3 章：一个字是怎么生成的？——推理五步、QKVO 与 KV Cache</h1>
+    <p class="chapter-subtitle-en">How One Token Is Born: Autoregressive Inference, QKVO Attention &amp; KV Cache</p>
+  </div>
+
+  <p>静态的机器已经拆解完毕，现在通电开机。当你输入一句<strong>“天空为什么是蓝色的?”</strong>并按下回车，大模型并不是在脑海里打好整篇腹稿再一次性输出——它的唯一绝技，就是极其高速地<strong>“一次只猜下一个词元”</strong>，周而复始直到收尾。</p>
+
+  <h2>3.1 完整推演：一次回答的 5 步自回归循环 <span class="en">5-Step Autoregressive Inference</span></h2>
+  <p>整个<span class="term">推理</span>（<span class="term-en">Inference</span>）流程严格遵循以下五个步骤，并不断首尾相接形成<span class="term">自回归生成</span>（<span class="term-en">Autoregressive Generation</span>）：</p>
+
+  <div class="figure">
+    {{SVG:svg_inference_pipeline}}
+    <div class="figure-caption"><strong>图 3-1</strong>　大语言模型生成单个词元的 5 步前向流水线、自回归循环及解码采样控制直觉。</div>
+  </div>
+
+  <ol>
+    <li><strong>分词（<span class="term-en">Tokenization</span>）</strong>：分词器（通常基于 <span class="term-en">BPE, Byte-Pair Encoding</span> 算法）把字符串切成词元（<span class="term-en">Tokens</span>）并查表换成整数编号，例如 <code>[天空:31495, 为什么:30847, 是:30392, 蓝色:31909, 的:30210, ?:30882]</code>。英文常见词约 1 词 = 1 Token，中文在现代大词表模型中约 1–1.5 个汉字 = 1 Token（Llama 2 早期 32K 词表对中文切分较碎，Llama 3 / Qwen 已扩至 128K–152K 词表，中文效率翻倍）。</li>
+    <li><strong>查嵌入表（<span class="term-en">Embedding Lookup</span>）</strong>：拿着每个整数编号去词元嵌入表里取出对应的一行 4,096 维浮点数向量，并注入位置编码（现代主流为旋转位置编码 <span class="term-en">RoPE, Rotary Position Embedding</span>），让模型知道词的先后顺序。</li>
+    <li><strong>穿过 32 层 Transformer（<span class="term-en">Forward Pass</span>）</strong>：向量组从第 1 层流经第 32 层，每层经由 Attention 吸收上下文、经由 FFN 提炼加工。到第 32 层末尾，最后一个词元的向量已经浓缩了“接下来该回答什么”的全部语义信息。</li>
+    <li><strong>输出头打分与 Softmax（<span class="term-en">LM Head &amp; Logits</span>）</strong>：输出头矩阵把最后那个 4,096 维向量乘回 32,000 维原始分数（<span class="term-en">Logits</span>），再经 <code>Softmax</code> 函数归一化为总和为 100% 的概率分布（例如：<code>因为 41%</code>、<code>这是 17%</code>、<code>天空 9%</code>……）。</li>
+    <li><strong>采样选词与循环（<span class="term-en">Decoding &amp; Sampling</span>）</strong>：按解码策略挑出一个词元（比如选中“因为”），把它<strong>拼接回原句末尾</strong>，整条流水线再跑一轮去猜下一个字……每吐出 1 个词元，在稠密 7B 模型里几乎全部 67 亿参数都要参与一次计算！直到模型选中代表结束的特殊词元 <code>&lt;/s&gt;</code>（<span class="term-en">EOS, End of Sequence</span>），回答才真正停止。</li>
+  </ol>
+
+  <div class="shot-grid four">
+    <div class="shot-card">
+      <img src="../assets/cropped/fig_embed.png" alt="第2步：查表取出4096维向量">
+      <div class="shot-cap"><strong>② 查嵌入表：</strong>按 ID 取出 4,096 维向量。</div>
+    </div>
+    <div class="shot-card">
+      <img src="../assets/cropped/fig_prob.png" alt="第4-5步：概率分布与选中下一个词">
+      <div class="shot-cap"><strong>④–⑤ 选词：</strong>32,000 候选概率选中“因为”。</div>
+    </div>
+    <div class="shot-card">
+      <img src="../assets/cropped/fig_compute.png" alt="自回归循环与67亿次计算代价">
+      <div class="shot-cap"><strong>计算代价：</strong>每生成 1 词全 67 亿参数算一次。</div>
+    </div>
+    <div class="shot-card">
+      <img src="../assets/cropped/fig_eos.png" alt="命中EOS特殊结束词元">
+      <div class="shot-cap"><strong>终止条件：</strong>反复循环至命中 <code>&lt;/s&gt;</code> 结束。</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="mini-card">
+      <h4>🎛️ 解码超参数与上下文窗口</h4>
+      <ul>
+        <li><strong>温度（<code>Temperature</code>）</strong>：缩放 Logits 的尖锐度。<code>0</code> 几乎只选最高概率词（稳健确定）；<code>0.7–1.0</code> 增加发散创意；过高会胡言乱语。</li>
+        <li><strong>核采样（<code>Top-p</code>）与 <code>Top-k</code></strong>：先截断低概率长尾词再抽样，防止小概率怪词破坏语义连贯。</li>
+        <li><strong>上下文窗口（<code>Context Window</code>）</strong>：模型单次能“看见”的最大输入+输出总 Token 数（从 Llama 2 的 4K 演进到现代的 128K–1M+）。</li>
+      </ul>
+    </div>
+    <div class="mini-card">
+      <h4>🌫️ 为什么模型会产生“幻觉”？</h4>
+      <p style="margin-bottom:1.5mm;"><strong>幻觉（<span class="term-en">Hallucination</span>）</strong>不是程序 Bug，而是概率预测的副产品：模型本质上在生成“听起来最顺理成章的下一个词”，而不是在查数据库。</p>
+      <p style="margin-bottom:0;">当遇到训练数据里稀缺、过时或压根不存在的事实时，模型仍会被迫在 32,000 个词里挑概率最高的词继续续写，于是就会一本正经地编造引用、日期和代码 API。</p>
+    </div>
+  </div>
+
+  <h2>3.2 深入注意力机制：QKVO 与多头的直觉本质 <span class="en">QKVO &amp; Multi-Head Attention</span></h2>
+  <p>在步骤 ③ 的每一层中，最精妙的设计莫过于<span class="term">自注意力机制</span>（<span class="term-en">Self-Attention</span>）。你可以把它想象成在图书馆里查资料：每个词元向量 <code>X</code> 都会通过 3 个权重矩阵投影出三个角色——<strong>Query（查询）</strong>、<strong>Key（索引标签）</strong>、<strong>Value（信息内容）</strong>，最后再用 <strong>Output（<code>W_O</code>）</strong>融合输出。</p>
+
+  <div class="figure">
+    {{SVG:svg_qkvo_attention}}
+    <div class="figure-caption"><strong>图 3-2</strong>　QKVO 自注意力计算数据流：Q 与 K 算相似度权重，加权汇总 V 后由 W_O 整合多头结果。</div>
+  </div>
+
+  <ul>
+    <li><strong>为什么 <code>Q · Kᵀ</code> 点积能表示相关性？</strong>并非数学巧合，而是训练目标倒逼模型把语义/语法相关的特征调整到向量空间的相近方向，点积越大说明两个词元越“呼应”；除以 <code>√d_k</code> 则是为了防止维度过高导致点积数值爆炸、<code>Softmax</code> 梯度消失。</li>
+    <li><strong>什么是多头注意力（<span class="term-en">MHA, Multi-Head Attention</span>）？</strong>多头并没有凭空增加参数，而是把 4,096 维拆成 <strong>32 个独立的 128 维子空间</strong>。就像 32 位戴着不同滤镜的审稿人同时读这句话：1 号头盯主谓一致，2 号头盯代词指代，3 号头盯因果连词……最后把 32 份笔记拼接起来，通过 <code>W_O</code> 矩阵交叉融合成新的 4,096 维表示。</li>
+  </ul>
+
+  <h2>3.3 KV Cache 与注意力演进：MHA → GQA → MQA → MLA <span class="en">KV Cache &amp; Attention Variants</span></h2>
+  <p>仔细观察图 3-2 会发现一个巨大的效率漏洞：当生成第 1,001 个词元时，它需要和前面 1,000 个历史词元做注意力计算。如果每吐 1 个新字都要把前面 1,000 个字的 <code>K</code> 和 <code>V</code> 全部重算一遍，计算量会呈平方级爆炸！</p>
+  <p>工程上的标准解法是<span class="term">键值缓存</span>（<span class="term-en">KV Cache</span>）：<strong>把每一层算过的历史 <code>K</code> 和 <code>V</code> 向量直接缓存在显存里</strong>，生成新词时只需算当前这 1 个新词的 <code>Q/K/V</code>，再与缓存里的历史 <code>K/V</code> 做匹配即可。代价是：<strong>KV Cache 占用的显存会随“上下文长度 × 并发数”线性暴涨！</strong></p>
+
+  <div class="box-formula">
+    <span class="formula-label">📐 核心公式 3-1：单 Token KV Cache 精确显存占用（极重要！）</span>
+    单 Token KV Cache 字节数 = 2 × dtype_bytes × num_hidden_layers × hidden_size × (num_kv_heads / num_q_heads)<br>
+    总 KV Cache 显存 = 单 Token 字节数 × 上下文长度 (SeqLen) × 并发批大小 (Batch Size)
+    <span class="formula-note">系数 2 代表 K 和 V 两份；FP16/BF16 时 dtype_bytes = 2；若开启 KV Cache FP8/INT8 量化则降为 1。</span>
+  </div>
+
+  <p class="lead-in">为了驯服长上下文（32K–200K+）下膨胀的 KV Cache，大模型注意力结构在过去三年经历了四代演进：</p>
+
+  <div class="figure">
+    {{SVG:svg_kv_cache_variants}}
+    <div class="figure-caption"><strong>图 3-3</strong>　注意力机制压缩 KV Cache 的四代演进：MHA → GQA → MQA → DeepSeek MLA 及显存实算对比。</div>
+  </div>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记（Daily Key Takeaways）</div>
+    <ul>
+      <li><strong>回答 = 不断猜下一个词</strong>：分词 → 查表 → 32 层计算 → Softmax 算概率 → 采样拼接，直到命中 <code>&lt;/s&gt;</code>。</li>
+      <li><strong>QKVO 各自归位</strong>：<code>Q</code> 问“找什么”，<code>K</code> 答“我是啥标签”，<code>V</code> 供“具体内容”，<code>O</code> 负责整合多头结果。</li>
+      <li><strong>部署长上下文必须算 KV Cache</strong>：现代模型普遍用 <strong>GQA</strong>（省 4–8 倍）或 <strong>MLA</strong>（省 90%+）叠加 <strong>KV 量化</strong>来防止显存溢出（OOM）。</li>
+    </ul>
+  </div>
+</section>

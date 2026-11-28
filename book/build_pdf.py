@@ -1,0 +1,115 @@
+"""
+Build print-ready A4 PDF for 《拆开大语言模型：从 Llama 2 7B 到前沿部署的轻量指南》.
+Assembles modular chapter HTMLs + inline vector SVGs + print.css -> Chrome headless PDF.
+"""
+import os
+import re
+import sys
+import subprocess
+from pathlib import Path
+
+BOOK_DIR = Path(__file__).resolve().parent
+ROOT_DIR = BOOK_DIR.parent
+DIST_DIR = BOOK_DIR / "dist"
+DIST_DIR.mkdir(parents=True, exist_ok=True)
+
+sys.path.insert(0, str(BOOK_DIR))
+import diagrams  # noqa: E402
+
+CHAPTER_ORDER = [
+    "frontmatter.html",
+    "ch01.html",
+    "ch02.html",
+    "ch03.html",
+    "ch04.html",
+    "ch05.html",
+    "ch06.html",
+    "ch07.html",
+    "ch08.html",
+    "appendix.html",
+]
+
+SVG_PATTERN = re.compile(r"\{\{SVG:([a-zA-Z0-9_]+)\}\}")
+
+
+def render_svgs(html: str) -> str:
+    def _replace(match: re.Match) -> str:
+        fn_name = match.group(1)
+        fn = getattr(diagrams, fn_name, None)
+        if fn is None:
+            raise ValueError(f"Unknown SVG diagram placeholder: {fn_name}")
+        return fn()
+    return SVG_PATTERN.sub(_replace, html)
+
+
+def build_html() -> Path:
+    css_text = (BOOK_DIR / "styles" / "print.css").read_text(encoding="utf-8")
+    parts = []
+    for fname in CHAPTER_ORDER:
+        raw = (BOOK_DIR / "chapters" / fname).read_text(encoding="utf-8")
+        # Fix relative asset paths from chapters/ -> dist/
+        raw = raw.replace("../assets/", "../assets/")
+        parts.append(render_svgs(raw))
+
+    full_html = f"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>拆开大语言模型：从 Llama 2 7B 到前沿部署的轻量指南</title>
+  <style>
+{css_text}
+  </style>
+</head>
+<body>
+{"".join(parts)}
+</body>
+</html>
+"""
+    out_html = DIST_DIR / "book_print.html"
+    out_html.write_text(full_html, encoding="utf-8")
+    print(f"[OK] Assembled HTML: {out_html} ({len(full_html):,} chars)")
+    return out_html
+
+
+def find_browser() -> str:
+    candidates = [
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+    ]
+    for path in candidates:
+        if os.path.exists(path):
+            return path
+    raise FileNotFoundError("Neither Chrome nor Edge found.")
+
+
+def compile_pdf(html_path: Path, pdf_path: Path) -> None:
+    browser = find_browser()
+    file_url = html_path.resolve().as_uri()
+    cmd = [
+        browser,
+        "--headless=new",
+        "--disable-gpu",
+        "--no-sandbox",
+        "--allow-file-access-from-files",
+        "--no-pdf-header-footer",
+        f"--print-to-pdf={pdf_path}",
+        file_url,
+    ]
+    print(f"[RUN] Compiling PDF via {os.path.basename(browser)}...")
+    res = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+    if res.returncode != 0 or not pdf_path.exists():
+        print("STDERR:", res.stderr)
+        raise RuntimeError(f"PDF compilation failed (rc={res.returncode})")
+
+    import fitz
+    doc = fitz.open(str(pdf_path))
+    print(f"[OK] Generated PDF: {pdf_path}")
+    print(f"     Pages: {len(doc)} | Size: {pdf_path.stat().st_size / 1024:.1f} KB")
+    doc.close()
+
+
+if __name__ == "__main__":
+    html_file = build_html()
+    pdf_out = ROOT_DIR / "LLM轻量学习手册_从Llama2到前沿部署.pdf"
+    compile_pdf(html_file, pdf_out)

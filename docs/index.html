@@ -1,0 +1,3139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>拆开大语言模型：从 Llama 2 7B 到前沿部署的轻量指南</title>
+  <meta name="description" content="一本轻量的、由浅入深的 LLM 学习书籍：从 Llama 2 7B 权重拆解到架构、训练、评测、量化部署与 Agent/MCP 前瞻趋势。">
+  <style>
+/* ==========================================================================
+   LLM 轻量学习手册 · Web & GitHub Pages 响应式电子书样式表
+   Supports Light (Paper), Sepia (护眼纸质), and Dark (夜间) themes + Mobile
+   ========================================================================== */
+
+:root {
+  --bg: #F4F6F9;
+  --paper: #FFFFFF;
+  --sidebar-bg: #FFFFFF;
+  --ink: #1A202C;
+  --ink-muted: #4A5568;
+  --ink-light: #64748B;
+  --navy: #1E3A5F;
+  --navy-soft: #2B4C7E;
+  --navy-tint: #EFF4FA;
+  --teal: #0F766E;
+  --teal-tint: #F0FDFA;
+  --amber: #B45309;
+  --amber-tint: #FFFBEB;
+  --surface: #F8FAFC;
+  --border: #CBD5E1;
+  --border-light: #E2E8F0;
+  --code-bg: #F1F5F9;
+  --shadow: 0 2px 14px rgba(15, 23, 42, 0.06);
+  --font-serif: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', Georgia, serif;
+  --font-sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'Consolas', 'JetBrains Mono', 'SFMono-Regular', monospace;
+  --sidebar-w: 280px;
+  --topbar-h: 54px;
+  --base-font: 16px;
+}
+
+[data-theme="sepia"] {
+  --bg: #ECE5D8;
+  --paper: #FBF7EE;
+  --sidebar-bg: #F6F0E3;
+  --ink: #2C241B;
+  --ink-muted: #5C4F40;
+  --ink-light: #7D6E5D;
+  --surface: #F4EDE0;
+  --navy-tint: #EAEFF5;
+  --teal-tint: #EAF5F2;
+  --amber-tint: #FAF1DB;
+  --border: #D5C8B3;
+  --border-light: #E5DAC7;
+  --code-bg: #EFE7D8;
+}
+
+[data-theme="dark"] {
+  --bg: #0B1120;
+  --paper: #111827;
+  --sidebar-bg: #0F172A;
+  --ink: #E2E8F0;
+  --ink-muted: #CBD5E1;
+  --ink-light: #94A3B8;
+  --navy: #93C5FD;
+  --navy-soft: #60A5FA;
+  --navy-tint: #172554;
+  --teal: #2DD4BF;
+  --teal-tint: #0D2F2E;
+  --amber: #FBBF24;
+  --amber-tint: #2B2110;
+  --surface: #1E293B;
+  --border: #334155;
+  --border-light: #1E293B;
+  --code-bg: #1E293B;
+  --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+}
+
+* { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  font-size: var(--base-font);
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  line-height: 1.78;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+/* Top Progress Bar */
+.progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 0%;
+  background: linear-gradient(90deg, #1E3A5F, #0F766E, #D97706);
+  z-index: 1200;
+  transition: width 0.08s linear;
+}
+
+/* Top Navigation Bar */
+.topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--topbar-h);
+  background: var(--sidebar-bg);
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  z-index: 1000;
+  font-family: var(--font-sans);
+  box-shadow: 0 1px 6px rgba(15, 23, 42, 0.04);
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.menu-btn {
+  display: none;
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  color: var(--navy);
+  font-weight: 800;
+  font-size: 15.5px;
+}
+
+.brand-badge {
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--teal-tint);
+  color: var(--teal);
+  border: 1px solid var(--teal);
+  padding: 1px 7px;
+  border-radius: 99px;
+}
+
+.topbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ctrl-btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s ease;
+}
+
+.ctrl-btn:hover {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+
+.ctrl-btn.primary {
+  background: #1E3A5F;
+  border-color: #1E3A5F;
+  color: #FFFFFF;
+}
+.ctrl-btn.primary:hover {
+  background: #0F766E;
+  border-color: #0F766E;
+  color: #FFFFFF;
+}
+
+/* Sidebar Navigation */
+.sidebar {
+  position: fixed;
+  top: var(--topbar-h);
+  left: 0;
+  bottom: 0;
+  width: var(--sidebar-w);
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border-light);
+  overflow-y: auto;
+  padding: 16px 14px 40px 14px;
+  font-family: var(--font-sans);
+  z-index: 900;
+  transition: transform 0.22s ease;
+}
+
+.search-wrap {
+  position: relative;
+  margin-bottom: 14px;
+}
+
+.search-input {
+  width: 100%;
+  padding: 8px 30px 8px 11px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  outline: none;
+}
+
+.search-input:focus {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.15);
+}
+
+.search-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: var(--ink-light);
+  cursor: pointer;
+  font-size: 14px;
+  display: none;
+}
+
+.search-results {
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--ink-muted);
+  display: none;
+}
+
+.search-hit {
+  display: block;
+  padding: 6px 8px;
+  margin-top: 4px;
+  border-radius: 5px;
+  background: var(--surface);
+  border: 1px solid var(--border-light);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.search-hit:hover { border-color: var(--teal); }
+.search-hit mark {
+  background: #FDE68A;
+  color: #1A202C;
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
+.nav-part {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--teal);
+  letter-spacing: 0.4px;
+  margin: 14px 0 6px 8px;
+  text-transform: uppercase;
+}
+
+.nav-link {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  text-decoration: none;
+  color: var(--ink-muted);
+  font-size: 13px;
+  line-height: 1.4;
+  margin-bottom: 2px;
+  transition: all 0.14s ease;
+}
+
+.nav-link:hover {
+  background: var(--surface);
+  color: var(--navy);
+}
+
+.nav-link.active {
+  background: var(--navy-tint);
+  color: var(--navy);
+  font-weight: 700;
+  border-left: 3px solid var(--teal);
+}
+
+.nav-num {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--teal);
+  min-width: 28px;
+}
+
+/* Main Content Container */
+.main-wrap {
+  margin-left: var(--sidebar-w);
+  padding: calc(var(--topbar-h) + 28px) 28px 64px 28px;
+  display: flex;
+  justify-content: center;
+}
+
+.book-container {
+  width: 100%;
+  max-width: 900px;
+}
+
+/* Book Cards (Each Cover / Preface / Chapter sits on a crisp paper sheet) */
+.cover-page, .front-section, .chapter {
+  background: var(--paper);
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  padding: 38px 46px 40px 46px;
+  margin-bottom: 28px;
+  position: relative;
+  overflow: hidden;
+  scroll-margin-top: calc(var(--topbar-h) + 18px);
+}
+
+/* Cover Styling */
+.cover-top-bar {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 7px;
+  background: linear-gradient(90deg, #1E3A5F 0%, #0F766E 65%, #D97706 100%);
+}
+.cover-side-accent {
+  position: absolute;
+  top: 7px; left: 0; bottom: 0;
+  width: 6px;
+  background: #1E3A5F;
+}
+
+.cover-kicker {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--teal);
+  margin-bottom: 10px;
+}
+
+.cover-title {
+  font-family: var(--font-sans);
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--navy);
+  margin: 0 0 10px 0;
+}
+
+.cover-subtitle-zh {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  margin: 0 0 6px 0;
+}
+
+.cover-subtitle-en {
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  color: var(--ink-light);
+  margin: 0 0 18px 0;
+}
+
+.cover-rule {
+  width: 72px;
+  height: 4px;
+  background: var(--teal);
+  margin-bottom: 20px;
+  border-radius: 2px;
+}
+
+.cover-hero {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #FFFFFF;
+  padding: 14px;
+  margin: 14px 0 22px 0;
+}
+
+.cover-pillars {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 14px 0 24px 0;
+}
+
+.cover-pillar {
+  border-top: 3px solid var(--navy);
+  padding-top: 10px;
+  font-family: var(--font-sans);
+}
+.cover-pillar.teal { border-top-color: var(--teal); }
+.cover-pillar.amber { border-top-color: var(--amber); }
+
+.cover-pillar-num { font-size: 11px; font-weight: 700; color: var(--ink-light); }
+.cover-pillar-title { font-size: 14.5px; font-weight: 700; color: var(--ink); margin: 4px 0; }
+.cover-pillar-desc { font-size: 12.5px; line-height: 1.55; color: var(--ink-muted); }
+
+.cover-footer {
+  border-top: 1px solid var(--border-light);
+  padding-top: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: var(--ink-light);
+}
+
+.cover-badges { display: flex; gap: 8px; flex-wrap: wrap; }
+.cover-badge {
+  background: var(--navy-tint);
+  color: var(--navy);
+  border: 1px solid var(--border);
+  padding: 3px 10px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.cover-edition { font-weight: 600; color: var(--ink-muted); }
+
+/* TOC inside Front Matter */
+.toc-part-title {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--teal);
+  margin: 18px 0 8px 0;
+  padding-bottom: 4px;
+  border-bottom: 1.5px solid var(--teal-tint);
+}
+.toc-list { list-style: none; padding: 0; margin: 0; }
+.toc-item {
+  display: grid;
+  grid-template-columns: 62px 1fr auto;
+  gap: 10px;
+  align-items: baseline;
+  padding: 8px 8px;
+  border-bottom: 1px dotted var(--border);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+.toc-item:hover { background: var(--surface); }
+.toc-ch-num { font-weight: 700; color: var(--navy); }
+.toc-ch-title { font-weight: 600; color: var(--ink); }
+.toc-ch-en { font-size: 12px; color: var(--ink-light); margin-left: 6px; }
+.toc-ch-tags { font-size: 11.5px; color: var(--ink-light); }
+
+/* Chapter Headers & Typography */
+.chapter-header {
+  border-left: 4px solid var(--navy);
+  padding: 4px 0 6px 16px;
+  margin-bottom: 20px;
+  background: linear-gradient(90deg, var(--navy-tint) 0%, transparent 80%);
+  border-radius: 0 6px 6px 0;
+}
+
+.chapter-part-label {
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--teal);
+  letter-spacing: 0.8px;
+  margin-bottom: 4px;
+}
+
+h1.chapter-title {
+  font-family: var(--font-sans);
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--navy);
+  line-height: 1.3;
+  margin: 0 0 4px 0;
+}
+
+.chapter-subtitle-en {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--ink-light);
+  margin: 0;
+}
+
+h2 {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--navy);
+  margin: 26px 0 12px 0;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--border-light);
+}
+h2 .en { font-size: 13px; font-weight: 500; color: var(--ink-light); margin-left: 6px; }
+
+h3 {
+  font-family: var(--font-sans);
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 18px 0 8px 0;
+}
+
+p { margin: 0 0 12px 0; }
+ul, ol { margin: 0 0 14px 0; padding-left: 22px; }
+li { margin-bottom: 6px; }
+strong { font-weight: 700; }
+
+.term { font-family: var(--font-sans); font-weight: 700; color: var(--navy); }
+.term-en { font-family: var(--font-sans); font-size: 0.9em; color: var(--teal); font-weight: 500; }
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  background: var(--code-bg);
+  color: var(--ink);
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border-light);
+}
+
+/* Callouts, Formulas & Summary Boxes */
+.box {
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin: 16px 0;
+}
+.box-title {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 700;
+  margin: 0 0 6px 0;
+}
+.box p:last-child, .box ul:last-child, .box ol:last-child { margin-bottom: 0; }
+
+.box-concept { background: var(--navy-tint); border-left: 4px solid var(--navy); }
+.box-concept .box-title { color: var(--navy); }
+.box-tip { background: var(--teal-tint); border-left: 4px solid var(--teal); }
+.box-tip .box-title { color: var(--teal); }
+.box-warn { background: var(--amber-tint); border-left: 4px solid var(--amber); }
+.box-warn .box-title { color: var(--amber); }
+
+.box-formula {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--navy-soft);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.65;
+  padding: 12px 16px;
+  margin: 14px 0;
+  overflow-x: auto;
+}
+.box-formula .formula-label {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--navy);
+  display: block;
+  margin-bottom: 5px;
+}
+.box-formula .formula-note {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  display: block;
+  margin-top: 6px;
+}
+
+.chapter-summary {
+  background: var(--teal-tint);
+  border: 1px solid var(--teal);
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin-top: 22px;
+}
+.chapter-summary-title {
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--teal);
+  margin-bottom: 8px;
+}
+.chapter-summary ul {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 13.8px;
+  line-height: 1.65;
+}
+
+/* Tables */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 14px 0 18px 0;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.55;
+  margin: 14px 0 18px 0;
+}
+
+thead th {
+  background: #1E3A5F;
+  color: #FFFFFF;
+  font-weight: 600;
+  text-align: left;
+  padding: 9px 11px;
+  border: 1px solid #1E3A5F;
+}
+
+tbody td {
+  padding: 8px 11px;
+  border: 1px solid var(--border-light);
+  vertical-align: top;
+}
+
+tbody tr:nth-child(even) {
+  background: var(--surface);
+}
+
+td.num, th.num {
+  text-align: right;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+/* Figures & Diagrams (Keep crisp light canvas in Dark Mode so SVG colors stay legible!) */
+.figure {
+  margin: 18px 0 22px 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #FFFFFF;
+  padding: 14px 16px 12px 16px;
+  cursor: zoom-in;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.figure:hover {
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.1);
+}
+.figure svg { width: 100%; height: auto; display: block; }
+.figure-caption {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  color: #4A5568;
+  text-align: center;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #E2E8F0;
+}
+.figure-caption strong { color: #1E3A5F; }
+
+/* Video Screenshot Grids */
+.shot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin: 16px 0 20px 0;
+}
+.shot-grid.four {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.shot-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.shot-card img {
+  max-width: 100%;
+  max-height: 290px;
+  height: auto;
+  border-radius: 6px;
+  cursor: zoom-in;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+}
+.shot-grid.four .shot-card img { max-height: 210px; }
+.shot-cap {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+  margin-top: 8px;
+  text-align: center;
+}
+.shot-cap strong { color: var(--navy); }
+
+/* Cards & Grids */
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 14px 0;
+}
+
+.mini-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  background: var(--surface);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.mini-card h4 { font-size: 14.5px; color: var(--navy); margin: 0 0 8px 0; }
+.mini-card ul { margin: 0; padding-left: 18px; }
+
+.kv-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 16px 0 20px 0;
+}
+.kv-card {
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--navy);
+  border-radius: 8px;
+  padding: 12px 10px;
+  background: var(--surface);
+  text-align: center;
+  font-family: var(--font-sans);
+}
+.kv-card.teal { border-top-color: var(--teal); }
+.kv-card.amber { border-top-color: var(--amber); }
+.kv-val { font-family: var(--font-mono); font-size: 18px; font-weight: 800; color: var(--navy); }
+.kv-card.teal .kv-val { color: var(--teal); }
+.kv-card.amber .kv-val { color: var(--amber); }
+.kv-lbl { font-size: 12px; color: var(--ink-muted); margin-top: 4px; }
+
+/* Appendix A Cheat Grid */
+.cheat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 14px 0 20px 0;
+}
+.cheat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--navy-soft);
+  border-radius: 6px;
+  padding: 12px 14px;
+  font-family: var(--font-mono);
+  font-size: 12.8px;
+  line-height: 1.6;
+}
+.cheat-card .formula-label {
+  font-family: var(--font-sans);
+  font-size: 13.2px;
+  font-weight: 700;
+  color: var(--navy);
+  display: block;
+  margin-bottom: 5px;
+}
+.cheat-card .sub-note {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: var(--ink-muted);
+  display: block;
+  margin-top: 5px;
+}
+
+.glossary-table td:first-child { font-weight: 700; color: var(--navy); white-space: nowrap; }
+.glossary-table td:nth-child(2) { color: var(--teal); font-weight: 600; white-space: nowrap; }
+
+/* Interactive Checklist */
+.checklist { list-style: none; padding-left: 2px; }
+.checklist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+.checklist li input[type="checkbox"] {
+  margin-top: 5px;
+  accent-color: #0F766E;
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.checklist li.done-item {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+
+.notes-box {
+  margin-top: 20px;
+  border: 1.5px dashed var(--border);
+  border-radius: 8px;
+  padding: 16px 18px;
+  background: var(--surface);
+}
+.notes-title { font-family: var(--font-sans); font-size: 14px; font-weight: 700; color: var(--navy); margin-bottom: 10px; }
+.desk-textarea {
+  width: 100%;
+  min-height: 120px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.65;
+  resize: vertical;
+}
+.note-line { display: none; }
+
+.colophon {
+  margin-top: 24px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-light);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: var(--ink-light);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+/* Modal (Lightbox & Quick VRAM/Speed Calculator) */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.72);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  padding: 20px;
+}
+.modal-backdrop.open { display: flex; }
+
+.lightbox-content {
+  max-width: 94vw;
+  max-height: 90vh;
+  background: #FFFFFF;
+  border-radius: 10px;
+  padding: 16px;
+  overflow: auto;
+  position: relative;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+}
+.lightbox-content img { max-width: 88vw; max-height: 82vh; display: block; margin: 0 auto; }
+.lightbox-content svg { width: min(1050px, 88vw); height: auto; display: block; }
+
+.calc-modal {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  width: min(500px, 95vw);
+  padding: 22px 24px;
+  font-family: var(--font-sans);
+  box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+}
+.calc-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-light);
+}
+.calc-header h3 { margin: 0; color: var(--navy); font-size: 16px; }
+.calc-close {
+  background: none; border: none; font-size: 20px; color: var(--ink-light); cursor: pointer;
+}
+.calc-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.calc-field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+.calc-field input, .calc-field select {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+}
+.calc-output {
+  background: var(--teal-tint);
+  border: 1px solid var(--teal);
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.75;
+}
+.calc-output strong { color: var(--teal); font-family: var(--font-mono); font-size: 14.5px; }
+
+/* Responsive Mobile Layout */
+@media (max-width: 960px) {
+  .menu-btn { display: inline-flex; }
+  .sidebar { transform: translateX(-100%); box-shadow: 4px 0 20px rgba(0,0,0,0.18); }
+  .sidebar.open { transform: translateX(0); }
+  .main-wrap { margin-left: 0; padding: calc(var(--topbar-h) + 16px) 12px 48px 12px; }
+  .cover-page, .front-section, .chapter { padding: 22px 18px 26px 18px; border-radius: 8px; }
+  .cover-title { font-size: 28px; }
+  .cover-pillars, .two-col, .cheat-grid, .kv-row { grid-template-columns: 1fr; }
+  .shot-grid, .shot-grid.four { grid-template-columns: repeat(2, 1fr); }
+  .toc-item { grid-template-columns: 56px 1fr; }
+  .toc-ch-tags { display: none; }
+  .brand-badge { display: none; }
+}
+
+@media print {
+  .topbar, .sidebar, .progress-bar, .modal-backdrop { display: none !important; }
+  .main-wrap { margin: 0; padding: 0; }
+  .cover-page, .front-section, .chapter { box-shadow: none; border: none; page-break-after: always; padding: 12mm; }
+}
+
+  </style>
+</head>
+<body>
+  <div class="progress-bar" id="progressBar"></div>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-btn" id="menuBtn" aria-label="目录">☰</button>
+      <a class="brand" href="#cover">
+        <span>📘 拆开大语言模型</span>
+        <span class="brand-badge">互动电子书 · GitHub Pages</span>
+      </a>
+    </div>
+    <div class="topbar-controls">
+      <button class="ctrl-btn" id="calcBtn" title="显存与吐字速度速算器">🧮 显存速算</button>
+      <button class="ctrl-btn" id="fontDec" title="缩小字号">A-</button>
+      <button class="ctrl-btn" id="fontInc" title="放大字号">A+</button>
+      <button class="ctrl-btn" id="themeBtn" title="切换主题">☀️ 纸白</button>
+      <button class="ctrl-btn primary" onclick="window.print()" title="打印或另存 PDF">🖨️ 打印</button>
+    </div>
+  </header>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="search-wrap">
+      <input type="text" class="search-input" id="searchInput" placeholder="搜索术语或内容（按 / 聚焦）...">
+      <button class="search-clear" id="searchClear" aria-label="清空">×</button>
+    </div>
+    <div class="search-results" id="searchResults"></div>
+
+    <a class="nav-link active" href="#cover"><span class="nav-num">封面</span><span>全书总览</span></a>
+    <a class="nav-link" href="#preface"><span class="nav-num">导读</span><span>阅读指南与目录</span></a>
+
+    <div class="nav-part">Part I · 拆开黑盒</div>
+    <a class="nav-link" href="#ch01"><span class="nav-num">01</span><span>程序还是文件？7B 拆解</span></a>
+    <a class="nav-link" href="#ch02"><span class="nav-num">02</span><span>67 亿参数与 Dense/MoE</span></a>
+    <a class="nav-link" href="#ch03"><span class="nav-num">03</span><span>推理五步、QKVO 与 KV Cache</span></a>
+
+    <div class="nav-part">Part II · 训练与评测</div>
+    <a class="nav-link" href="#ch04"><span class="nav-num">04</span><span>预训练、后训练与 LoRA</span></a>
+    <a class="nav-link" href="#ch05"><span class="nav-num">05</span><span>主流模型全景与 config.json</span></a>
+    <a class="nav-link" href="#ch06"><span class="nav-num">06</span><span>科学评测、榜单防坑与自测</span></a>
+
+    <div class="nav-part">Part III · 部署与前瞻</div>
+    <a class="nav-link" href="#ch07"><span class="nav-num">07</span><span>量化、带宽、引擎与 FDE</span></a>
+    <a class="nav-link" href="#ch08"><span class="nav-num">08</span><span>RAG、Agent、MCP 与趋势</span></a>
+
+    <div class="nav-part">案头附录</div>
+    <a class="nav-link" href="#appendix-a"><span class="nav-num">附A</span><span>核心公式与十条铁律</span></a>
+    <a class="nav-link" href="#appendix-b"><span class="nav-num">附B</span><span>37 个双语术语 &amp; 7天打卡</span></a>
+  </aside>
+
+  <main class="main-wrap">
+    <article class="book-container">
+<!-- ======================================================================
+     COVER PAGE
+     ====================================================================== -->
+<section class="cover-page" id="cover">
+  <div class="cover-top-bar"></div>
+  <div class="cover-side-accent"></div>
+
+  <div>
+    <div class="cover-kicker">LLM DESK-SIDE POCKET GUIDE · 轻量手边学习手册</div>
+    <h1 class="cover-title">拆开大语言模型</h1>
+    <p class="cover-subtitle-zh">从 Llama 2 7B 权重文件到前沿推理部署的系统入门指南</p>
+    <p class="cover-subtitle-en">Dissecting Large Language Models: A Practical Guide from Llama 2 7B to Modern Deployment</p>
+    <div class="cover-rule"></div>
+
+    <div class="cover-hero">
+      <svg viewBox="0 0 760 220" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="arr-cov" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E"/>
+    </marker>
+  </defs>
+  <!-- Stage 1: Disk -->
+  <rect x="10" y="22" width="158" height="174" rx="8" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="1.6"/>
+  <rect x="10" y="22" width="158" height="30" rx="8" fill="#1E3A5F"/>
+  <rect x="10" y="40" width="158" height="12" fill="#1E3A5F"/>
+  <text x="89" y="42" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">1. 磁盘拆解 Disk</text>
+  <rect x="21" y="66" width="136" height="44" rx="5" fill="#EFF4FA" stroke="#93C5FD"/>
+  <text x="89" y="84" text-anchor="middle" fill="#1E3A5F" font-size="10.2" font-weight="700">程序 Code</text>
+  <text x="89" y="100" text-anchor="middle" fill="#475569" font-size="8.6">&lt; 500 行 · 规定怎么算</text>
+  <rect x="21" y="122" width="136" height="60" rx="5" fill="#F0FDFA" stroke="#5EEAD4"/>
+  <text x="89" y="141" text-anchor="middle" fill="#0F766E" font-size="10.2" font-weight="700">权重 Weights</text>
+  <text x="89" y="157" text-anchor="middle" fill="#0F172A" font-size="9.2" font-family="'Consolas', 'Courier New', monospace" font-weight="700">6,738,415,616</text>
+  <text x="89" y="172" text-anchor="middle" fill="#475569" font-size="8.4">FP16 · 13.5 GB · 291 张量</text>
+
+  <line x1="171" y1="109" x2="195" y2="109" stroke="#0F766E" stroke-width="2" marker-end="url(#arr-cov)"/>
+
+  <!-- Stage 2: Architecture -->
+  <rect x="199" y="22" width="168" height="174" rx="8" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.6"/>
+  <rect x="199" y="22" width="168" height="30" rx="8" fill="#0F766E"/>
+  <rect x="199" y="40" width="168" height="12" fill="#0F766E"/>
+  <text x="283" y="42" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">2. 核心架构 Transformer</text>
+  <rect x="210" y="63" width="146" height="22" rx="4" fill="#CCFBF1" stroke="#14B8A6"/>
+  <text x="283" y="78" text-anchor="middle" fill="#0F766E" font-size="9" font-weight="700">Embedding (131M · 1.95%)</text>
+  <rect x="210" y="92" width="146" height="64" rx="4" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.2"/>
+  <text x="283" y="110" text-anchor="middle" fill="#1E3A5F" font-size="10" font-weight="700">32 × Transformer Block</text>
+  <text x="283" y="126" text-anchor="middle" fill="#334155" font-size="8.6">QKVO Attention + SwiGLU FFN</text>
+  <text x="283" y="143" text-anchor="middle" fill="#0F766E" font-size="8.8" font-weight="700">6.48B 参数 · 占 96.1%</text>
+  <rect x="210" y="163" width="146" height="22" rx="4" fill="#EDE9FE" stroke="#8B5CF6"/>
+  <text x="283" y="178" text-anchor="middle" fill="#5B21B6" font-size="9" font-weight="700">LM Head → Softmax (131M)</text>
+
+  <line x1="370" y1="109" x2="394" y2="109" stroke="#0F766E" stroke-width="2" marker-end="url(#arr-cov)"/>
+
+  <!-- Stage 3: Eval & Taxonomy (widened to 164px & cleanly padded) -->
+  <rect x="398" y="22" width="164" height="174" rx="8" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="1.6"/>
+  <rect x="398" y="22" width="164" height="30" rx="8" fill="#1E3A5F"/>
+  <rect x="398" y="40" width="164" height="12" fill="#1E3A5F"/>
+  <text x="480" y="42" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">3. 分类与评测 Eval</text>
+  <text x="410" y="76" fill="#1E3A5F" font-size="9.2" font-weight="700">● 模型家族谱系</text>
+  <text x="416" y="92" fill="#475569" font-size="8.2">Dense / MoE · Base / Chat</text>
+  <text x="416" y="106" fill="#475569" font-size="8.2">Reasoning · Omni · Embed</text>
+  <text x="410" y="130" fill="#0F766E" font-size="9.2" font-weight="700">● 科学能力评测</text>
+  <text x="416" y="146" fill="#475569" font-size="8.0">LMArena · SWE · GPQA</text>
+  <text x="416" y="160" fill="#475569" font-size="8.2">黄金自测集 &amp; 防刷榜掉点</text>
+  <text x="480" y="182" text-anchor="middle" fill="#B45309" font-size="8.2" font-weight="700">质量 × 速度 × 成本三维评估</text>
+
+  <line x1="565" y1="109" x2="589" y2="109" stroke="#0F766E" stroke-width="2" marker-end="url(#arr-cov)"/>
+
+  <!-- Stage 4: Deployment & Frontier -->
+  <rect x="593" y="22" width="157" height="174" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.6"/>
+  <rect x="593" y="22" width="157" height="30" rx="8" fill="#B45309"/>
+  <rect x="593" y="40" width="157" height="12" fill="#B45309"/>
+  <text x="671" y="42" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">4. 部署与前瞻 Deploy</text>
+  <rect x="604" y="64" width="135" height="25" rx="4" fill="#FFFBEB" stroke="#F59E0B"/>
+  <text x="671" y="80" text-anchor="middle" fill="#92400E" font-size="8.6" font-weight="700">量化 W/A/KV · GGUF/AWQ</text>
+  <rect x="604" y="97" width="135" height="25" rx="4" fill="#EFF4FA" stroke="#93C5FD"/>
+  <text x="671" y="113" text-anchor="middle" fill="#1E3A5F" font-size="8.6" font-weight="700">Prefill vs Decode · MTP</text>
+  <rect x="604" y="130" width="135" height="25" rx="4" fill="#F0FDFA" stroke="#5EEAD4"/>
+  <text x="671" y="146" text-anchor="middle" fill="#0F766E" font-size="8.6" font-weight="700">vLLM · MLX · 统一内存</text>
+  <rect x="604" y="163" width="135" height="22" rx="4" fill="#F1F5F9" stroke="#94A3B8"/>
+  <text x="671" y="178" text-anchor="middle" fill="#334155" font-size="8.5" font-weight="700">RAG · Agent · MCP · FDE</text>
+</svg>
+    </div>
+
+    <div class="cover-pillars">
+      <div class="cover-pillar">
+        <div class="cover-pillar-num">PART I · 第 1–3 章</div>
+        <div class="cover-pillar-title">拆开黑盒与推理本质</div>
+        <div class="cover-pillar-desc">从 13.5 GB 权重文件与 500 行代码出发，逐层拆解 FP16/BF16、Transformer、QKVO、KV Cache 与 Dense/MoE。</div>
+      </div>
+      <div class="cover-pillar teal">
+        <div class="cover-pillar-num">PART II · 第 4–6 章</div>
+        <div class="cover-pillar-title">训练、分类与科学评测</div>
+        <div class="cover-pillar-desc">打通预训练、SFT、RLHF/GRPO 与 LoRA；建立主流模型全景分类，学会看懂榜单、防刷榜与自建黄金评测集。</div>
+      </div>
+      <div class="cover-pillar amber">
+        <div class="cover-pillar-num">PART III · 第 7–8 章</div>
+        <div class="cover-pillar-title">量化部署与前沿工程</div>
+        <div class="cover-pillar-desc">掌握量化三对象、Prefill/Decode/MTP、显存带宽核算、推理引擎选型、双机实操、FDE 决策及 RAG/MCP/Agent 趋势。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cover-footer">
+    <div class="cover-badges">
+      <span class="cover-badge">由浅入深 · 系统构建</span>
+      <span class="cover-badge">核心术语中英双语</span>
+      <span class="cover-badge">矢量图解 + 实拍拆解</span>
+      <span class="cover-badge">A4 护眼打印版</span>
+    </div>
+    <div class="cover-edition">2026 修订版 · 每日案头翻阅</div>
+  </div>
+</section>
+
+<!-- ======================================================================
+     FRONT MATTER: SINGLE-PAGE PREFACE & COMPLETE TOC
+     ====================================================================== -->
+<section class="front-section" id="preface">
+  <div class="chapter-header" style="margin-top:0; margin-bottom:2.6mm;">
+    <div class="chapter-part-label">PREFACE &amp; CONTENTS · 阅读指南与目录</div>
+    <h1 class="chapter-title">如何用好这本案头小书</h1>
+    <p class="chapter-subtitle-en">How to Use This Book &amp; Four-Stage Learning Map</p>
+  </div>
+
+  <p style="margin-bottom:2mm;">本书专为<strong>打印出来放在手边、每天花 15–20 分钟系统翻阅</strong>而设计。我们从把真实的 <strong>Llama 2 7B</strong> 模型在磁盘上亲手拆开起步，让你亲眼看懂 13.5 GB 文件与 500 行代码如何协作吐字，再由浅入深串联起 Transformer、量化精度、显存带宽、模型分类、科学评测、私有化部署与 RAG/Agent/MCP 前瞻趋势。</p>
+
+  <div class="two-col" style="margin:2mm 0 2.6mm 0;">
+    <div class="mini-card">
+      <h4>📖 每日阅读与记忆法</h4>
+      <ul>
+        <li><strong>先看图，再读文</strong>：定制矢量图 + 原视频拆解图建立直观空间感。</li>
+        <li><strong>背熟英文锚点</strong>：核心术语均标标准英文，读论文看配置不卡壳。</li>
+        <li><strong>睡前扫速记卡</strong>：每章末设“一句话速记”，附录 A 为一页公式卡。</li>
+      </ul>
+    </div>
+    <div class="mini-card">
+      <h4>🗺️ 四阶段成长路线（对应全书）</h4>
+      <ul>
+        <li><strong>地基</strong>：数据单位、浮点精度、权重拆解（第 1 章）。</li>
+        <li><strong>原理</strong>：Transformer、QKVO、KV Cache、训练四阶段（第 2–4 章）。</li>
+        <li><strong>选型</strong>：主流模型分类、<code>config.json</code>、科学评测（第 5–6 章）。</li>
+        <li><strong>实战</strong>：量化、带宽核算、引擎、双机与 Agent/MCP（第 7–8 章）。</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 style="margin:2.6mm 0 1.4mm 0;">全书目录 <span class="en">Table of Contents</span></h2>
+
+  <div class="toc-part-title">第一部分 · 拆开黑盒：从磁盘文件到语言生成（Part I: Anatomy &amp; Inference）</div>
+  <ul class="toc-list">
+    <li class="toc-item">
+      <span class="toc-ch-num">第 1 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">大模型是程序，还是文件？——Llama 2 7B 首次拆解</span><span class="toc-ch-en">Code, Weights &amp; Precision</span></span>
+      <span class="toc-ch-tags">bit/Byte · safetensors · BF16/FP8</span>
+    </li>
+    <li class="toc-item">
+      <span class="toc-ch-num">第 2 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">解剖 67 亿参数——Transformer 内部与 Dense/MoE 演进</span><span class="toc-ch-en">Architecture &amp; MoE</span></span>
+      <span class="toc-ch-tags">Embedding · Attention · SwiGLU · MoE</span>
+    </li>
+    <li class="toc-item">
+      <span class="toc-ch-num">第 3 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">一个字是怎么生成的？——推理五步、QKVO 与 KV Cache</span><span class="toc-ch-en">Inference &amp; KV Cache</span></span>
+      <span class="toc-ch-tags">Tokenize · Softmax · QKVO · GQA/MLA</span>
+    </li>
+  </ul>
+
+  <div class="toc-part-title">第二部分 · 智能从何而来：训练、全景分类与能力评测（Part II: Training, Taxonomy &amp; Eval）</div>
+  <ul class="toc-list">
+    <li class="toc-item">
+      <span class="toc-ch-num">第 4 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">数字如何“学会”思考？——预训练、后训练与 LoRA 微调</span><span class="toc-ch-en">Training &amp; LoRA</span></span>
+      <span class="toc-ch-tags">Pre-training · SFT · RLHF/DPO · GRPO</span>
+    </li>
+    <li class="toc-item">
+      <span class="toc-ch-num">第 5 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">主流模型全景图——分类范式、架构谱系与“身份证”解读</span><span class="toc-ch-en">Taxonomy &amp; Spec</span></span>
+      <span class="toc-ch-tags">Base/Chat/Reasoning/Omni · config.json</span>
+    </li>
+    <li class="toc-item">
+      <span class="toc-ch-num">第 6 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">如何科学查看、测试与对比模型能力？</span><span class="toc-ch-en">Benchmarks &amp; Evaluation</span></span>
+      <span class="toc-ch-tags">LMArena · SWE-bench · 防刷榜 · 自测集</span>
+    </li>
+  </ul>
+
+  <div class="toc-part-title">第三部分 · 工程落地与前瞻视野：量化、部署与 Agent 时代（Part III: Deployment &amp; Frontier）</div>
+  <ul class="toc-list">
+    <li class="toc-item">
+      <span class="toc-ch-num">第 7 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">模型部署全拆解——量化、硬件带宽、推理引擎与 FDE 实战</span><span class="toc-ch-en">Deploy</span></span>
+      <span class="toc-ch-tags">GPTQ/AWQ/GGUF · Prefill/Decode/MTP</span>
+    </li>
+    <li class="toc-item">
+      <span class="toc-ch-num">第 8 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">走向前瞻——RAG、Agent、MCP 与下一代演进趋势</span><span class="toc-ch-en">Agents, MCP &amp; Trends</span></span>
+      <span class="toc-ch-tags">RAG · Agent · MCP · API.md · 端云协同</span>
+    </li>
+  </ul>
+
+  <div class="toc-part-title">案头速查附录（Appendices）</div>
+  <ul class="toc-list">
+    <li class="toc-item">
+      <span class="toc-ch-num">附录 A</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">核心公式与工程速算一页卡</span><span class="toc-ch-en">One-Page Formula &amp; Memory Cheat Sheet</span></span>
+      <span class="toc-ch-tags">体积 · KV Cache · 吐字上限 · 十条铁律</span>
+    </li>
+    <li class="toc-item">
+      <span class="toc-ch-num">附录 B</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">核心中英双语词汇表 &amp; 每日复习清单</span><span class="toc-ch-en">Glossary A–Z &amp; 7-Day Checklist</span></span>
+      <span class="toc-ch-tags">37 个高频术语 · 7 天打卡 · 随手笔记</span>
+    </li>
+  </ul>
+</section>
+
+<section class="chapter" id="ch01">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART I · 第一部分：拆开黑盒</div>
+    <h1 class="chapter-title" data-running="第 1 章 · 大模型是程序，还是文件？">第 1 章：大模型是程序，还是文件？——Llama 2 7B 首次拆解</h1>
+    <p class="chapter-subtitle-en">Program or File? Dissecting Llama 2 7B, Binary Units &amp; Numerical Precision</p>
+  </div>
+
+  <p>当你每天在对话框里和大语言模型（<span class="term-en">LLM, Large Language Model</span>）交流时，很容易下意识觉得它是一套写满复杂 <code>if-else</code> 规则的庞大软件。但事实恰恰相反：如果我们把一个真实的开源模型 <strong>Llama 2 7B</strong> 下载到硬盘上拆开，会发现它只包含两样极其悬殊的东西——<strong>一份薄如纸片的代码</strong>，和<strong>一块重如铁板的数字文件</strong>。</p>
+
+  <div class="kv-row">
+    <div class="kv-card"><div class="kv-val">&lt; 500 行</div><div class="kv-lbl">核心推理代码 (Code)</div></div>
+    <div class="kv-card teal"><div class="kv-val">6,738,415,616</div><div class="kv-lbl">精确参数量 (~6.74B)</div></div>
+    <div class="kv-card"><div class="kv-val">13.5 GB</div><div class="kv-lbl">FP16 权重文件体积</div></div>
+    <div class="kv-card amber"><div class="kv-val">291 块</div><div class="kv-lbl">张量矩阵 (Tensors)</div></div>
+  </div>
+
+  <h2>1.1 两样东西：薄如纸的程序，重如铁板的权重 <span class="en">Code vs. Weights</span></h2>
+  <p>下载 Llama 2 7B 后，最核心的模型前向推理代码（<span class="term-en">Forward Pass Code</span>）不到 500 行 Python，它只负责一件事：<strong>规定数据流怎样依次经过矩阵乘法和激活函数</strong>，即决定“<strong>怎么算</strong>”。而旁边躺着的权重文件（<span class="term-en">Weight File / Checkpoint</span>）足足有 <strong>13.5 GB</strong>（70B 版本则高达 138 GB），它决定了“<strong>算出什么</strong>”。</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 206" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <rect x="12" y="14" width="218" height="178" rx="7" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.5"/>
+  <rect x="12" y="14" width="218" height="28" rx="7" fill="#1E3A5F"/>
+  <rect x="12" y="32" width="218" height="10" fill="#1E3A5F"/>
+  <text x="121" y="33" text-anchor="middle" fill="#FFFFFF" font-size="10.8" font-weight="700">程序部分 · Model Code (&lt; 500 行)</text>
+  <rect x="24" y="52" width="194" height="94" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="32" y="70" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#0F766E">class Transformer:</text>
+  <text x="32" y="86" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#334155">  x = embed(token_ids)</text>
+  <text x="32" y="102" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#334155">  for layer in layers_32:</text>
+  <text x="32" y="118" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#334155">    x = x + attention(x)</text>
+  <text x="32" y="134" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#334155">    x = x + ffn(x)</text>
+  <text x="121" y="164" text-anchor="middle" fill="#1E3A5F" font-size="9.8" font-weight="700">薄如一张纸 · 规定“怎么算”</text>
+  <text x="121" y="180" text-anchor="middle" fill="#64748B" font-size="8.4">只定义矩阵乘法与数据流路线</text>
+
+  <circle cx="254" cy="103" r="14" fill="#0F766E"/>
+  <text x="254" y="109" text-anchor="middle" fill="#FFFFFF" font-size="17" font-weight="700">+</text>
+
+  <rect x="278" y="14" width="276" height="178" rx="7" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5"/>
+  <rect x="278" y="14" width="276" height="28" rx="7" fill="#0F766E"/>
+  <rect x="278" y="32" width="276" height="10" fill="#0F766E"/>
+  <text x="416" y="33" text-anchor="middle" fill="#FFFFFF" font-size="10.8" font-weight="700">权重文件 · Weights (13.5 GB · safetensors)</text>
+  <rect x="290" y="50" width="252" height="36" rx="4" fill="#FFFBEB" stroke="#F59E0B"/>
+  <text x="300" y="65" fill="#B45309" font-size="9.3" font-weight="700">文件头 Header（装箱单 / JSON 元数据）</text>
+  <text x="300" y="79" font-family="'Consolas', 'Courier New', monospace" font-size="8.1" fill="#475569">layers.0.attn.wq: [4096, 4096], FP16</text>
+  <rect x="290" y="93" width="252" height="60" rx="4" fill="#FFFFFF" stroke="#99F6E4"/>
+  <text x="300" y="109" fill="#0F766E" font-size="9.3" font-weight="700">数据本体：291 块张量矩阵（无规则、纯数字）</text>
+  <text x="300" y="126" font-family="'Consolas', 'Courier New', monospace" font-size="8.6" fill="#334155">[ 0.023, -0.011, 0.004, -0.087, ... ]</text>
+  <text x="300" y="143" fill="#475569" font-size="8.6">共 <tspan font-weight="700" fill="#0F172A">6,738,415,616</tspan> 个小数 × 2 Byte ≈ 13.5 GB</text>
+  <text x="416" y="170" text-anchor="middle" fill="#0F766E" font-size="9.8" font-weight="700">重如一块铁板 · 决定“算出什么”</text>
+  <text x="416" y="184" text-anchor="middle" fill="#64748B" font-size="8.3">正数放大信号 · 接近0抑制 · 负数反转方向</text>
+
+  <circle cx="578" cy="103" r="14" fill="#1E3A5F"/>
+  <text x="578" y="109" text-anchor="middle" fill="#FFFFFF" font-size="16" font-weight="700">=</text>
+
+  <rect x="602" y="14" width="146" height="178" rx="7" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="1.5" stroke-dasharray="5,3"/>
+  <text x="675" y="42" text-anchor="middle" fill="#1E3A5F" font-size="11.2" font-weight="800">可运行的 LLM</text>
+  <rect x="614" y="55" width="122" height="36" rx="5" fill="#EFF4FA" stroke="#93C5FD"/>
+  <text x="675" y="71" text-anchor="middle" fill="#1E3A5F" font-size="9.3" font-weight="700">换上 Chat 权重</text>
+  <text x="675" y="85" text-anchor="middle" fill="#475569" font-size="8.2">→ 通用对话助手</text>
+  <rect x="614" y="99" width="122" height="36" rx="5" fill="#F0FDFA" stroke="#5EEAD4"/>
+  <text x="675" y="115" text-anchor="middle" fill="#0F766E" font-size="9.3" font-weight="700">换上 Code 权重</text>
+  <text x="675" y="129" text-anchor="middle" fill="#475569" font-size="8.2">→ 编程专家模型</text>
+  <text x="675" y="157" text-anchor="middle" fill="#B45309" font-size="8.8" font-weight="700">核心结论：</text>
+  <text x="675" y="172" text-anchor="middle" fill="#334155" font-size="8.4">同一段程序换份权重</text>
+  <text x="675" y="185" text-anchor="middle" fill="#334155" font-size="8.4">就是另一个模型</text>
+</svg>
+    <div class="figure-caption"><strong>图 1-1</strong>　大模型的双元本体：轻量代码规定计算图，海量权重承载训练所得的知识与能力。</div>
+  </div>
+
+  <p>这引出了理解大模型的第一条核心心智模型：<strong>架构代码与模型权重是彻底分离的</strong>。同一份不到 500 行的代码，加载通用对话权重就是聊天助手，换上代码专精权重就是编程专家（如 CodeLlama）。大语言模型真正的“灵魂”，正是那几十亿到数千亿个经过海量数据训练出来的数字——<span class="term">参数</span>（<span class="term-en">Parameters / Weights</span>）。</p>
+
+  <div class="shot-grid">
+    <div class="shot-card">
+      <img src="assets/cropped/fig_prog_file.png" alt="同一段程序换一个文件就是另一个模型">
+      <div class="shot-cap"><strong>原视频拆解参考 A：</strong>程序（&lt;500 行）规定“怎么算”，文件（67 亿个数）决定“算出什么”；换份权重即成新模型。</div>
+    </div>
+    <div class="shot-card">
+      <img src="assets/cropped/fig_emergence.png" alt="语法、常识、因果压缩进权重数字">
+      <div class="shot-cap"><strong>原视频拆解参考 B：</strong>权重文件里没有一句显式规则，语法、常识与因果规律全部隐式压缩在 67 亿个小数之中。</div>
+    </div>
+  </div>
+
+  <h2>1.2 打开 13.5 GB 权重文件里面有什么？ <span class="en">Inside the Weight File</span></h2>
+  <p>如果用十六进制工具撬开现代主流的 <code>.safetensors</code> 权重文件，你会看到一个极其规整的结构，分为两大部分：</p>
+  <ul>
+    <li><strong>文件头（<span class="term-en">Header / Metadata</span>）</strong>：位于最顶部的一小段 JSON 目录，就像货运集装箱的“装箱单”，逐一登记了每块数据的名称（如 <code>model.layers.0.self_attn.q_proj.weight</code>）、形状（多少行×多少列）、数据类型（如 <code>F16</code> / <code>BF16</code>）以及在文件中的起止字节偏移量。</li>
+    <li><strong>数据本体（<span class="term-en">Tensor Payload</span>）</strong>：目录下面没有一句话、没有一条语法规则、也没有百科词条，只有一个挨着一个的小数，整齐排成 <strong>291 张二维或一维数字表格</strong>——在深度学习里称为<span class="term">张量</span>（<span class="term-en">Tensor</span>），其中大量是 <code>4096 × 4096</code> 的巨型方阵。</li>
+  </ul>
+
+  <div class="box box-concept">
+    <div class="box-title">💡 单个参数到底在干什么？（旋钮直觉）</div>
+    <p>把视角放大到其中一个普通小数，比如 <code>0.023</code>（在 FP16 下占 2 个字节）。当上游信息流（一串数字信号）经过它时，运算只是最朴素的<strong>相乘</strong>：参数绝对值大，信号被<strong>放大</strong>；接近 <code>0</code>，信号被<strong>抑制或阻断</strong>；如果是负数，信号方向就<strong>反转</strong>。67 亿个这样的“微型旋钮”协同联动，就构成了整个神经网络的信息加工管线。</p>
+  </div>
+
+  <h2>1.3 比特、字节与 13.5 GB 是怎么算出来的？ <span class="en">Bits, Bytes &amp; Size Math</span></h2>
+  <p>很多人常被模型体积、显存占用、网速和内存带宽搞混，根源在于没把底层数据单位练成肌肉记忆。记住一条铁律：<strong>小写 <code>b</code> 是比特（bit），大写 <code>B</code> 是字节（Byte），1 Byte = 8 bit</strong>；存储容量相邻单位通常按 <strong>1024（2<sup>10</sup>）</strong>进位。</p>
+
+  <table>
+    <thead>
+      <tr><th style="width:16%;">单位 Unit</th><th style="width:15%;">符号</th><th style="width:27%;">换算关系</th><th>工程速记与应用场景</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="nowrap">比特（位）</td><td class="nowrap"><code>bit / b</code></td><td>最小二进制单元（0 或 1）</td><td>决定量化位宽（16-bit、4-bit）与网速（100 Mbps ≈ 12.5 MB/s）</td></tr>
+      <tr><td class="nowrap">字节</td><td class="nowrap"><code>Byte / B</code></td><td><strong>1 B = 8 bit</strong></td><td>内存与文件体积基本单位；1 个 FP16 参数 = 2 B，INT4 = 0.5 B</td></tr>
+      <tr><td class="nowrap">千 / 兆字节</td><td class="nowrap"><code>KB / MB</code></td><td>1 KB = 1024 B；1 MB = 1024 KB</td><td>单个 Token 的 KV Cache 常以 KB 计量（128 KB–512 KB）</td></tr>
+      <tr><td class="nowrap">吉 / 太字节</td><td class="nowrap"><code>GB / TB</code></td><td>1 GB = 1024 MB；1 TB = 1024 GB</td><td>模型权重与显存用 GB（13.5 GB）；旗舰芯片带宽达 TB/s（1.2 TB/s）</td></tr>
+    </tbody>
+  </table>
+
+  <div class="box-formula">
+    <span class="formula-label">📐 核心公式 1-1：模型权重体积估算（Model Weight Size）</span>
+    模型权重大小 ≈ 参数量 (Parameters) × 单参数字节数 (Bytes per Param)<br>
+    以 Llama 2 7B 为例（精确约 67.38 亿参数，简称 7B）：<br>
+    6.738 × 10⁹ × 2 Byte (FP16) ≈ 13.48 × 10⁹ Byte ≈ 13.5 GB（十进制 GB，约 12.55 GiB）
+    <span class="formula-note">注：“7B” 是行业四舍五入后的概称（B = Billion，十亿）。实际文件还包含少量元数据和内存对齐开销。</span>
+  </div>
+
+  <h2>1.4 浮点精度全景：FP32、FP16、BF16、FP8 与 INT4 <span class="en">Numerical Precision</span></h2>
+  <p>计算机用有限的二进制位（bit）来存一个小数，称为<span class="term">浮点数</span>（<span class="term-en">Floating-Point</span>），它由三部分拼成：<strong>符号位（Sign）</strong>决定正负，<strong>指数位（Exponent）</strong>决定数值能表示多大/多小的范围（动态范围），<strong>尾数位（Mantissa）</strong>决定小数点后的精细度。不同精度格式的取舍，直接决定了模型能不能塞进你的显卡：</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 238" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <rect x="16" y="6" width="14" height="12" rx="2" fill="#DC2626"/>
+  <text x="35" y="16" font-size="8.8" fill="#334155">符号位 Sign (S)</text>
+  <rect x="135" y="6" width="14" height="12" rx="2" fill="#1E3A5F"/>
+  <text x="154" y="16" font-size="8.8" fill="#334155">指数位 Exponent (决定数值范围)</text>
+  <rect x="335" y="6" width="14" height="12" rx="2" fill="#0F766E"/>
+  <text x="354" y="16" font-size="8.8" fill="#334155">尾数位 Mantissa (决定小数精度)</text>
+  <rect x="530" y="6" width="14" height="12" rx="2" fill="#D97706"/>
+  <text x="549" y="16" font-size="8.8" fill="#334155">整数编码 Integer</text>
+
+  <text x="16" y="38" font-size="9.2" font-weight="700" fill="#1E3A5F">格式 Format</text>
+  <text x="125" y="38" font-size="9.2" font-weight="700" fill="#1E3A5F">二进制位布局 Bit Layout (按宽度等比)</text>
+  <text x="540" y="38" font-size="9.2" font-weight="700" fill="#1E3A5F">Llama 2 7B 体积</text>
+  <line x1="12" y1="44" x2="748" y2="44" stroke="#CBD5E1" stroke-width="1"/>
+
+  <!-- FP32 -->
+  <text x="16" y="68" font-size="10.2" font-weight="700" fill="#0F172A">FP32</text>
+  <text x="16" y="81" font-size="8" fill="#64748B">32 bit · 4 Byte</text>
+  <rect x="125" y="54" width="14" height="25" rx="2" fill="#DC2626"/>
+  <text x="132" y="70" text-anchor="middle" fill="#FFF" font-size="8.5" font-weight="700">1</text>
+  <rect x="141" y="54" width="96" height="25" rx="2" fill="#1E3A5F"/>
+  <text x="189" y="70" text-anchor="middle" fill="#FFF" font-size="8.8">指数 8 bit</text>
+  <rect x="239" y="54" width="274" height="25" rx="2" fill="#0F766E"/>
+  <text x="376" y="70" text-anchor="middle" fill="#FFF" font-size="8.8">尾数 23 bit（高精度训练基准）</text>
+  <rect x="540" y="58" width="156" height="17" rx="3" fill="#CBD5E1"/>
+  <text x="703" y="70" font-family="'Consolas', 'Courier New', monospace" font-size="9.2" font-weight="700" fill="#1E3A5F">~27 GB</text>
+
+  <!-- FP16 -->
+  <text x="16" y="105" font-size="10.2" font-weight="700" fill="#0F172A">FP16</text>
+  <text x="16" y="118" font-size="8" fill="#64748B">16 bit · 2 Byte</text>
+  <rect x="125" y="91" width="14" height="25" rx="2" fill="#DC2626"/>
+  <text x="132" y="107" text-anchor="middle" fill="#FFF" font-size="8.5" font-weight="700">1</text>
+  <rect x="141" y="91" width="60" height="25" rx="2" fill="#1E3A5F"/>
+  <text x="171" y="107" text-anchor="middle" fill="#FFF" font-size="8.6">指数 5</text>
+  <rect x="203" y="91" width="120" height="25" rx="2" fill="#0F766E"/>
+  <text x="263" y="107" text-anchor="middle" fill="#FFF" font-size="8.6">尾数 10 bit</text>
+  <text x="332" y="107" font-size="8.3" fill="#475569">推理标准（范围较小，易溢出）</text>
+  <rect x="540" y="95" width="78" height="17" rx="3" fill="#1E3A5F"/>
+  <text x="626" y="107" font-family="'Consolas', 'Courier New', monospace" font-size="9.2" font-weight="700" fill="#1E3A5F">~13.5 GB</text>
+
+  <!-- BF16 -->
+  <text x="16" y="142" font-size="10.2" font-weight="700" fill="#0F766E">BF16 ★</text>
+  <text x="16" y="155" font-size="8" fill="#64748B">16 bit · 2 Byte</text>
+  <rect x="125" y="128" width="14" height="25" rx="2" fill="#DC2626"/>
+  <text x="132" y="144" text-anchor="middle" fill="#FFF" font-size="8.5" font-weight="700">1</text>
+  <rect x="141" y="128" width="96" height="25" rx="2" fill="#1E3A5F"/>
+  <text x="189" y="144" text-anchor="middle" fill="#FFF" font-size="8.6">指数 8 bit (同FP32)</text>
+  <rect x="239" y="128" width="84" height="25" rx="2" fill="#0F766E"/>
+  <text x="281" y="144" text-anchor="middle" fill="#FFF" font-size="8.6">尾数 7</text>
+  <text x="332" y="144" font-size="8.3" fill="#0F766E" font-weight="600">大模型训练与满血部署主流</text>
+  <rect x="540" y="132" width="78" height="17" rx="3" fill="#0F766E"/>
+  <text x="626" y="144" font-family="'Consolas', 'Courier New', monospace" font-size="9.2" font-weight="700" fill="#0F766E">~13.5 GB</text>
+
+  <!-- FP8 -->
+  <text x="16" y="179" font-size="10.2" font-weight="700" fill="#0F172A">FP8</text>
+  <text x="16" y="192" font-size="8" fill="#64748B">8 bit · 1 Byte</text>
+  <rect x="125" y="165" width="14" height="25" rx="2" fill="#DC2626"/>
+  <text x="132" y="181" text-anchor="middle" fill="#FFF" font-size="8">1</text>
+  <rect x="141" y="165" width="48" height="25" rx="2" fill="#1E3A5F"/>
+  <text x="165" y="181" text-anchor="middle" fill="#FFF" font-size="8.4">E4</text>
+  <rect x="191" y="165" width="36" height="25" rx="2" fill="#0F766E"/>
+  <text x="209" y="181" text-anchor="middle" fill="#FFF" font-size="8.4">M3</text>
+  <text x="236" y="181" font-size="8.3" fill="#475569">H100/H200/Blackwell 原生硬件加速，几乎无损</text>
+  <rect x="540" y="169" width="39" height="17" rx="3" fill="#2B4C7E"/>
+  <text x="587" y="181" font-family="'Consolas', 'Courier New', monospace" font-size="9.2" font-weight="700" fill="#1E3A5F">~6.7 GB</text>
+
+  <!-- INT4 -->
+  <text x="16" y="216" font-size="10.2" font-weight="700" fill="#B45309">INT4 / Q4</text>
+  <text x="16" y="229" font-size="8" fill="#64748B">4 bit · 0.5 Byte</text>
+  <rect x="125" y="202" width="52" height="25" rx="2" fill="#D97706"/>
+  <text x="151" y="218" text-anchor="middle" fill="#FFF" font-size="8.6" font-weight="700">4 bit</text>
+  <text x="188" y="218" font-size="8.3" fill="#92400E">16 档离散整数 · 端侧甜点（体积 1/4，复杂代码/数学略有掉点）</text>
+  <rect x="540" y="206" width="20" height="17" rx="3" fill="#D97706"/>
+  <text x="568" y="218" font-family="'Consolas', 'Courier New', monospace" font-size="9.2" font-weight="700" fill="#B45309">~3.4 GB</text>
+</svg>
+    <div class="figure-caption"><strong>图 1-2</strong>　主流数值格式的二进制位布局对比及其对应的 Llama 2 7B 权重体积。</div>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>格式</th><th class="num">位宽</th><th class="num">每参数字节</th><th class="num">7B 约体积</th><th>核心特点与典型用途</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>FP32</strong></td><td class="num">32 bit</td><td class="num">4 B</td><td class="num">~27 GB</td><td>单精度（8位指数+23位尾数）：精度与范围俱佳，传统训练基准，推理过于臃肿。</td></tr>
+      <tr><td><strong>FP16</strong></td><td class="num">16 bit</td><td class="num">2 B</td><td class="num">~13.5 GB</td><td>半精度（5位指数+10位尾数）：体积减半，推理标准；但指数位窄，训练易梯度溢出。</td></tr>
+      <tr><td><strong>BF16</strong></td><td class="num">16 bit</td><td class="num">2 B</td><td class="num">~13.5 GB</td><td>脑浮点（8位指数+7位尾数）：<strong>动态范围与 FP32 相同</strong>，训练极稳，当代满血模型首选。</td></tr>
+      <tr><td><strong>FP8</strong></td><td class="num">8 bit</td><td class="num">1 B</td><td class="num">~6.7 GB</td><td>8 位浮点（E4M3/E5M2）：保留指数位，动态范围优于 INT8；Hopper/Blackwell 原生加速，提速约 30%。</td></tr>
+      <tr><td><strong>INT8</strong></td><td class="num">8 bit</td><td class="num">1 B</td><td class="num">~6.7 GB</td><td>8 位整数（256 档）：体积减半，多数任务几乎无损，是容量与质量的极佳平衡点。</td></tr>
+      <tr><td><strong>INT4</strong></td><td class="num">4 bit</td><td class="num">0.5 B</td><td class="num">~3.4 GB</td><td>4 位整数（16 档）：体积缩至 1/4，个人电脑本地部署甜点，但复杂数学/代码可能轻微掉点。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记（Daily Key Takeaways）</div>
+    <ul>
+      <li><strong>程序 + 文件 = 大模型</strong>：不到 500 行代码规定“怎么算”，权重文件里的几十亿参数决定“算出什么”。</li>
+      <li><strong>7B 是约数，13.5 GB 来自 FP16</strong>：Llama 2 7B 实际为 67.38 亿参数，每参数 2 字节即约 13.5 GB。</li>
+      <li><strong>BF16 胜在指数位</strong>：它牺牲了 3 位尾数换来与 FP32 相同的 8 位指数，因此成为现代大模型训练与满血发布的黄金标准。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="chapter" id="ch02">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART I · 第一部分：拆开黑盒</div>
+    <h1 class="chapter-title" data-running="第 2 章 · 解剖 67 亿参数与 MoE 架构">第 2 章：解剖 67 亿参数——Transformer 内部与 Dense/MoE 演进</h1>
+    <p class="chapter-subtitle-en">Anatomy of 6.7B Parameters: Embedding, 32 Transformer Blocks, SwiGLU FFN &amp; MoE</p>
+  </div>
+
+  <p>现在我们已经知道权重文件里躺着 291 块数字表格，总计 67.38 亿个参数。但这些参数绝不是杂乱堆放的——它们按照一套高度对称、宛如摩天大楼般的蓝图组织在一起，这就是大语言模型的基石架构：<span class="term">Transformer</span>（具体而言，现代主流 LLM 几乎都是 <strong>Decoder-only Transformer</strong>，即仅解码器架构）。</p>
+
+  <h2>2.1 宏观三段式：谁占了 96% 的参数预算？ <span class="en">Three-Part Macro Anatomy</span></h2>
+  <p>把 Llama 2 7B 的 13.5 GB 铁板沿垂直方向切开，整台机器清晰地分为三段：顶部的“翻译入口”、中间 32 层完全同构的“思考主楼”，以及底部的“投票出口”。</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 272" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="arr-anat" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+  </defs>
+  <text x="150" y="16" text-anchor="middle" font-size="10.8" font-weight="700" fill="#1E3A5F">宏观架构：三段式结构 (共 67.38 亿参数)</text>
+
+  <rect x="20" y="26" width="260" height="40" rx="6" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.4"/>
+  <text x="32" y="43" font-size="9.8" font-weight="700" fill="#0F766E">01 词元嵌入表 Token Embedding</text>
+  <text x="32" y="58" font-family="'Consolas', 'Courier New', monospace" font-size="8.4" fill="#334155">32,000 × 4,096 = 131,072,000 (1.95%)</text>
+
+  <line x1="150" y1="66" x2="150" y2="81" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-anat)"/>
+
+  <rect x="20" y="84" width="260" height="122" rx="6" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.6"/>
+  <text x="32" y="102" font-size="10" font-weight="700" fill="#1E3A5F">02 中间核心：32 × Transformer Block</text>
+  <text x="32" y="117" font-family="'Consolas', 'Courier New', monospace" font-size="8.4" fill="#0F766E" font-weight="700">202,383,360 × 32 = 6.48B (占 96.1%)</text>
+  <rect x="34" y="126" width="160" height="16" rx="3" fill="#FFFFFF" stroke="#93C5FD"/>
+  <text x="42" y="138" font-size="8.2" fill="#1E3A5F">Layer 1 ~ 8 · 浅层：词形、短语与语法</text>
+  <rect x="34" y="146" width="160" height="16" rx="3" fill="#DBEAFE" stroke="#60A5FA"/>
+  <text x="42" y="158" font-size="8.2" fill="#1E3A5F">Layer 9 ~ 24 · 中层：概念关联与推理</text>
+  <rect x="34" y="166" width="160" height="16" rx="3" fill="#BFDBFE" stroke="#2563EB"/>
+  <text x="42" y="178" font-size="8.2" fill="#1E3A5F">Layer 25 ~ 32 · 深层：抽象语义与输出</text>
+  <text x="236" y="152" text-anchor="middle" font-size="8.1" fill="#475569">同构重复</text>
+  <text x="236" y="166" text-anchor="middle" font-size="9.4" font-weight="700" fill="#1E3A5F">× 32 层</text>
+  <text x="32" y="198" font-size="7.9" fill="#64748B">每经过一层，每个 Token 的 4096 维向量被更新一次</text>
+
+  <line x1="150" y1="206" x2="150" y2="221" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-anat)"/>
+
+  <rect x="20" y="224" width="260" height="40" rx="6" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.4"/>
+  <text x="32" y="241" font-size="9.8" font-weight="700" fill="#5B21B6">03 输出头 LM Head + Final RMSNorm</text>
+  <text x="32" y="256" font-family="'Consolas', 'Courier New', monospace" font-size="8.4" fill="#334155">4,096 × 32,000 = 131,072,000 (1.95%)</text>
+
+  <path d="M 280 126 L 340 32 L 340 264 L 280 182 Z" fill="#EFF4FA" opacity="0.45"/>
+  <line x1="280" y1="126" x2="340" y2="32" stroke="#1E3A5F" stroke-width="1" stroke-dasharray="4,3"/>
+  <line x1="280" y1="182" x2="340" y2="264" stroke="#1E3A5F" stroke-width="1" stroke-dasharray="4,3"/>
+
+  <rect x="340" y="22" width="406" height="242" rx="8" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="1.6"/>
+  <text x="543" y="41" text-anchor="middle" font-size="10.6" font-weight="700" fill="#1E3A5F">放大单层 Transformer Block（约 2.02 亿参数）</text>
+
+  <rect x="358" y="53" width="370" height="84" rx="6" fill="#EFF4FA" stroke="#3B82F6" stroke-width="1.2"/>
+  <text x="370" y="71" font-size="9.8" font-weight="700" fill="#1E3A5F">① 多头自注意力 Self-Attention（约 6,711 万参数 · 占单层 33%）</text>
+  <text x="370" y="86" font-size="8.4" fill="#475569">作用：让每个 Token 回头查看上文其他 Token，动态聚合上下文信息</text>
+  <rect x="370" y="95" width="80" height="32" rx="4" fill="#FFFFFF" stroke="#1E3A5F"/>
+  <text x="410" y="109" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" font-weight="700" fill="#1E3A5F">W_Q</text>
+  <text x="410" y="121" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="7.5" fill="#64748B">4096×4096</text>
+
+  <rect x="458" y="95" width="80" height="32" rx="4" fill="#FFFFFF" stroke="#1E3A5F"/>
+  <text x="498" y="109" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" font-weight="700" fill="#1E3A5F">W_K</text>
+  <text x="498" y="121" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="7.5" fill="#64748B">4096×4096</text>
+
+  <rect x="546" y="95" width="80" height="32" rx="4" fill="#FFFFFF" stroke="#1E3A5F"/>
+  <text x="586" y="109" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" font-weight="700" fill="#1E3A5F">W_V</text>
+  <text x="586" y="121" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="7.5" fill="#64748B">4096×4096</text>
+
+  <rect x="634" y="95" width="80" height="32" rx="4" fill="#FFFFFF" stroke="#1E3A5F"/>
+  <text x="674" y="109" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" font-weight="700" fill="#1E3A5F">W_O</text>
+  <text x="674" y="121" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="7.5" fill="#64748B">4096×4096</text>
+
+  <text x="543" y="151" text-anchor="middle" font-size="8.3" fill="#64748B">↓ 残差连接 Residual Add + RMSNorm（稳定梯度）</text>
+
+  <rect x="358" y="160" width="370" height="92" rx="6" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.2"/>
+  <text x="370" y="178" font-size="9.8" font-weight="700" fill="#0F766E">② 前馈网络 SwiGLU FFN（约 1.35 亿参数 · 占单层 67% ★参数大头）</text>
+  <text x="370" y="193" font-size="8.4" fill="#475569">作用：对每个位置独立做非线性特征加工，研究显示大量事实知识存储于此</text>
+  <rect x="370" y="202" width="108" height="36" rx="4" fill="#FFFFFF" stroke="#0F766E"/>
+  <text x="424" y="217" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" font-weight="700" fill="#0F766E">W_gate</text>
+  <text x="424" y="230" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="7.8" fill="#64748B">4096 × 11008</text>
+
+  <rect x="488" y="202" width="108" height="36" rx="4" fill="#FFFFFF" stroke="#0F766E"/>
+  <text x="542" y="217" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" font-weight="700" fill="#0F766E">W_up</text>
+  <text x="542" y="230" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="7.8" fill="#64748B">4096 × 11008</text>
+
+  <rect x="606" y="202" width="108" height="36" rx="4" fill="#FFFFFF" stroke="#0F766E"/>
+  <text x="660" y="217" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" font-weight="700" fill="#0F766E">W_down</text>
+  <text x="660" y="230" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="7.8" fill="#64748B">11008 × 4096</text>
+</svg>
+    <div class="figure-caption"><strong>图 2-1</strong>　Llama 2 7B 宏观三段式结构与单层 Transformer Block（~2.02 亿参数）放大解剖图。</div>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th style="width:24%;">组件 Component</th><th style="width:25%;">矩阵形状与数量</th><th class="num" style="width:11%;">参数量</th><th class="num" style="width:9%;">占比</th><th>核心职责</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="nowrap"><strong>01 词元嵌入表</strong><br><span class="term-en">Token Embedding</span></td><td class="nowrap"><code>32,000 × 4,096</code> (1 块)</td><td class="num">1.31 亿</td><td class="num">1.95%</td><td>把离散词元编号翻译成 4,096 维连续语义向量</td></tr>
+      <tr><td class="nowrap"><strong>02 32× Transformer</strong><br><span class="term-en">Transformer Blocks</span></td><td class="nowrap">32 层 × 每层 ~2.02 亿</td><td class="num"><strong>64.76 亿</strong></td><td class="num"><strong>96.10%</strong></td><td>真正的核心计算与知识存储主体</td></tr>
+      <tr><td class="nowrap"><strong>03 输出头 + 归一化</strong><br><span class="term-en">LM Head + RMSNorm</span></td><td class="nowrap"><code>4,096 × 32,000</code> + 4K</td><td class="num">1.31 亿</td><td class="num">1.95%</td><td>把最终隐藏状态映射回 32,000 个候选词打分</td></tr>
+      <tr><td><strong>总计 Total</strong></td><td><strong>291 块张量</strong></td><td class="num"><strong>67.38 亿</strong></td><td class="num"><strong>100%</strong></td><td>对应 FP16 体积约 13.5 GB</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2.2 钻进单层 Transformer：注意力 vs 前馈网络 <span class="en">Inside One Block</span></h2>
+  <p>既然 32 层结构完全相同，我们只需解剖其中<strong>任意一层</strong>（约 2.02 亿参数），就看懂了整座大楼的 96%。每一层内部由两大核心部件串联而成，外加保证深层网络不崩溃的<span class="term">残差连接</span>（<span class="term-en">Residual Connection</span>）与<span class="term">均方根归一化</span>（<span class="term-en">RMSNorm</span>）：</p>
+
+  <ol>
+    <li><strong>多头自注意力模块（<span class="term-en">Multi-Head Self-Attention</span>，约 6,711 万参数，占单层 33%）</strong>：由 4 块 <code>4096 × 4096</code> 的方阵组成（即大名鼎鼎的 <code>W_Q</code>、<code>W_K</code>、<code>W_V</code>、<code>W_O</code>）。它的核心任务是<strong>跨词元沟通</strong>——让句子里的每个词元回头看看上文的其他词元，把相关上下文收集到自己身上（例如遇到代词“它”，就去定位上文的“杯子”）。</li>
+    <li><strong>前馈网络模块（<span class="term-en">SwiGLU FFN, Feed-Forward Network</span>，约 1.35 亿参数，占单层 67%）</strong>：由 3 块长条形矩阵组成（<code>W_gate</code>、<code>W_up</code> 为 <code>4096 × 11008</code>，<code>W_down</code> 为 <code>11008 × 4096</code>）。它先把向量维度从 4,096 拉宽到 11,008 做非线性特征变换，再压回 4,096。</li>
+  </ol>
+
+  <div class="box box-tip">
+    <div class="box-title">🔑 关键反直觉事实：FFN 才是参数和事实知识的真正大头！</div>
+    <p>初学者常以为“Attention is All You Need”意味着参数全在注意力层里。实际上在 Llama 2 7B 中，FFN 占据了单层 <strong>67%</strong> 的参数（在采用 GQA 的现代模型中，由于 K/V 矩阵缩小，FFN 占比甚至高达 <strong>75%–78%</strong>）。机制可解释性研究发现，注意力层主要像“信息路由器”，负责搬运上下文；而大量<strong>事实性知识</strong>（例如“巴黎是法国首都”）则高度集中地编码在 FFN 的矩阵权重里。因此，后续我们做<strong>权重量化</strong>时，压缩的大头也是 FFN。</p>
+  </div>
+
+  <h2>2.3 从浅层到深层：32 层之间的分工直觉 <span class="en">Shallow to Deep Hierarchy</span></h2>
+  <p>信息从第 1 层流向第 32 层的过程中，每个词元的 4,096 维向量会被反复改写 32 次。虽然各层之间并没有僵硬的“部门划分”，但大量探针实验观察到一个清晰的宏观梯度：<strong>较浅的层（如 L1–L8）</strong>更偏向处理词形、拼写、固定搭配和局部语法结构；<strong>中层（L9–L24）</strong>开始构建实体指代、因果逻辑与世界知识关联；<strong>最深层（L25–L32）</strong>则逐渐收敛为高度抽象的语义意图，并直接为“下一个该吐什么词”做好准备。</p>
+
+  <div class="shot-grid">
+    <div class="shot-card">
+      <img src="assets/cropped/fig_layers.png" alt="Llama 2 7B 三段式参数占比">
+      <div class="shot-cap"><strong>原视频拆解参考 C：</strong>嵌入层（1.31 亿）+ 32 层 Transformer（64.76 亿，占 96.1%）+ 输出头（1.31 亿）。</div>
+    </div>
+    <div class="shot-card">
+      <img src="assets/cropped/fig_hierarchy.png" alt="浅层语法到深层语义的演化">
+      <div class="shot-cap"><strong>原视频拆解参考 D：</strong>随着层数加深，内部表征大致从词形与语法逐步过渡到抽象语义与回答意图。</div>
+    </div>
+  </div>
+
+  <h2>2.4 架构大演进：稠密模型（Dense）vs 混合专家（MoE） <span class="en">Dense vs. Mixture of Experts</span></h2>
+  <p>拆完经典的 Llama 2 7B 后，你必须立刻掌握 2024–2026 年最核心的架构分水岭——为什么同样叫 30B 级模型，有的吐字只有 15 tokens/s，有的却能飙到 170+ tokens/s？答案在于 <strong>FFN 是“全员上阵”还是“分组会诊”</strong>。</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 198" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <rect x="12" y="10" width="356" height="178" rx="7" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.5"/>
+  <rect x="12" y="10" width="356" height="27" rx="7" fill="#1E3A5F"/>
+  <rect x="12" y="27" width="356" height="10" fill="#1E3A5F"/>
+  <text x="190" y="28" text-anchor="middle" fill="#FFF" font-size="10.5" font-weight="700">稠密模型 Dense（如 Llama 2 7B / Qwen-27B）</text>
+  <rect x="120" y="47" width="140" height="23" rx="4" fill="#FFFFFF" stroke="#1E3A5F"/>
+  <text x="190" y="62" text-anchor="middle" font-size="9" font-weight="700" fill="#1E3A5F">输入 Token 向量 x</text>
+  <line x1="190" y1="70" x2="190" y2="86" stroke="#1E3A5F" stroke-width="1.5"/>
+  <rect x="46" y="88" width="288" height="46" rx="6" fill="#1E3A5F"/>
+  <text x="190" y="108" text-anchor="middle" fill="#FFFFFF" font-size="10.2" font-weight="700">巨型单一 FFN（100% 参数全部激活）</text>
+  <text x="190" y="124" text-anchor="middle" fill="#BFDBFE" font-size="8.4">无论问题简单还是复杂，每吐 1 个字都要搬运全部权重</text>
+  <text x="30" y="154" font-size="8.6" fill="#0F766E" font-weight="700">✓ 优势：知识密度高、单位内存智力强、训练稳定</text>
+  <text x="30" y="172" font-size="8.6" fill="#B45309" font-weight="700">✗ 短板：内存带宽压力大，模型变大后吐字速度天花板低</text>
+
+  <rect x="392" y="10" width="356" height="178" rx="7" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5"/>
+  <rect x="392" y="10" width="356" height="27" rx="7" fill="#0F766E"/>
+  <rect x="392" y="27" width="356" height="10" fill="#0F766E"/>
+  <text x="570" y="28" text-anchor="middle" fill="#FFF" font-size="10.5" font-weight="700">混合专家 MoE（如 35B-A3B / DeepSeek-V3）</text>
+  <rect x="490" y="45" width="160" height="22" rx="4" fill="#FFFFFF" stroke="#0F766E"/>
+  <text x="570" y="60" text-anchor="middle" font-size="8.8" font-weight="700" fill="#0F766E">路由器 Router Gate（选 Top-2）</text>
+  <line x1="530" y1="67" x2="435" y2="90" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="3,2"/>
+  <line x1="550" y1="67" x2="500" y2="90" stroke="#0F766E" stroke-width="2"/>
+  <line x1="570" y1="67" x2="565" y2="90" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="3,2"/>
+  <line x1="590" y1="67" x2="630" y2="90" stroke="#0F766E" stroke-width="2"/>
+  <line x1="610" y1="67" x2="695" y2="90" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="3,2"/>
+
+  <rect x="406" y="91" width="58" height="43" rx="4" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="435" y="109" text-anchor="middle" font-size="8.2" fill="#94A3B8">Expert 1</text>
+  <text x="435" y="123" text-anchor="middle" font-size="7.4" fill="#94A3B8">休眠</text>
+
+  <rect x="471" y="91" width="58" height="43" rx="4" fill="#0F766E" stroke="#0F766E"/>
+  <text x="500" y="109" text-anchor="middle" font-size="8.2" fill="#FFF" font-weight="700">Expert 2</text>
+  <text x="500" y="123" text-anchor="middle" font-size="7.4" fill="#CCFBF1">★ 激活</text>
+
+  <rect x="536" y="91" width="58" height="43" rx="4" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="565" y="109" text-anchor="middle" font-size="8.2" fill="#94A3B8">Expert 3</text>
+  <text x="565" y="123" text-anchor="middle" font-size="7.4" fill="#94A3B8">休眠</text>
+
+  <rect x="601" y="91" width="58" height="43" rx="4" fill="#0F766E" stroke="#0F766E"/>
+  <text x="630" y="109" text-anchor="middle" font-size="8.2" fill="#FFF" font-weight="700">Expert 4</text>
+  <text x="630" y="123" text-anchor="middle" font-size="7.4" fill="#CCFBF1">★ 激活</text>
+
+  <rect x="666" y="91" width="58" height="43" rx="4" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="695" y="109" text-anchor="middle" font-size="8.2" fill="#94A3B8">Expert N</text>
+  <text x="695" y="123" text-anchor="middle" font-size="7.4" fill="#94A3B8">休眠</text>
+
+  <text x="410" y="154" font-size="8.6" fill="#0F766E" font-weight="700">✓ 优势：“用空间换时间”，仅搬运激活参数，吐字极快</text>
+  <text x="410" y="172" font-size="8.6" fill="#B45309" font-weight="700">✗ 短板：全部专家仍需常驻内存/显存，总容量门槛高</text>
+</svg>
+    <div class="figure-caption"><strong>图 2-2</strong>　稠密模型（Dense）与混合专家模型（MoE）在 FFN 计算路径上的本质区别。</div>
+  </div>
+
+  <ul>
+    <li><strong>稠密模型（<span class="term-en">Dense Model</span>，如 Llama 2 7B、Qwen-27B）</strong>：“全员上阵”。无论你问“1+1 等于几”还是写分布式系统代码，每生成一个词，模型 100% 的参数都要参与乘法并从内存搬运一遍。优势是单位内存的知识密度高、行为稳定；短板是参数做大后推理速度受内存带宽死死卡住。</li>
+    <li><strong>混合专家模型（<span class="term-en">MoE, Mixture of Experts</span>，如 <code>35B-A3B</code>、DeepSeek-V3 <code>671B-A37B</code>）</strong>：“分组会诊”。它把原本巨大的 FFN 拆成几十甚至上百个小“专家（Experts）”，前方加一个轻量<span class="term">路由器</span>（<span class="term-en">Router / Gate</span>）。每个 Token 经过时，路由器只挑选最相关的 2–8 个专家干活（<code>35B-A3B</code> 的意思就是<strong>总参数 35B，每次仅激活 Active 3B</strong>）。</li>
+  </ul>
+
+  <table>
+    <thead>
+      <tr><th style="width:18%;">对比维度</th><th style="width:41%;">稠密模型 Dense（如 7B / 27B / 70B）</th><th style="width:41%;">混合专家 MoE（如 35B-A3B / 671B-A37B）</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>单次计算量</strong></td><td>100% 参数全部参与矩阵乘法</td><td>仅路由激活 5%–15% 专家参数（Active Params）</td></tr>
+      <tr><td><strong>显存/内存占用</strong></td><td>与计算量成正比，中小显存（8–24 GB）友好</td><td>全部专家必须常驻内存，容量门槛高（常需 64–256 GB+）</td></tr>
+      <tr><td><strong>吐字速度</strong></td><td>受总权重体积限制，模型越大吐字越慢</td><td>单字搬运权重极少，同等总参下速度可快 <strong>3–8 倍</strong></td></tr>
+      <tr><td><strong>典型适用场景</strong></td><td>个人独显调试、垂直领域 LoRA 微调、高精度复杂推理</td><td>大统一内存工作站（Mac Studio）、云端高并发低成本 API</td></tr>
+    </tbody>
+  </table>
+
+  <div class="box box-warn">
+    <div class="box-title">⚠️ MoE 的“用空间换时间”双刃剑（部署必看）</div>
+    <p>MoE 之所以快，是因为每次推理只需读取和计算那 3B 激活参数，吞吐速度极快；但你<strong>依然必须把全部 35B（甚至 360GB）的专家权重都完整装进显存/统一内存</strong>，因为你无法预知下一个 Token 会激活哪几个专家！因此，MoE 极其适合大内存工作站（如 128GB–256GB 统一内存的 Mac Studio）或云端多卡集群。</p>
+  </div>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记（Daily Key Takeaways）</div>
+    <ul>
+      <li><strong>96% 集中在中间 32 层</strong>：嵌入层与输出头只占不到 4%，真正扛起智能的是堆叠的 Transformer Block。</li>
+      <li><strong>Attention 负责连线，FFN 负责存知识与加工</strong>：单层里 FFN 占约 67%–78% 参数，是权重压缩的主战场。</li>
+      <li><strong>Dense 拼密度，MoE 用空间换时间</strong>：看模型名里的 <code>A3B</code> / <code>A37B</code>（Active Params）就能一眼判断它的推理速度量级。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="chapter" id="ch03">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART I · 第一部分：拆开黑盒</div>
+    <h1 class="chapter-title" data-running="第 3 章 · 推理五步、QKVO 与 KV Cache">第 3 章：一个字是怎么生成的？——推理五步、QKVO 与 KV Cache</h1>
+    <p class="chapter-subtitle-en">How One Token Is Born: Autoregressive Inference, QKVO Attention &amp; KV Cache</p>
+  </div>
+
+  <p>静态的机器已经拆解完毕，现在通电开机。当你输入一句<strong>“天空为什么是蓝色的?”</strong>并按下回车，大模型并不是在脑海里打好整篇腹稿再一次性输出——它的唯一绝技，就是极其高速地<strong>“一次只猜下一个词元”</strong>，周而复始直到收尾。</p>
+
+  <h2>3.1 完整推演：一次回答的 5 步自回归循环 <span class="en">5-Step Autoregressive Inference</span></h2>
+  <p>整个<span class="term">推理</span>（<span class="term-en">Inference</span>）流程严格遵循以下五个步骤，并不断首尾相接形成<span class="term">自回归生成</span>（<span class="term-en">Autoregressive Generation</span>）：</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 228" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="arr-inf" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E3A5F"/>
+    </marker>
+    <marker id="arr-loop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/>
+    </marker>
+  </defs>
+
+  <!-- Step 1 -->
+  <rect x="10" y="14" width="132" height="112" rx="6" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.3"/>
+  <text x="76" y="32" text-anchor="middle" font-size="9.4" font-weight="700" fill="#1E3A5F">① 分词 Tokenize</text>
+  <text x="76" y="50" text-anchor="middle" font-size="8.4" fill="#334155">“天空为什么是蓝色的?”</text>
+  <rect x="18" y="60" width="54" height="18" rx="3" fill="#FFF" stroke="#93C5FD"/>
+  <text x="45" y="72" text-anchor="middle" font-size="7.6" fill="#1E3A5F">天空 31495</text>
+  <rect x="78" y="60" width="56" height="18" rx="3" fill="#FFF" stroke="#93C5FD"/>
+  <text x="106" y="72" text-anchor="middle" font-size="7.6" fill="#1E3A5F">蓝色 31909</text>
+  <text x="76" y="99" text-anchor="middle" font-size="7.9" fill="#64748B">切分为词元并映射编号</text>
+  <text x="76" y="114" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="7.5" fill="#0F766E">BPE / SentencePiece</text>
+
+  <line x1="142" y1="70" x2="158" y2="70" stroke="#1E3A5F" stroke-width="1.6" marker-end="url(#arr-inf)"/>
+
+  <!-- Step 2 (QA-fixed green pill padding) -->
+  <rect x="162" y="14" width="132" height="112" rx="6" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.3"/>
+  <text x="228" y="32" text-anchor="middle" font-size="9.4" font-weight="700" fill="#0F766E">② 查表 Embed</text>
+  <text x="228" y="51" text-anchor="middle" font-size="8.3" fill="#334155">按 ID 查词元嵌入表</text>
+  <rect x="170" y="60" width="116" height="22" rx="3" fill="#CCFBF1" stroke="#14B8A6"/>
+  <text x="228" y="74" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="7.3" fill="#0F766E">[0.12, -0.45, …, 4096维]</text>
+  <text x="228" y="99" text-anchor="middle" font-size="7.9" fill="#64748B">离散符号 → 连续语义向量</text>
+  <text x="228" y="114" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="7.5" fill="#0F766E">Shape: [Seq, 4096]</text>
+
+  <line x1="294" y1="70" x2="310" y2="70" stroke="#1E3A5F" stroke-width="1.6" marker-end="url(#arr-inf)"/>
+
+  <!-- Step 3 -->
+  <rect x="314" y="14" width="132" height="112" rx="6" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.3"/>
+  <text x="380" y="32" text-anchor="middle" font-size="9.4" font-weight="700" fill="#1E3A5F">③ 32层计算 Forward</text>
+  <rect x="328" y="45" width="104" height="16" rx="3" fill="#DBEAFE" stroke="#60A5FA"/>
+  <text x="380" y="56" text-anchor="middle" font-size="7.7" fill="#1E3A5F">Layer 1: Attn + FFN</text>
+  <text x="380" y="72" text-anchor="middle" font-size="8.4" fill="#64748B">⋮ 逐层改写表示 ⋮</text>
+  <rect x="328" y="78" width="104" height="16" rx="3" fill="#1E3A5F"/>
+  <text x="380" y="89" text-anchor="middle" font-size="7.7" fill="#FFF">Layer 32: 深层语义</text>
+  <text x="380" y="113" text-anchor="middle" font-size="7.7" fill="#0F766E" font-weight="700">全 67 亿参数参与一次</text>
+
+  <line x1="446" y1="70" x2="462" y2="70" stroke="#1E3A5F" stroke-width="1.6" marker-end="url(#arr-inf)"/>
+
+  <!-- Step 4 -->
+  <rect x="466" y="14" width="132" height="112" rx="6" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.3"/>
+  <text x="532" y="32" text-anchor="middle" font-size="9.4" font-weight="700" fill="#5B21B6">④ 输出概率 Softmax</text>
+  <text x="476" y="53" font-size="8" fill="#334155">因为</text>
+  <rect x="502" y="45" width="64" height="10" rx="2" fill="#D97706"/>
+  <text x="571" y="53" font-family="'Consolas', 'Courier New', monospace" font-size="7.7" font-weight="700" fill="#B45309">41%</text>
+  <text x="476" y="70" font-size="8" fill="#334155">这是</text>
+  <rect x="502" y="62" width="32" height="10" rx="2" fill="#7C3AED"/>
+  <text x="540" y="70" font-family="'Consolas', 'Courier New', monospace" font-size="7.7" fill="#5B21B6">17%</text>
+  <text x="476" y="87" font-size="8" fill="#334155">天空</text>
+  <rect x="502" y="79" width="18" height="10" rx="2" fill="#A78BFA"/>
+  <text x="526" y="87" font-family="'Consolas', 'Courier New', monospace" font-size="7.7" fill="#64748B">9%</text>
+  <text x="532" y="113" text-anchor="middle" font-size="7.8" fill="#64748B">给 32,000 个候选打分</text>
+
+  <line x1="598" y1="70" x2="614" y2="70" stroke="#1E3A5F" stroke-width="1.6" marker-end="url(#arr-inf)"/>
+
+  <!-- Step 5 (QA-fixed bottom headroom) -->
+  <rect x="618" y="14" width="132" height="112" rx="6" fill="#FFFBEB" stroke="#D97706" stroke-width="1.4"/>
+  <text x="684" y="32" text-anchor="middle" font-size="9.4" font-weight="700" fill="#B45309">⑤ 采样选词 Sample</text>
+  <rect x="640" y="44" width="88" height="25" rx="5" fill="#D97706"/>
+  <text x="684" y="60" text-anchor="middle" font-size="10.2" font-weight="700" fill="#FFF">选中「因为」</text>
+  <text x="684" y="86" text-anchor="middle" font-size="7.8" fill="#475569">受 Temperature / Top-p</text>
+  <text x="684" y="99" text-anchor="middle" font-size="7.8" fill="#475569">与 Top-k 参数控制</text>
+  <text x="684" y="114" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="7.5" fill="#B45309">直到命中 &lt;/s&gt; (EOS)</text>
+
+  <!-- Autoregressive feedback loop arrow -->
+  <path d="M 684 126 L 684 158 L 76 158 L 76 130" fill="none" stroke="#D97706" stroke-width="1.8" stroke-dasharray="6,3" marker-end="url(#arr-loop)"/>
+  <rect x="242" y="145" width="276" height="23" rx="11" fill="#FFFBEB" stroke="#F59E0B"/>
+  <text x="380" y="160" text-anchor="middle" font-size="8.6" font-weight="700" fill="#B45309">自回归循环 Autoregressive Loop：拼回句尾，重复 ①→⑤</text>
+
+  <!-- Bottom note strip -->
+  <rect x="10" y="180" width="740" height="38" rx="5" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="24" y="197" font-size="8.6" font-weight="700" fill="#1E3A5F">解码策略速记：</text>
+  <text x="110" y="197" font-size="8.4" fill="#334155"><tspan font-weight="700" fill="#0F766E">Temperature → 0</tspan>（冷静确定，适合代码/数学） ｜ <tspan font-weight="700" fill="#B45309">Temperature = 0.7~1.0</tspan>（均衡多样，适合写作）</text>
+  <text x="110" y="211" font-size="8.2" fill="#64748B"><tspan font-weight="700" fill="#1E3A5F">Top-p (核采样)</tspan>：只在累计概率达 p（如 0.9）的高概率候选词中抽取，砍掉离谱长尾词。</text>
+</svg>
+    <div class="figure-caption"><strong>图 3-1</strong>　大语言模型生成单个词元的 5 步前向流水线、自回归循环及解码采样控制直觉。</div>
+  </div>
+
+  <ol>
+    <li><strong>分词（<span class="term-en">Tokenization</span>）</strong>：分词器（通常基于 <span class="term-en">BPE, Byte-Pair Encoding</span> 算法）把字符串切成词元（<span class="term-en">Tokens</span>）并查表换成整数编号，例如 <code>[天空:31495, 为什么:30847, 是:30392, 蓝色:31909, 的:30210, ?:30882]</code>。英文常见词约 1 词 = 1 Token，中文在现代大词表模型中约 1–1.5 个汉字 = 1 Token（Llama 2 早期 32K 词表对中文切分较碎，Llama 3 / Qwen 已扩至 128K–152K 词表，中文效率翻倍）。</li>
+    <li><strong>查嵌入表（<span class="term-en">Embedding Lookup</span>）</strong>：拿着每个整数编号去词元嵌入表里取出对应的一行 4,096 维浮点数向量，并注入位置编码（现代主流为旋转位置编码 <span class="term-en">RoPE, Rotary Position Embedding</span>），让模型知道词的先后顺序。</li>
+    <li><strong>穿过 32 层 Transformer（<span class="term-en">Forward Pass</span>）</strong>：向量组从第 1 层流经第 32 层，每层经由 Attention 吸收上下文、经由 FFN 提炼加工。到第 32 层末尾，最后一个词元的向量已经浓缩了“接下来该回答什么”的全部语义信息。</li>
+    <li><strong>输出头打分与 Softmax（<span class="term-en">LM Head &amp; Logits</span>）</strong>：输出头矩阵把最后那个 4,096 维向量乘回 32,000 维原始分数（<span class="term-en">Logits</span>），再经 <code>Softmax</code> 函数归一化为总和为 100% 的概率分布（例如：<code>因为 41%</code>、<code>这是 17%</code>、<code>天空 9%</code>……）。</li>
+    <li><strong>采样选词与循环（<span class="term-en">Decoding &amp; Sampling</span>）</strong>：按解码策略挑出一个词元（比如选中“因为”），把它<strong>拼接回原句末尾</strong>，整条流水线再跑一轮去猜下一个字……每吐出 1 个词元，在稠密 7B 模型里几乎全部 67 亿参数都要参与一次计算！直到模型选中代表结束的特殊词元 <code>&lt;/s&gt;</code>（<span class="term-en">EOS, End of Sequence</span>），回答才真正停止。</li>
+  </ol>
+
+  <div class="shot-grid four">
+    <div class="shot-card">
+      <img src="assets/cropped/fig_embed.png" alt="第2步：查表取出4096维向量">
+      <div class="shot-cap"><strong>② 查嵌入表：</strong>按 ID 取出 4,096 维向量。</div>
+    </div>
+    <div class="shot-card">
+      <img src="assets/cropped/fig_prob.png" alt="第4-5步：概率分布与选中下一个词">
+      <div class="shot-cap"><strong>④–⑤ 选词：</strong>32,000 候选概率选中“因为”。</div>
+    </div>
+    <div class="shot-card">
+      <img src="assets/cropped/fig_compute.png" alt="自回归循环与67亿次计算代价">
+      <div class="shot-cap"><strong>计算代价：</strong>每生成 1 词全 67 亿参数算一次。</div>
+    </div>
+    <div class="shot-card">
+      <img src="assets/cropped/fig_eos.png" alt="命中EOS特殊结束词元">
+      <div class="shot-cap"><strong>终止条件：</strong>反复循环至命中 <code>&lt;/s&gt;</code> 结束。</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="mini-card">
+      <h4>🎛️ 解码超参数与上下文窗口</h4>
+      <ul>
+        <li><strong>温度（<code>Temperature</code>）</strong>：缩放 Logits 的尖锐度。<code>0</code> 几乎只选最高概率词（稳健确定）；<code>0.7–1.0</code> 增加发散创意；过高会胡言乱语。</li>
+        <li><strong>核采样（<code>Top-p</code>）与 <code>Top-k</code></strong>：先截断低概率长尾词再抽样，防止小概率怪词破坏语义连贯。</li>
+        <li><strong>上下文窗口（<code>Context Window</code>）</strong>：模型单次能“看见”的最大输入+输出总 Token 数（从 Llama 2 的 4K 演进到现代的 128K–1M+）。</li>
+      </ul>
+    </div>
+    <div class="mini-card">
+      <h4>🌫️ 为什么模型会产生“幻觉”？</h4>
+      <p style="margin-bottom:1.5mm;"><strong>幻觉（<span class="term-en">Hallucination</span>）</strong>不是程序 Bug，而是概率预测的副产品：模型本质上在生成“听起来最顺理成章的下一个词”，而不是在查数据库。</p>
+      <p style="margin-bottom:0;">当遇到训练数据里稀缺、过时或压根不存在的事实时，模型仍会被迫在 32,000 个词里挑概率最高的词继续续写，于是就会一本正经地编造引用、日期和代码 API。</p>
+    </div>
+  </div>
+
+  <h2>3.2 深入注意力机制：QKVO 与多头的直觉本质 <span class="en">QKVO &amp; Multi-Head Attention</span></h2>
+  <p>在步骤 ③ 的每一层中，最精妙的设计莫过于<span class="term">自注意力机制</span>（<span class="term-en">Self-Attention</span>）。你可以把它想象成在图书馆里查资料：每个词元向量 <code>X</code> 都会通过 3 个权重矩阵投影出三个角色——<strong>Query（查询）</strong>、<strong>Key（索引标签）</strong>、<strong>Value（信息内容）</strong>，最后再用 <strong>Output（<code>W_O</code>）</strong>融合输出。</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 212" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="arr-qkv" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect x="12" y="68" width="78" height="72" rx="6" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.5"/>
+  <text x="51" y="95" text-anchor="middle" font-size="10.2" font-weight="700" fill="#1E3A5F">输入 X</text>
+  <text x="51" y="112" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="8" fill="#475569">[Seq, 4096]</text>
+  <text x="51" y="128" text-anchor="middle" font-size="7.6" fill="#64748B">当前层状态</text>
+
+  <path d="M 90 88 L 128 38" stroke="#475569" stroke-width="1.4" marker-end="url(#arr-qkv)"/>
+  <line x1="90" y1="104" x2="128" y2="104" stroke="#475569" stroke-width="1.4" marker-end="url(#arr-qkv)"/>
+  <path d="M 90 120 L 128 170" stroke="#475569" stroke-width="1.4" marker-end="url(#arr-qkv)"/>
+
+  <rect x="132" y="12" width="142" height="50" rx="5" fill="#EFF4FA" stroke="#2563EB" stroke-width="1.3"/>
+  <text x="203" y="30" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1E3A5F">Q = X · W_Q (Query)</text>
+  <text x="203" y="46" text-anchor="middle" font-size="8.2" fill="#475569">“我现在想关注什么信息？”</text>
+
+  <rect x="132" y="79" width="142" height="50" rx="5" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.3"/>
+  <text x="203" y="97" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0F766E">K = X · W_K (Key)</text>
+  <text x="203" y="113" text-anchor="middle" font-size="8.2" fill="#475569">“我身上有哪些匹配标签？”</text>
+
+  <rect x="132" y="146" width="142" height="50" rx="5" fill="#FFFBEB" stroke="#D97706" stroke-width="1.3"/>
+  <text x="203" y="164" text-anchor="middle" font-size="9.5" font-weight="700" fill="#B45309">V = X · W_V (Value)</text>
+  <text x="203" y="180" text-anchor="middle" font-size="8.2" fill="#475569">“被选中后贡献什么内容？”</text>
+
+  <path d="M 274 37 L 316 60" stroke="#475569" stroke-width="1.4" marker-end="url(#arr-qkv)"/>
+  <path d="M 274 104 L 316 82" stroke="#475569" stroke-width="1.4" marker-end="url(#arr-qkv)"/>
+
+  <rect x="320" y="34" width="144" height="74" rx="6" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="1.4"/>
+  <text x="392" y="53" text-anchor="middle" font-size="9.4" font-weight="700" fill="#1E3A5F">相似度打分 &amp; 归一化</text>
+  <text x="392" y="71" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="8.4" fill="#0F766E" font-weight="700">Softmax(Q·Kᵀ / √d_k)</text>
+  <text x="392" y="88" text-anchor="middle" font-size="7.9" fill="#475569">+ 因果掩码 Causal Mask</text>
+  <text x="392" y="100" text-anchor="middle" font-size="7.5" fill="#64748B">(只能看前面，不能偷看未来)</text>
+
+  <path d="M 464 71 L 502 100" stroke="#475569" stroke-width="1.4" marker-end="url(#arr-qkv)"/>
+  <path d="M 274 171 L 502 128" stroke="#475569" stroke-width="1.4" marker-end="url(#arr-qkv)"/>
+
+  <rect x="506" y="72" width="110" height="78" rx="6" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.4"/>
+  <text x="561" y="94" text-anchor="middle" font-size="9.4" font-weight="700" fill="#0F766E">加权汇总</text>
+  <text x="561" y="112" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="8.4" fill="#0F172A">Weights · V</text>
+  <text x="561" y="129" text-anchor="middle" font-size="7.9" fill="#475569">32 个头并行</text>
+  <text x="561" y="141" text-anchor="middle" font-size="7.5" fill="#64748B">各自专注不同子空间</text>
+
+  <line x1="616" y1="111" x2="636" y2="111" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-qkv)"/>
+
+  <rect x="640" y="64" width="108" height="94" rx="6" fill="#1E3A5F"/>
+  <text x="694" y="88" text-anchor="middle" font-size="10" font-weight="700" fill="#FFF">O 投影 W_O</text>
+  <text x="694" y="106" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="8.2" fill="#BFDBFE">Concat · W_O</text>
+  <text x="694" y="126" text-anchor="middle" font-size="8.1" fill="#E2E8F0">融合多头结果</text>
+  <text x="694" y="141" text-anchor="middle" font-size="8.1" fill="#E2E8F0">映回 4096 维</text>
+
+  <rect x="320" y="172" width="428" height="30" rx="5" fill="#FFFBEB" stroke="#F59E0B"/>
+  <text x="534" y="191" text-anchor="middle" font-size="8.4" fill="#92400E"><tspan font-weight="700">KV Cache 关键洞察：</tspan>历史 Token 的 <tspan font-weight="700">K、V 向量</tspan>算完即缓存，生成新词时直接复用，省去重复计算！</text>
+</svg>
+    <div class="figure-caption"><strong>图 3-2</strong>　QKVO 自注意力计算数据流：Q 与 K 算相似度权重，加权汇总 V 后由 W_O 整合多头结果。</div>
+  </div>
+
+  <ul>
+    <li><strong>为什么 <code>Q · Kᵀ</code> 点积能表示相关性？</strong>并非数学巧合，而是训练目标倒逼模型把语义/语法相关的特征调整到向量空间的相近方向，点积越大说明两个词元越“呼应”；除以 <code>√d_k</code> 则是为了防止维度过高导致点积数值爆炸、<code>Softmax</code> 梯度消失。</li>
+    <li><strong>什么是多头注意力（<span class="term-en">MHA, Multi-Head Attention</span>）？</strong>多头并没有凭空增加参数，而是把 4,096 维拆成 <strong>32 个独立的 128 维子空间</strong>。就像 32 位戴着不同滤镜的审稿人同时读这句话：1 号头盯主谓一致，2 号头盯代词指代，3 号头盯因果连词……最后把 32 份笔记拼接起来，通过 <code>W_O</code> 矩阵交叉融合成新的 4,096 维表示。</li>
+  </ul>
+
+  <h2>3.3 KV Cache 与注意力演进：MHA → GQA → MQA → MLA <span class="en">KV Cache &amp; Attention Variants</span></h2>
+  <p>仔细观察图 3-2 会发现一个巨大的效率漏洞：当生成第 1,001 个词元时，它需要和前面 1,000 个历史词元做注意力计算。如果每吐 1 个新字都要把前面 1,000 个字的 <code>K</code> 和 <code>V</code> 全部重算一遍，计算量会呈平方级爆炸！</p>
+  <p>工程上的标准解法是<span class="term">键值缓存</span>（<span class="term-en">KV Cache</span>）：<strong>把每一层算过的历史 <code>K</code> 和 <code>V</code> 向量直接缓存在显存里</strong>，生成新词时只需算当前这 1 个新词的 <code>Q/K/V</code>，再与缓存里的历史 <code>K/V</code> 做匹配即可。代价是：<strong>KV Cache 占用的显存会随“上下文长度 × 并发数”线性暴涨！</strong></p>
+
+  <div class="box-formula">
+    <span class="formula-label">📐 核心公式 3-1：单 Token KV Cache 精确显存占用（极重要！）</span>
+    单 Token KV Cache 字节数 = 2 × dtype_bytes × num_hidden_layers × hidden_size × (num_kv_heads / num_q_heads)<br>
+    总 KV Cache 显存 = 单 Token 字节数 × 上下文长度 (SeqLen) × 并发批大小 (Batch Size)
+    <span class="formula-note">系数 2 代表 K 和 V 两份；FP16/BF16 时 dtype_bytes = 2；若开启 KV Cache FP8/INT8 量化则降为 1。</span>
+  </div>
+
+  <p class="lead-in">为了驯服长上下文（32K–200K+）下膨胀的 KV Cache，大模型注意力结构在过去三年经历了四代演进：</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 216" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <rect x="10" y="10" width="175" height="130" rx="6" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.3"/>
+  <text x="97" y="28" text-anchor="middle" font-size="9.8" font-weight="700" fill="#1E3A5F">MHA 多头注意力</text>
+  <text x="97" y="41" text-anchor="middle" font-size="7.7" fill="#64748B">Llama 2 7B (32Q : 32KV)</text>
+  <rect x="24" y="52" width="28" height="16" rx="2" fill="#2563EB"/><text x="38" y="63" text-anchor="middle" fill="#FFF" font-size="8">Q1</text>
+  <rect x="61" y="52" width="28" height="16" rx="2" fill="#2563EB"/><text x="75" y="63" text-anchor="middle" fill="#FFF" font-size="8">Q2</text>
+  <rect x="98" y="52" width="28" height="16" rx="2" fill="#2563EB"/><text x="112" y="63" text-anchor="middle" fill="#FFF" font-size="8">Q3</text>
+  <rect x="135" y="52" width="28" height="16" rx="2" fill="#2563EB"/><text x="149" y="63" text-anchor="middle" fill="#FFF" font-size="8">Q4</text>
+  <line x1="38" y1="68" x2="38" y2="86" stroke="#475569"/><line x1="75" y1="68" x2="75" y2="86" stroke="#475569"/>
+  <line x1="112" y1="68" x2="112" y2="86" stroke="#475569"/><line x1="149" y1="68" x2="149" y2="86" stroke="#475569"/>
+  <rect x="24" y="86" width="28" height="18" rx="2" fill="#0F766E"/><text x="38" y="98" text-anchor="middle" fill="#FFF" font-size="7.4">KV1</text>
+  <rect x="61" y="86" width="28" height="18" rx="2" fill="#0F766E"/><text x="75" y="98" text-anchor="middle" fill="#FFF" font-size="7.4">KV2</text>
+  <rect x="98" y="86" width="28" height="18" rx="2" fill="#0F766E"/><text x="112" y="98" text-anchor="middle" fill="#FFF" font-size="7.4">KV3</text>
+  <rect x="135" y="86" width="28" height="18" rx="2" fill="#0F766E"/><text x="149" y="98" text-anchor="middle" fill="#FFF" font-size="7.4">KV4</text>
+  <text x="97" y="126" text-anchor="middle" font-size="8.4" font-weight="700" fill="#B45309">KV Cache 体积：1× (基线)</text>
+
+  <rect x="198" y="10" width="175" height="130" rx="6" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.6"/>
+  <text x="285" y="28" text-anchor="middle" font-size="9.8" font-weight="700" fill="#0F766E">GQA 分组查询 ★主流</text>
+  <text x="285" y="41" text-anchor="middle" font-size="7.7" fill="#64748B">Llama 3 / Qwen (32Q : 8KV)</text>
+  <rect x="212" y="52" width="28" height="16" rx="2" fill="#2563EB"/><text x="226" y="63" text-anchor="middle" fill="#FFF" font-size="8">Q1</text>
+  <rect x="249" y="52" width="28" height="16" rx="2" fill="#2563EB"/><text x="263" y="63" text-anchor="middle" fill="#FFF" font-size="8">Q2</text>
+  <rect x="286" y="52" width="28" height="16" rx="2" fill="#2563EB"/><text x="300" y="63" text-anchor="middle" fill="#FFF" font-size="8">Q3</text>
+  <rect x="323" y="52" width="28" height="16" rx="2" fill="#2563EB"/><text x="337" y="63" text-anchor="middle" fill="#FFF" font-size="8">Q4</text>
+  <line x1="226" y1="68" x2="244" y2="86" stroke="#0F766E"/><line x1="263" y1="68" x2="244" y2="86" stroke="#0F766E"/>
+  <line x1="300" y1="68" x2="318" y2="86" stroke="#0F766E"/><line x1="337" y1="68" x2="318" y2="86" stroke="#0F766E"/>
+  <rect x="222" y="86" width="44" height="18" rx="2" fill="#0F766E"/><text x="244" y="98" text-anchor="middle" fill="#FFF" font-size="7.6">KV 组1</text>
+  <rect x="296" y="86" width="44" height="18" rx="2" fill="#0F766E"/><text x="318" y="98" text-anchor="middle" fill="#FFF" font-size="7.6">KV 组2</text>
+  <text x="285" y="126" text-anchor="middle" font-size="8.4" font-weight="700" fill="#0F766E">KV Cache：G/H (省 75%)</text>
+
+  <rect x="386" y="10" width="175" height="130" rx="6" fill="#F8FAFC" stroke="#64748B" stroke-width="1.3"/>
+  <text x="473" y="28" text-anchor="middle" font-size="9.8" font-weight="700" fill="#334155">MQA 多查询注意力</text>
+  <text x="473" y="41" text-anchor="middle" font-size="7.7" fill="#64748B">早期加速方案 (H个Q : 1KV)</text>
+  <rect x="400" y="52" width="28" height="16" rx="2" fill="#2563EB"/><text x="414" y="63" text-anchor="middle" fill="#FFF" font-size="8">Q1</text>
+  <rect x="437" y="52" width="28" height="16" rx="2" fill="#2563EB"/><text x="451" y="63" text-anchor="middle" fill="#FFF" font-size="8">Q2</text>
+  <rect x="474" y="52" width="28" height="16" rx="2" fill="#2563EB"/><text x="488" y="63" text-anchor="middle" fill="#FFF" font-size="8">Q3</text>
+  <rect x="511" y="52" width="28" height="16" rx="2" fill="#2563EB"/><text x="525" y="63" text-anchor="middle" fill="#FFF" font-size="8">Q4</text>
+  <line x1="414" y1="68" x2="473" y2="86" stroke="#64748B"/><line x1="451" y1="68" x2="473" y2="86" stroke="#64748B"/>
+  <line x1="488" y1="68" x2="473" y2="86" stroke="#64748B"/><line x1="525" y1="68" x2="473" y2="86" stroke="#64748B"/>
+  <rect x="443" y="86" width="60" height="18" rx="2" fill="#475569"/><text x="473" y="98" text-anchor="middle" fill="#FFF" font-size="7.6">唯一共享 KV</text>
+  <text x="473" y="126" text-anchor="middle" font-size="8.4" font-weight="700" fill="#334155">KV Cache：1/H (精度略降)</text>
+
+  <rect x="574" y="10" width="175" height="130" rx="6" fill="#FFFBEB" stroke="#D97706" stroke-width="1.4"/>
+  <text x="661" y="28" text-anchor="middle" font-size="9.8" font-weight="700" fill="#B45309">MLA 潜在注意力 ★前沿</text>
+  <text x="661" y="41" text-anchor="middle" font-size="7.7" fill="#64748B">DeepSeek-V2 / V3 / R1</text>
+  <rect x="596" y="52" width="130" height="20" rx="3" fill="#FEF3C7" stroke="#D97706"/>
+  <text x="661" y="66" text-anchor="middle" font-size="7.9" fill="#92400E" font-weight="700">低秩压缩成极小潜在向量 c_KV</text>
+  <line x1="661" y1="72" x2="661" y2="86" stroke="#D97706" stroke-width="1.5"/>
+  <rect x="614" y="86" width="94" height="18" rx="2" fill="#D97706"/>
+  <text x="661" y="98" text-anchor="middle" fill="#FFF" font-size="7.6">仅缓存压缩态 c_KV</text>
+  <text x="661" y="126" text-anchor="middle" font-size="8.4" font-weight="700" fill="#B45309">KV Cache 狂省 90%+ 且保精度</text>
+
+  <rect x="10" y="152" width="739" height="54" rx="5" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="24" y="171" font-size="8.8" font-weight="700" fill="#1E3A5F">实算案例（7B~8B 模型 · FP16 KV Cache · 单并发）：</text>
+  <text x="24" y="190" font-size="8.2" fill="#334155">• <tspan font-weight="700">Llama 2 7B (MHA)</tspan>：单 Token ≈ 512 KB → 4K 上下文占 <tspan font-weight="700" fill="#B45309">2.0 GB</tspan>，若扩到 32K 需 <tspan font-weight="700" fill="#DC2626">16 GB</tspan>！</text>
+  <text x="415" y="190" font-size="8.2" fill="#334155">• <tspan font-weight="700" fill="#0F766E">Llama 3 8B (GQA 1/4)</tspan>：单 Token ≈ 128 KB → 32K 仅占 <tspan font-weight="700" fill="#0F766E">4.0 GB</tspan>！</text>
+</svg>
+    <div class="figure-caption"><strong>图 3-3</strong>　注意力机制压缩 KV Cache 的四代演进：MHA → GQA → MQA → DeepSeek MLA 及显存实算对比。</div>
+  </div>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记（Daily Key Takeaways）</div>
+    <ul>
+      <li><strong>回答 = 不断猜下一个词</strong>：分词 → 查表 → 32 层计算 → Softmax 算概率 → 采样拼接，直到命中 <code>&lt;/s&gt;</code>。</li>
+      <li><strong>QKVO 各自归位</strong>：<code>Q</code> 问“找什么”，<code>K</code> 答“我是啥标签”，<code>V</code> 供“具体内容”，<code>O</code> 负责整合多头结果。</li>
+      <li><strong>部署长上下文必须算 KV Cache</strong>：现代模型普遍用 <strong>GQA</strong>（省 4–8 倍）或 <strong>MLA</strong>（省 90%+）叠加 <strong>KV 量化</strong>来防止显存溢出（OOM）。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="chapter" id="ch04">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART II · 第二部分：智能从何而来</div>
+    <h1 class="chapter-title" data-running="第 4 章 · 数字如何“学会”思考？">第 4 章：数字如何“学会”思考？——预训练、后训练与 LoRA 微调</h1>
+    <p class="chapter-subtitle-en">How Numbers Learn to Think: Pre-training, SFT, RLHF/GRPO &amp; LoRA</p>
+  </div>
+
+  <p>前两章拆解的是已经训练好的权重文件。但一个最让人着迷的问题还没有回答：<strong>这 67 亿个小数究竟是谁填进去的？为什么仅仅靠“猜下一个词”，一堆随机数就能涌现出写代码、解数学题和理解幽默的能力？</strong></p>
+
+  <h2>4.1 从随机噪点到压缩世界：Next-Token Prediction 的魔力 <span class="en">Compression as Intelligence</span></h2>
+  <p>没有任何工程师手动编写过这 67 亿个数字。训练刚启动时，所有参数都是毫无意义的<strong>随机初始化小数</strong>，模型吐出来的全是乱码。接着，研究团队把海量互联网文本（Llama 2 约 2 万亿 Tokens；现代前沿模型已达 15 万亿–30 万亿+ Tokens）喂给它，只执行一条极其简单却冷酷的规则：</p>
+  <ul>
+    <li><strong>遮住下一个词，让模型猜</strong>；计算预测概率与真实答案之间的差距，称为<span class="term">损失函数</span>（<span class="term-en">Loss</span>）。</li>
+    <li><strong>反向传播与梯度下降（<span class="term-en">Backpropagation &amp; Gradient Descent</span>）</strong>：顺着计算图反推“每个参数往哪边微调一点点能让猜错的代价更小”，然后把全部 67 亿个参数轻轻拧动一丝。</li>
+    <li>如此“一猜一调”重复数十万轮（Llama 2 约 50 万步），原本像雪花屏一样的随机噪点，逐渐凝固成具有高度几何结构的精密纹理。</li>
+  </ul>
+
+  <div class="box box-concept">
+    <div class="box-title">🧠 为什么“猜下一个词”会显得如此聪明？</div>
+    <p>想在数万亿词元上把下一个字猜准，死记硬背远远不够。要猜出“水烧到 100 度就会 → <strong>沸腾</strong>”，模型被迫在参数里编码物理常识；要猜出“他把玻璃杯摔在地上，杯子 → <strong>碎了</strong>”，它必须提炼因果律；要补全一段 Python 函数的最后一行，它必须隐式追踪变量状态与算法逻辑。学术界主流视角认为：<strong>极致的无损预测，本质上就是对世界运行规律的极致压缩</strong>（<span class="term-en">Compression ≈ Intelligence</span>）。需要诚实说明的是：这些抽象概念究竟如何以电路形式分布在几十亿个参数中，至今仍是前沿<span class="term">机制可解释性</span>（<span class="term-en">Mechanistic Interpretability</span>）领域正在探索的未解之谜。</p>
+  </div>
+
+  <h2>4.2 现代大模型炼成四阶段 <span class="en">The Four-Stage Training Lifecycle</span></h2>
+  <p>如果只做完预训练，得到的只是一个只会“顺着上文接着写”的<span class="term">基座模型</span>（<span class="term-en">Base Model</span>）——你问它“法国首都是哪？”，它可能会接着补全“德国首都是哪？日本首都是哪？”。为了让模型真正听懂指令、安全可靠、甚至学会深度慢思考，现代前沿大模型必须走完四大训练阶段：</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 242" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="arr-tr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E3A5F"/>
+    </marker>
+  </defs>
+
+  <rect x="10" y="10" width="170" height="126" rx="6" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.4"/>
+  <rect x="10" y="10" width="170" height="24" rx="6" fill="#1E3A5F"/>
+  <rect x="10" y="24" width="170" height="10" fill="#1E3A5F"/>
+  <text x="95" y="26" text-anchor="middle" fill="#FFF" font-size="9.3" font-weight="700">阶段 1 · 预训练 Pre-training</text>
+  <text x="20" y="50" font-size="8.3" fill="#1E3A5F" font-weight="700">数据：2T ~ 15T 互联网语料</text>
+  <text x="20" y="66" font-size="8.1" fill="#334155">目标：预测下一个 Token</text>
+  <text x="20" y="81" font-size="8.1" fill="#334155">代价：99% 算力投入</text>
+  <rect x="20" y="96" width="150" height="30" rx="4" fill="#FFFFFF" stroke="#93C5FD"/>
+  <text x="95" y="109" text-anchor="middle" font-size="8.4" font-weight="700" fill="#1E3A5F">产出：基座模型 Base</text>
+  <text x="95" y="121" text-anchor="middle" font-size="7.5" fill="#64748B">博学但只会“接着往下续写”</text>
+
+  <line x1="180" y1="73" x2="196" y2="73" stroke="#1E3A5F" stroke-width="1.6" marker-end="url(#arr-tr)"/>
+
+  <rect x="200" y="10" width="170" height="126" rx="6" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.4"/>
+  <rect x="200" y="10" width="170" height="24" rx="6" fill="#0F766E"/>
+  <rect x="200" y="24" width="170" height="10" fill="#0F766E"/>
+  <text x="285" y="26" text-anchor="middle" fill="#FFF" font-size="9.3" font-weight="700">阶段 2 · 指令微调 SFT</text>
+  <text x="210" y="50" font-size="8.3" fill="#0F766E" font-weight="700">数据：十万~百万精选问答对</text>
+  <text x="210" y="66" font-size="8.1" fill="#334155">目标：学会听懂人类指令</text>
+  <text x="210" y="81" font-size="8.1" fill="#334155">格式：System / User / Asst</text>
+  <rect x="210" y="96" width="150" height="30" rx="4" fill="#FFFFFF" stroke="#5EEAD4"/>
+  <text x="285" y="109" text-anchor="middle" font-size="8.4" font-weight="700" fill="#0F766E">产出：指令模型 Instruct</text>
+  <text x="285" y="121" text-anchor="middle" font-size="7.5" fill="#64748B">能按格式问答、写代码、总结</text>
+
+  <line x1="370" y1="73" x2="386" y2="73" stroke="#1E3A5F" stroke-width="1.6" marker-end="url(#arr-tr)"/>
+
+  <rect x="390" y="10" width="170" height="126" rx="6" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.4"/>
+  <rect x="390" y="10" width="170" height="24" rx="6" fill="#7C3AED"/>
+  <rect x="390" y="24" width="170" height="10" fill="#7C3AED"/>
+  <text x="475" y="26" text-anchor="middle" fill="#FFF" font-size="9.3" font-weight="700">阶段 3 · 偏好对齐 RLHF/DPO</text>
+  <text x="400" y="50" font-size="8.3" fill="#5B21B6" font-weight="700">数据：好回答 vs 差回答对比</text>
+  <text x="400" y="66" font-size="8.1" fill="#334155">目标：有用、诚实、无害 (HHH)</text>
+  <text x="400" y="81" font-size="8.1" fill="#334155">算法：PPO / DPO 直接优化</text>
+  <rect x="400" y="96" width="150" height="30" rx="4" fill="#FFFFFF" stroke="#C4B5FD"/>
+  <text x="475" y="109" text-anchor="middle" font-size="8.4" font-weight="700" fill="#5B21B6">产出：成熟对话助手 Chat</text>
+  <text x="475" y="121" text-anchor="middle" font-size="7.5" fill="#64748B">懂礼貌、拒答风险、语气自然</text>
+
+  <line x1="560" y1="73" x2="576" y2="73" stroke="#1E3A5F" stroke-width="1.6" marker-end="url(#arr-tr)"/>
+
+  <rect x="580" y="10" width="170" height="126" rx="6" fill="#FFFBEB" stroke="#D97706" stroke-width="1.6"/>
+  <rect x="580" y="10" width="170" height="24" rx="6" fill="#D97706"/>
+  <rect x="580" y="24" width="170" height="10" fill="#D97706"/>
+  <text x="665" y="26" text-anchor="middle" fill="#FFF" font-size="9.3" font-weight="700">阶段 4 · 推理强化 RLVR ★</text>
+  <text x="590" y="50" font-size="8.3" fill="#B45309" font-weight="700">数据：可验证数学/代码/逻辑题</text>
+  <text x="590" y="66" font-size="8.1" fill="#334155">算法：GRPO 等可验证奖励强化</text>
+  <text x="590" y="81" font-size="8.1" fill="#334155">涌现：自我反思、回溯验算</text>
+  <rect x="590" y="96" width="150" height="30" rx="4" fill="#FFFFFF" stroke="#F59E0B"/>
+  <text x="665" y="109" text-anchor="middle" font-size="8.4" font-weight="700" fill="#B45309">产出：慢思考推理模型</text>
+  <text x="665" y="121" text-anchor="middle" font-size="7.5" fill="#64748B">o3 / DeepSeek-R1 / Qwen3 思考</text>
+
+  <!-- LoRA Inset -->
+  <rect x="10" y="150" width="740" height="82" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="24" y="169" font-size="9.3" font-weight="700" fill="#1E3A5F">高效微调插图 · LoRA (Low-Rank Adaptation) 原理：不改原权重，只外挂“轻量补丁”</text>
+  <rect x="24" y="180" width="150" height="40" rx="4" fill="#DBEAFE" stroke="#1E3A5F"/>
+  <text x="99" y="197" text-anchor="middle" font-size="8.8" font-weight="700" fill="#1E3A5F">冻结原权重 W (Frozen)</text>
+  <text x="99" y="212" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="7.9" fill="#475569">4096 × 4096 = 1,677万参数</text>
+  <text x="188" y="205" font-size="14" font-weight="700" fill="#0F766E">+</text>
+  <rect x="206" y="183" width="66" height="34" rx="4" fill="#CCFBF1" stroke="#0F766E"/>
+  <text x="239" y="198" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="8" font-weight="700" fill="#0F766E">A (4096×16)</text>
+  <text x="239" y="211" text-anchor="middle" font-size="7.4" fill="#475569">可训练</text>
+  <text x="281" y="204" font-size="12" font-weight="700" fill="#0F766E">×</text>
+  <rect x="294" y="183" width="66" height="34" rx="4" fill="#CCFBF1" stroke="#0F766E"/>
+  <text x="327" y="198" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="8" font-weight="700" fill="#0F766E">B (16×4096)</text>
+  <text x="327" y="211" text-anchor="middle" font-size="7.4" fill="#475569">可训练</text>
+
+  <text x="378" y="194" font-size="8.5" fill="#0F766E" font-weight="700">→ 仅训练 13 万参数（不到原来的 1%）！</text>
+  <text x="378" y="210" font-size="8.2" fill="#475569">• <tspan font-weight="700">QLoRA</tspan>：先将 W 量化到 4-bit 再挂 LoRA，消费级单卡即可微调 7B~14B 模型。</text>
+  <text x="378" y="224" font-size="8.1" fill="#B45309">• 工程铁律：优先 Prompt → 再上 RAG → 仅在风格/格式/垂直领域固定时才微调。</text>
+</svg>
+    <div class="figure-caption"><strong>图 4-1</strong>　现代大语言模型从基座到慢思考推理模型的四阶段演进，以及 LoRA 参数高效微调原理。</div>
+  </div>
+
+  <table style="break-inside: avoid;">
+    <thead>
+      <tr><th style="width:17%;">训练阶段</th><th style="width:16%;">英文术语</th><th style="width:27%;">数据规模与特点</th><th>核心目标与产出能力</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="nowrap"><strong>1. 预训练</strong></td><td class="nowrap"><code>Pre-training</code></td><td>万亿级（2T–30T Tokens）网页、书籍、代码</td><td>吸收语言结构、世界知识与基础推理，消耗 95%+ 算力，产出 <strong>Base 模型</strong>。</td></tr>
+      <tr><td class="nowrap"><strong>2. 指令微调</strong></td><td class="nowrap"><code>SFT</code></td><td>十万至百万级高质量多轮问答与指令示范</td><td>教会模型“用户提问 → 助手作答”的对话模板与格式遵循，产出 <strong>Instruct 模型</strong>。</td></tr>
+      <tr><td class="nowrap"><strong>3. 偏好对齐</strong></td><td class="nowrap"><code>RLHF / DPO</code></td><td>人类或强模型标注的“好 vs 差”成对偏好</td><td>对齐人类价值观（有用、诚实、无害 HHH），降低幻觉与有害输出，语气自然。</td></tr>
+      <tr><td class="nowrap"><strong>4. 推理强化</strong></td><td class="nowrap"><code>RLVR / GRPO</code></td><td>有客观标准答案的数学、代码单测、逻辑题</td><td><strong>2025–2026 最大突破</strong>：用可验证奖励训练模型自主涌现长思维链、反思与回溯，产出 <strong>Reasoning 推理模型</strong>。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>4.3 混合精度训练、LoRA 与“何时该微调”决策树 <span class="en">PEFT &amp; Fine-Tuning Trade-offs</span></h2>
+  <p>企业或个人通常没有千卡集群去从头预训练，也没必要改动全部参数。当我们需要让开源模型适应特定业务时，工程界普遍采用<span class="term">参数高效微调</span>（<span class="term-en">PEFT</span>），其中最经典的就是 <strong>LoRA（<span class="term-en">Low-Rank Adaptation</span>，低秩适配）</strong>与 <strong>QLoRA</strong>：</p>
+  <ul>
+    <li><strong>LoRA 原理</strong>：冻结原模型 99% 以上的庞大权重 <code>W</code>，只在关键矩阵旁并联两个极瘦的小矩阵 <code>A</code> 和 <code>B</code>（秩 <code>r</code> 通常仅 8–64）。训练时只更新这两个不到 1% 体积的小补丁，部署时把 <code>B·A</code> 直接加回原权重，<strong>推理零额外延迟</strong>！</li>
+    <li><strong>QLoRA 进阶</strong>：先把冻结的底座权重 <code>W</code> 量化到 4-bit（NF4）省下 75% 显存，再在上面挂载 BF16 的 LoRA 补丁训练。这让一块 24 GB 消费级显卡就能微调 14B–32B 级别的模型。</li>
+    <li><strong>混合精度训练（<span class="term-en">Mixed Precision</span>）</strong>：在全参训练或微调中，前向/反向乘法用速度飞快的 <code>BF16 / FP8</code>，而优化器状态与主权重副本用高精度 <code>FP32</code> 保存，兼顾速度与数值稳定。</li>
+  </ul>
+
+  <div class="box box-warn">
+    <div class="box-title">🧭 实战黄金法则：什么时候该 Prompt？什么时候 RAG？什么时候才微调？</div>
+    <ul>
+      <li><strong>第一步永远先试 Prompt Engineering（提示词工程）</strong>：改系统提示词、给 2–3 个 Few-Shot 示例，零训练成本就能解决 70% 的格式与逻辑问题。</li>
+      <li><strong>缺私有/实时知识 → 上 RAG（检索增强生成）</strong>：微调极不擅长让模型背诵每天更新的财报、合同或商品库，且容易导致灾难性遗忘（<span class="term-en">Catastrophic Forgetting</span>）；外挂知识库检索才准确可控。</li>
+      <li><strong>固定垂直风格、极窄输出规范或小模型提速 → 再用 LoRA 微调</strong>：例如把大模型的复杂能力蒸馏（<span class="term-en">Distillation</span>）到 7B 小模型上，以极低成本专攻某类固定表单抽取、方言客服或私有代码风格。</li>
+    </ul>
+  </div>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记（Daily Key Takeaways）</div>
+    <ul>
+      <li><strong>预测即压缩</strong>：万亿次“猜下一个词 + 反向传播微调”把语法、常识与因果压进了几十亿参数中。</li>
+      <li><strong>四阶段各司其职</strong>：预训练给知识、SFT 教对话格式、RLHF/DPO 对齐偏好、RLVR/GRPO 激发慢思考推理。</li>
+      <li><strong>微调不是万能药</strong>：记住“先 Prompt → 再 RAG → 确有风格/蒸馏刚需再上 LoRA/QLoRA”的工程排序。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="chapter" id="ch05">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART II · 第二部分：智能从何而来</div>
+    <h1 class="chapter-title" data-running="第 5 章 · 主流模型全景图与分类">第 5 章：主流模型全景图——分类范式、架构谱系与“身份证”解读</h1>
+    <p class="chapter-subtitle-en">Landscape &amp; Taxonomy of Modern LLMs: Capabilities, Architectures, Licenses &amp; Model Cards</p>
+  </div>
+
+  <p>当你打开 Hugging Face、Ollama 或云端 API 控制台时，扑面而来的是成百上千个令人眼花缭乱的名字：<code>Qwen3-32B-Instruct</code>、<code>DeepSeek-R1-Distill</code>、<code>Llama-3.3-70B</code>、<code>Gemma-3-27B-IT</code>、<code>BGE-M3</code>……其实只要掌握<strong>“能力范式 × 架构路线 × 开放协议”</strong>三个坐标轴，你就能在 10 秒内给任意一个新发布的大模型精准定位。</p>
+
+  <h2>5.1 按能力范式分类：六大主流模型家族 <span class="en">Classification by Capability Paradigm</span></h2>
+  <p>今天的 AI 应用早已不再是“一个聊天模型包打天下”，而是根据任务特点分工协作的六大核心品类：</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 220" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <text x="380" y="16" text-anchor="middle" font-size="10.8" font-weight="700" fill="#1E3A5F">主流大模型能力分类全景图（Taxonomy of Modern Foundation Models）</text>
+
+  <rect x="12" y="26" width="236" height="84" rx="6" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.3"/>
+  <text x="24" y="44" font-size="9.8" font-weight="700" fill="#1E3A5F">1. 基座模型 Base Model</text>
+  <text x="24" y="60" font-size="8.2" fill="#334155">纯预训练产物，擅长文本续写，适合作为</text>
+  <text x="24" y="73" font-size="8.2" fill="#334155">二次微调（SFT/LoRA）的原材料底座。</text>
+  <text x="24" y="98" font-family="'Consolas', 'Courier New', monospace" font-size="7.7" fill="#0F766E">代表：Llama-3-Base · Qwen3-Base</text>
+
+  <rect x="262" y="26" width="236" height="84" rx="6" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.4"/>
+  <text x="274" y="44" font-size="9.8" font-weight="700" fill="#0F766E">2. 通用对话 Instruct / Chat</text>
+  <text x="274" y="60" font-size="8.2" fill="#334155">经指令与偏好对齐，响应快（快思考），</text>
+  <text x="274" y="73" font-size="8.2" fill="#334155">覆盖问答、总结、翻译、常规写作与客服。</text>
+  <text x="274" y="98" font-family="'Consolas', 'Courier New', monospace" font-size="7.7" fill="#1E3A5F">代表：GPT-4o/5 · Claude · Qwen-Instruct</text>
+
+  <rect x="512" y="26" width="236" height="84" rx="6" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+  <text x="524" y="44" font-size="9.8" font-weight="700" fill="#B45309">3. 深度推理 Reasoning ★前沿</text>
+  <text x="524" y="60" font-size="8.2" fill="#334155">输出前先生成隐式/显式思维链（CoT），</text>
+  <text x="524" y="73" font-size="8.2" fill="#334155">以时间换精度，强于数学、复杂代码、规划。</text>
+  <text x="524" y="98" font-family="'Consolas', 'Courier New', monospace" font-size="7.7" fill="#B45309">代表：DeepSeek-R1 · Gemini · o3 / QwQ</text>
+
+  <rect x="12" y="122" width="236" height="86" rx="6" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.3"/>
+  <text x="24" y="140" font-size="9.8" font-weight="700" fill="#5B21B6">4. 多模态 / 全模态 VLM &amp; Omni</text>
+  <text x="24" y="156" font-size="8.2" fill="#334155">原生打通文本、图像、音频、视频理解与</text>
+  <text x="24" y="169" font-size="8.2" fill="#334155">实时语音交互（如看图写代码、读 PDF）。</text>
+  <text x="24" y="195" font-family="'Consolas', 'Courier New', monospace" font-size="7.7" fill="#5B21B6">代表：Gemini · Qwen-VL/Omni · GPT-Omni</text>
+
+  <rect x="262" y="122" width="236" height="86" rx="6" fill="#F8FAFC" stroke="#475569" stroke-width="1.3"/>
+  <text x="274" y="140" font-size="9.8" font-weight="700" fill="#334155">5. 向量与重排 Embed &amp; Reranker</text>
+  <text x="274" y="156" font-size="8.2" fill="#334155">不生成文字，而是把句子压缩为语义向量，</text>
+  <text x="274" y="169" font-size="8.2" fill="#334155">用于 RAG 知识库检索、去重与相似度精排。</text>
+  <text x="274" y="195" font-family="'Consolas', 'Courier New', monospace" font-size="7.7" fill="#475569">代表：BGE-M3 · Qwen3-Embedding · Jina</text>
+
+  <rect x="512" y="122" width="236" height="86" rx="6" fill="#FFF1F2" stroke="#BE123C" stroke-width="1.3"/>
+  <text x="524" y="140" font-size="9.8" font-weight="700" fill="#9F1239">6. 端侧与垂直专家 SLM / Specialist</text>
+  <text x="524" y="156" font-size="8.2" fill="#334155">1B~9B 轻量端侧模型（手机/笔电离线），</text>
+  <text x="524" y="169" font-size="8.2" fill="#334155">以及专用代码、生图（Diffusion）、ASR/TTS。</text>
+  <text x="524" y="195" font-family="'Consolas', 'Courier New', monospace" font-size="7.7" fill="#9F1239">代表：Gemma · Phi · Qwen-Coder · Flux</text>
+</svg>
+    <div class="figure-caption"><strong>图 5-1</strong>　当代主流基础模型的六大能力范式分类与典型代表。</div>
+  </div>
+
+  <div class="box box-tip">
+    <div class="box-title">💡 选型核心区分：快思考模型（Chat）vs 慢思考推理模型（Reasoning）</div>
+    <p><strong>通用对话模型</strong>追求低延迟、一次直接吐出答案，适合翻译、摘要、日常问答和简单提取；<strong>深度推理模型</strong>（如 DeepSeek-R1、o3、带 Thinking 开关的 Qwen/Gemini）会在正式回答前先消耗数百至数千个 <code>&lt;think&gt;</code> 思考 Token 做拆解、验算和自我反驳。记住：<strong>不要拿慢思考模型去干简单客服分类（太慢太贵），也不要拿轻量快思考模型去解复杂数学/架构设计题（容易拍脑袋出错）</strong>。最新趋势则是“<strong>混合推理模型（Hybrid Reasoning）</strong>”，支持按需开关思考深度（Reasoning Effort）。</p>
+  </div>
+
+  <h2>5.2 按底层架构与开放生态分类 <span class="en">Architectures &amp; Open vs. Closed Ecosystems</span></h2>
+  <p>除了能力定位，工程师选型时必须同时看清<strong>架构基因</strong>与<strong>开源许可</strong>：</p>
+
+  <table>
+    <thead>
+      <tr><th>分类维度</th><th>细分类型</th><th>典型代表</th><th>核心特征与适用边界</th></tr>
+    </thead>
+    <tbody>
+      <tr><td rowspan="3"><strong>网络架构</strong><br><span class="term-en">Architecture</span></td><td><strong>Decoder-only（主流）</strong></td><td>Llama、Qwen、DeepSeek、GPT</td><td>自回归生成，统一承接对话、代码、推理与多模态任务。</td></tr>
+      <tr><td><strong>Encoder-only</strong></td><td>BERT、BGE、GTE、Jina</td><td>双向注意力理解全文，专精 <strong>Embedding 向量化、分类与 Rerank 重排</strong>。</td></tr>
+      <tr><td><strong>混合线性注意力 / SSM</strong></td><td>Mamba、Jamba、混合线性架构</td><td>突破传统注意力 O(N²) 复杂度，超长上下文下显存恒定、吞吐极高（前瞻方向）。</td></tr>
+      <tr><td rowspan="2"><strong>计算形态</strong><br><span class="term-en">Compute</span></td><td><strong>Dense 稠密模型</strong></td><td>7B / 14B / 27B / 70B</td><td>全参参与计算，单卡中小显存友好，微调稳定。</td></tr>
+      <tr><td><strong>MoE 混合专家</strong></td><td>35B-A3B、DeepSeek-V3/R1</td><td>总参极大、激活极小；大内存/集群环境下性价比与速度之王。</td></tr>
+      <tr><td rowspan="3"><strong>生态与协议</strong><br><span class="term-en">Ecosystem</span></td><td><strong>闭源旗舰 API</strong></td><td>GPT、Claude、Gemini 旗舰</td><td>智力天花板最高、无需运维硬件；但数据出域、按 Token 持续付费。</td></tr>
+      <tr><td><strong>宽松开源（Apache 2.0 / MIT）</strong></td><td>Qwen 主系、DeepSeek、Mistral</td><td><strong>企业私有化最安心</strong>：允许自由商用、修改与蒸馏，几乎无附加条款。</td></tr>
+      <tr><td><strong>社区限制许可</strong></td><td>Llama License、Gemma Terms</td><td>免费商用但通常附带月活上限（如 7 亿 MAU）、命名要求或反竞品条款，大厂法务需提前核查。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>5.3 三十秒读懂模型“身份证”：Model Card 与 <code>config.json</code> <span class="en">Reading Model Specs</span></h2>
+  <p>每当一个新开源模型发布，老练的部署工程师不会只看宣传海报，而是第一时间点开仓库里的 <strong><code>config.json</code></strong> 与 <strong>Model Card（模型卡片）</strong>。下面这 8 个字段直接决定了它能不能在你的机器上跑起来、跑多快：</p>
+
+  <table>
+    <thead>
+      <tr><th><code>config.json</code> 关键字段</th><th>中文含义</th><th>一眼判断什么工程信息？</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>num_hidden_layers</code></td><td>Transformer 层数</td><td>决定网络深度与 KV Cache 乘数（如 7B=32 层，70B=80 层）。</td></tr>
+      <tr><td><code>hidden_size</code></td><td>隐藏层维度</td><td>每个 Token 的内部向量宽度（如 4096），越大表达能力越强、显存越贵。</td></tr>
+      <tr><td><code>num_attention_heads</code> &amp; <code>num_key_value_heads</code></td><td>Q 头数与 KV 头数</td><td><strong>核心看比值！</strong>若两者相等则是 MHA；若 32:8 则是 1/4 GQA，长上下文显存直接省 75%。</td></tr>
+      <tr><td><code>num_local_experts</code> &amp; <code>num_experts_per_tok</code></td><td>总专家数 &amp; 激活专家数</td><td>出现这两个字段即为 <strong>MoE 架构</strong>，可精确算出激活参数比例与吐字速度上限。</td></tr>
+      <tr><td><code>vocab_size</code></td><td>词表大小</td><td>32K 对中文偏碎；<strong>128K–152K</strong> 代表现代多语种大词表，中文吐字快、省 Token 费。</td></tr>
+      <tr><td><code>max_position_embeddings</code></td><td>原生最大上下文长度</td><td>如 <code>131072</code>（128K）或 <code>262144</code>（256K）；决定单次能塞进多少文档或代码。</td></tr>
+      <tr><td><code>torch_dtype</code> / <code>quantization_config</code></td><td>原生精度与量化配置</td><td>一眼看清是满血 <code>bfloat16</code>，还是官方预量化的 <code>fp8</code> / <code>awq</code> / <code>gptq</code>。</td></tr>
+      <tr><td><code>chat_template</code> (在 tokenizer)</td><td>对话模板</td><td>规定系统提示词、工具调用（Tool Call）与 <code>&lt;think&gt;</code> 思考标签的精确包裹格式，写错会严重降智！</td></tr>
+    </tbody>
+  </table>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记（Daily Key Takeaways）</div>
+    <ul>
+      <li><strong>六大范式各有所长</strong>：对话用 Instruct、难题用 Reasoning、图文用 Omni、RAG 检索靠 Embedding + Reranker。</li>
+      <li><strong>选开源先看许可证</strong>：Apache 2.0 / MIT 最省心；选架构看清是 Dense 还是 MoE。</li>
+      <li><strong><code>config.json</code> 是模型的 X 光片</strong>：看懂层数、维度、Q/KV 头数比、词表大小与原生精度，部署前就能精准估算显存与速度。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="chapter" id="ch06">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART II · 第二部分：智能从何而来</div>
+    <h1 class="chapter-title" data-running="第 6 章 · 如何科学评测与对比模型">第 6 章：如何科学查看、测试与对比模型能力？</h1>
+    <p class="chapter-subtitle-en">How to Inspect, Benchmark &amp; Evaluate Models Without Falling for Leaderboard Hype</p>
+  </div>
+
+  <p>几乎每周都有新模型宣称“刷新 SOTA（<span class="term-en">State of the Art</span>，当前最佳）”“吊打旗舰”。如果你只看厂商发布会的柱状图，很容易把一个“刷榜高分、实战智障”的模型搬进生产环境。本章帮你建立一套<strong>从公榜初筛到私有黄金测试集拍板</strong>的科学评测方法论。</p>
+
+  <h2>6.1 科学评测四层漏斗与三维帕累托前沿 <span class="en">Evaluation Funnel &amp; Pareto Frontier</span></h2>
+  <p>评估一个模型绝不能只看单一智商分数，必须同时衡量<strong>质量（Quality）× 速度（TTFT / TPS）× 成本/显存（Cost / VRAM）</strong>构成的三维权衡：</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 220" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <text x="200" y="17" text-anchor="middle" font-size="10.6" font-weight="700" fill="#1E3A5F">科学评测四层漏斗（从公榜初筛到业务定型）</text>
+
+  <rect x="14" y="27" width="372" height="38" rx="5" fill="#EFF4FA" stroke="#1E3A5F"/>
+  <text x="26" y="43" font-size="9.1" font-weight="700" fill="#1E3A5F">L1 · 人类盲测综合榜（看大方向与真实体感）</text>
+  <text x="26" y="57" font-size="8" fill="#475569">LMArena (Chatbot Arena Elo) · 避免纯刷题模型的“高分低能”</text>
+
+  <rect x="14" y="73" width="372" height="38" rx="5" fill="#F0FDFA" stroke="#0F766E"/>
+  <text x="26" y="89" font-size="9.1" font-weight="700" fill="#0F766E">L2 · 垂直能力基准（按你的核心任务对号入座）</text>
+  <text x="26" y="103" font-size="8" fill="#475569">代码 SWE-bench · 科学 GPQA · 数学 AIME · 工具 BFCL · 长文 RULER</text>
+
+  <rect x="14" y="119" width="372" height="38" rx="5" fill="#FFFBEB" stroke="#D97706"/>
+  <text x="26" y="135" font-size="9.1" font-weight="700" fill="#B45309">L3 · 效率与成本象限（Artificial Analysis 帕累托前沿）</text>
+  <text x="26" y="149" font-size="8" fill="#475569">对比 智力分数 vs 吐字速度 (tok/s) vs 首字延迟 (TTFT) vs 显存/价格</text>
+
+  <rect x="14" y="165" width="372" height="42" rx="5" fill="#1E3A5F"/>
+  <text x="26" y="182" font-size="9.1" font-weight="700" fill="#FFFFFF">L4 · 私有“黄金自测集” Golden Eval Set（最终拍板！）</text>
+  <text x="26" y="197" font-size="8" fill="#BFDBFE">20~50 道真实业务题 + 盲测对比 + 量化前后复测（防掉点）</text>
+
+  <!-- Right: Pareto Frontier Chart (QA-fixed clean clearance between curve & text) -->
+  <rect x="408" y="12" width="340" height="196" rx="7" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="578" y="31" text-anchor="middle" font-size="10" font-weight="700" fill="#1E3A5F">选型决策象限：质量 vs 推理速度</text>
+
+  <line x1="450" y1="176" x2="728" y2="176" stroke="#334155" stroke-width="1.3"/>
+  <line x1="450" y1="176" x2="450" y2="44" stroke="#334155" stroke-width="1.3"/>
+  <text x="589" y="195" text-anchor="middle" font-size="8.2" fill="#475569">吞吐速度 / 性价比（tok/s ↑ 或 成本 ↓）→</text>
+  <text x="428" y="112" text-anchor="middle" font-size="8.2" fill="#475569" transform="rotate(-90 428 112)">综合智能质量 ↑</text>
+
+  <!-- Smooth Pareto curve routed cleanly through the 3 points without touching labels -->
+  <path d="M 484 74 Q 588 86 688 136" fill="none" stroke="#0F766E" stroke-width="1.8" stroke-dasharray="5,3"/>
+  <text x="646" y="72" font-size="7.9" font-weight="700" fill="#0F766E">帕累托前沿</text>
+  <text x="646" y="84" font-size="7.3" fill="#0F766E">(最优性价比带)</text>
+
+  <!-- Point 1: Flagship (Label placed cleanly ABOVE the curve) -->
+  <circle cx="484" cy="74" r="5.5" fill="#1E3A5F"/>
+  <text x="495" y="57" font-size="8.1" font-weight="700" fill="#1E3A5F">旗舰推理 / 大 Dense</text>
+  <text x="495" y="68" font-size="7.3" fill="#64748B">质量顶尖，速度较慢</text>
+
+  <!-- Point 2: Sweet spot MoE (Label cleanly below-left with wide clearance) -->
+  <circle cx="590" cy="97" r="6" fill="#0F766E"/>
+  <text x="518" y="119" font-size="8.1" font-weight="700" fill="#0F766E">中型 MoE / 8-bit 甜点 ★</text>
+
+  <!-- Point 3: Edge Q4 -->
+  <circle cx="688" cy="136" r="5.5" fill="#D97706"/>
+  <text x="620" y="156" font-size="8.1" font-weight="700" fill="#B45309">端侧 7B~9B Q4 / Flash</text>
+  <text x="620" y="167" font-size="7.3" fill="#64748B">极速低成本，高并发主力</text>
+
+  <!-- Dominated zone -->
+  <circle cx="486" cy="152" r="4.8" fill="#CBD5E1" stroke="#94A3B8"/>
+  <text x="496" y="155" font-size="7.5" fill="#94A3B8">低效淘汰区（慢且弱）</text>
+</svg>
+    <div class="figure-caption"><strong>图 6-1</strong>　从公开榜单初筛到私有业务定型的四层评测漏斗，以及“质量 vs 速度”帕累托前沿选型视图。</div>
+  </div>
+
+  <h2>6.2 权威公开榜单与核心基准测试速查表 <span class="en">Essential Leaderboards &amp; Benchmarks</span></h2>
+  <p>不同基准测试（<span class="term-en">Benchmarks</span>）考察的能力截然不同。查资料时直接按你的业务场景对号入座：</p>
+
+  <table>
+    <thead>
+      <tr><th>榜单 / 基准 Benchmark</th><th>考察维度</th><th>评测方式与看点</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>LMArena (Chatbot Arena)</strong></td><td>综合人类真实体感</td><td>全球用户双盲 A/B 投票生成的 <strong>Elo 积分</strong>（含总榜、编程、视觉、长文分榜），最难作弊，适合看第一梯队格局。</td></tr>
+      <tr><td><strong>Artificial Analysis</strong></td><td>智力 × 速度 × 价格</td><td><strong>工程选型必备神器</strong>：横向实测同一模型在不同 API/硬件上的吞吐（tok/s）、首字延迟（TTFT）与百万 Token 价格。</td></tr>
+      <tr><td><strong>MMLU-Pro / LiveBench</strong></td><td>通用知识与防污染能力</td><td>MMLU-Pro 将选项增至 10 项淘汰旧版饱和题；<strong>LiveBench</strong> 按月更新题库，专门对抗“背过题库”。</td></tr>
+      <tr><td><strong>GPQA Diamond</strong></td><td>博士级科学推理</td><td>由物理/化学/生物博士编写的难题，非本专业人士查资料也难答对，强区分深度推理能力。</td></tr>
+      <tr><td><strong>AIME / FrontierMath</strong></td><td>高阶数学推理</td><td>美国数学邀请赛等竞赛级题目，检验慢思考模型（Reasoning）的多步严密推演能力。</td></tr>
+      <tr><td><strong>SWE-bench Verified &amp; LiveCodeBench</strong></td><td>真实软件工程与编程</td><td><strong>代码能力金标准</strong>：SWE-bench 要求在真实 GitHub 仓库里定位 Bug、改多文件并通过单元测试，远胜早期 HumanEval。</td></tr>
+      <tr><td><strong>BFCL / τ-bench</strong></td><td>函数调用与 Agent 执行</td><td>测模型能否准确输出 JSON 参数、按规则调用外部 API、在多轮交互中不偏离政策约束。</td></tr>
+      <tr><td><strong>RULER / MRCR</strong></td><td>有效长上下文记忆</td><td>比简单“大海捞针（Needle-in-a-Haystack）”更严苛，测 128K 文本里的多跳追踪与聚合——很多标称 128K 的模型实际在 32K 后智商就大幅衰减！</td></tr>
+    </tbody>
+  </table>
+
+  <h2>6.3 看榜单必避的四大“防坑指南” <span class="en">Four Benchmark Pitfalls</span></h2>
+  <div class="box box-warn">
+    <div class="box-title">⚠️ 为什么公开榜第一名，在你的电脑/业务里可能反而不好用？</div>
+    <ol>
+      <li><strong>数据污染（<span class="term-en">Data Contamination</span>）</strong>：部分开源题库早已被混进互联网预训练语料，模型考高分是因为“背过原题”，换个问法就露馅。优先看 <strong>LiveBench、SWE-bench Verified、LMArena</strong> 这类动态/盲测榜。</li>
+      <li><strong>口径不统一（<span class="term-en">Eval Harness Mismatch</span>）</strong>：同样测数学，开不开 <code>CoT</code>（思维链）、用 <code>Pass@1</code>（一次答对）还是 <code>Maj@64</code>（猜 64 次投票），分数能差出 20 个百分点！看图必须核对角落里的评测口径。</li>
+      <li><strong>量化后“隐性掉点”（<span class="term-en">Quantization Degradation</span>）</strong>：官方榜单跑的几乎都是 <code>BF16</code> 满血版！你本地跑的 <code>Q4</code> 甚至 <code>Q3</code> 版本在日常闲聊中看不出区别，但在<strong>严格 JSON 格式化、长链路 Agent 规划、复杂代码与数学</strong>上可能断崖掉点——部署前务必用同一套题复测量化版。</li>
+      <li><strong>中文/垂直领域偏差</strong>：英文榜靠前的欧美模型，在中文公文、专业财务法务术语或国内代码框架上，实战体验常常不如同规模的 Qwen / DeepSeek。</li>
+    </ol>
+  </div>
+
+  <h2>6.4 五分钟搭建你的“黄金自测集” <span class="en">Building Your Golden Eval Set</span></h2>
+  <p>最靠谱的对比永远不是听别人说，而是维护一套属于自己的 <strong>20–50 道“黄金自测题”（<span class="term-en">Golden Eval Set</span>）</strong>。每当新模型发布或你想对比 <code>Q8</code> vs <code>Q4</code> 时，跑一遍这套题就能在 5 分钟内高下立判：</p>
+
+  <div class="two-col">
+    <div class="mini-card">
+      <h4>🧪 建议涵盖的 6 类高区分度自测题</h4>
+      <ul>
+        <li><strong>指令严苛遵循</strong>：如“严格返回 JSON，不含 Markdown 围栏，且字段名全小写”。</li>
+        <li><strong>多步逻辑与反直觉陷阱</strong>：改写经典逻辑题（防背题），看是否会顺口胡说。</li>
+        <li><strong>真实代码排错与重构</strong>：丢一段自己项目的真实报错日志与源码，看一次修通率。</li>
+        <li><strong>长文档精读（10K–50K）</strong>：塞一份长合同/技术文档，问两处相隔甚远的条款冲突。</li>
+        <li><strong>抗幻觉与拒答</strong>：故意问一个编造的 API 或不存在的文件，看模型是否诚实说“不知道”。</li>
+        <li><strong>工具调用模拟</strong>：提供 5 个函数定义，测试它是否选对工具且参数类型零错误。</li>
+      </ul>
+    </div>
+    <div class="mini-card">
+      <h4>⚖️ 科学对比实操三板斧</h4>
+      <ul>
+        <li><strong>双盲打分（Blind Pairwise）</strong>：把模型 A 和模型 B 的输出隐藏名字左右并排，先盲选再揭晓，消除心理偏见。</li>
+        <li><strong>LLM-as-a-Judge（大模型当裁判）</strong>：题量大时，用云端顶级旗舰模型按明确评分细则（Rubric 1–5 分）自动批改本地候选模型，效率提升 10 倍。</li>
+        <li><strong>必记四项工程指标</strong>：除了准确率，务必同步记录 <strong>TTFT（首字延迟）</strong>、<strong>TPS（吐字速度）</strong>、<strong>峰值显存/内存占用</strong> 与 <strong>JSON 合规率</strong>。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记（Daily Key Takeaways）</div>
+    <ul>
+      <li><strong>公榜看三样</strong>：LMArena 看真实盲测手感，SWE-bench/GPQA/BFCL 看专项硬实力，Artificial Analysis 看速度与成本前沿。</li>
+      <li><strong>警惕三大陷阱</strong>：数据污染背原题、评测口径不一致、满血榜单掩盖 4-bit 量化掉点。</li>
+      <li><strong>私有自测集才是终审法官</strong>：积累 20–50 道自己的高频真实业务题，新模型一来跑一遍，5 分钟胜过看十篇测评帖。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="chapter" id="ch07">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART III · 第三部分：工程落地与前瞻视野</div>
+    <h1 class="chapter-title" data-running="第 7 章 · 模型部署：量化、硬件与引擎">第 7 章：模型部署全拆解——量化、硬件带宽、推理引擎与 FDE 实战</h1>
+    <p class="chapter-subtitle-en">Model Deployment Deep Dive: Quantization, Prefill/Decode, Hardware Bandwidth &amp; Engines</p>
+  </div>
+
+  <p>当你选好模型准备真正部署到自己的电脑或客户服务器时，会瞬间撞上工程世界最硬核的四堵墙：<strong>装不装得下（显存与量化）、跑得快不快（算力与内存带宽）、并发撑不撑得住（KV Cache 与推理引擎）、以及怎么在预算内落地（硬件选型与 FDE 决策）</strong>。本章一次打通全部部署核心知识。</p>
+
+  <h2>7.1 量化专题：对象、粒度、算法与格式辨析 <span class="en">Quantization Deep Dive</span></h2>
+  <p>满血 <code>BF16</code> 模型动辄几十上百 GB，而<span class="term">量化</span>（<span class="term-en">Quantization</span>）通过把 16 位浮点数映射到 8 位甚至 4 位整数，让显存占用减半乃至缩至 1/4。但工程上绝不能把量化简单等同于“INT4”——你必须分清<strong>数学原理、三大对象、三种粒度</strong>以及<strong>算法 vs 格式</strong>的层级差异：</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 222" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <rect x="10" y="8" width="740" height="84" rx="6" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="24" y="26" font-size="9.6" font-weight="700" fill="#1E3A5F">量化数学本质：把连续小数“压缩映射”到有限整数刻度</text>
+  <text x="435" y="26" font-family="'Consolas', 'Courier New', monospace" font-size="8.8" font-weight="700" fill="#0F766E">Q(x) = clamp( round(x / s + z), q_min, q_max )</text>
+
+  <text x="24" y="50" font-size="8.4" font-weight="700" fill="#334155">FP16 原始范围</text>
+  <line x1="120" y1="47" x2="380" y2="47" stroke="#1E3A5F" stroke-width="3"/>
+  <circle cx="152" cy="47" r="3.5" fill="#DC2626"/>
+  <circle cx="215" cy="47" r="3.5" fill="#DC2626"/>
+  <circle cx="276" cy="47" r="3.5" fill="#DC2626"/>
+  <circle cx="352" cy="47" r="3.5" fill="#DC2626"/>
+  <text x="120" y="62" font-family="'Consolas', 'Courier New', monospace" font-size="7.4" fill="#64748B">-1.20</text>
+  <text x="242" y="62" font-family="'Consolas', 'Courier New', monospace" font-size="7.4" fill="#64748B">0.00</text>
+  <text x="358" y="62" font-family="'Consolas', 'Courier New', monospace" font-size="7.4" fill="#64748B">+1.80</text>
+
+  <text x="416" y="50" text-anchor="middle" font-size="8.8" font-weight="700" fill="#0F766E">÷ s + z →</text>
+  <text x="416" y="63" text-anchor="middle" font-size="7.4" fill="#64748B">(scale &amp; zero)</text>
+
+  <!-- INT4 Grid: 8 cells of 24px (540..732); place '0' cleanly INSIDE cell [636..660] at x=648 (no line strike!) -->
+  <text x="462" y="50" font-size="8.4" font-weight="700" fill="#B45309">INT4 (16 档)</text>
+  <rect x="540" y="36" width="192" height="22" rx="3" fill="#FFFBEB" stroke="#D97706"/>
+  <line x1="564" y1="36" x2="564" y2="58" stroke="#F59E0B"/>
+  <line x1="588" y1="36" x2="588" y2="58" stroke="#F59E0B"/>
+  <line x1="612" y1="36" x2="612" y2="58" stroke="#F59E0B"/>
+  <line x1="636" y1="36" x2="636" y2="58" stroke="#F59E0B"/>
+  <line x1="660" y1="36" x2="660" y2="58" stroke="#F59E0B"/>
+  <line x1="684" y1="36" x2="684" y2="58" stroke="#F59E0B"/>
+  <line x1="708" y1="36" x2="708" y2="58" stroke="#F59E0B"/>
+  <text x="552" y="50" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="7.5" fill="#92400E">-8</text>
+  <text x="648" y="50" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="7.5" font-weight="700" fill="#92400E">0</text>
+  <text x="720" y="50" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="7.5" fill="#92400E">+7</text>
+
+  <text x="24" y="81" font-size="8.1" fill="#475569">误差来源：小数被四舍五入进最近整数格子。若整张大矩阵共用一个 <tspan font-family="'Consolas', 'Courier New', monospace">s</tspan>，极端异常值（Outlier）会拉垮全盘精度 → 需<tspan font-weight="700" fill="#0F766E">分组量化 Per-Group</tspan>。</text>
+
+  <!-- Bottom Left: 3 Objects -->
+  <rect x="10" y="104" width="380" height="108" rx="6" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.3"/>
+  <text x="24" y="123" font-size="9.4" font-weight="700" fill="#1E3A5F">三个量化对象（切勿混为一谈）</text>
+  <rect x="22" y="132" width="110" height="68" rx="4" fill="#FFFFFF" stroke="#1E3A5F"/>
+  <text x="77" y="149" text-anchor="middle" font-size="9.3" font-weight="700" fill="#1E3A5F">W · 权重</text>
+  <text x="77" y="165" text-anchor="middle" font-size="7.9" fill="#475569">静态模型参数</text>
+  <text x="77" y="179" text-anchor="middle" font-size="7.9" fill="#0F766E" font-weight="700">INT4 / INT8 / FP8</text>
+  <text x="77" y="192" text-anchor="middle" font-size="7.3" fill="#64748B">最常见压缩目标</text>
+
+  <rect x="144" y="132" width="110" height="68" rx="4" fill="#FFFFFF" stroke="#0F766E"/>
+  <text x="199" y="149" text-anchor="middle" font-size="9.3" font-weight="700" fill="#0F766E">A · 激活值</text>
+  <text x="199" y="165" text-anchor="middle" font-size="7.9" fill="#475569">前向中间张量</text>
+  <text x="199" y="179" text-anchor="middle" font-size="7.9" fill="#0F766E" font-weight="700">FP16 / FP8 / W8A8</text>
+  <text x="199" y="192" text-anchor="middle" font-size="7.3" fill="#64748B">异常值多，较难量化</text>
+
+  <rect x="266" y="132" width="112" height="68" rx="4" fill="#FFFFFF" stroke="#D97706"/>
+  <text x="322" y="149" text-anchor="middle" font-size="9.3" font-weight="700" fill="#B45309">KV Cache</text>
+  <text x="322" y="165" text-anchor="middle" font-size="7.9" fill="#475569">随长度并发线性涨</text>
+  <text x="322" y="179" text-anchor="middle" font-size="7.9" fill="#B45309" font-weight="700">KV INT8 / KV FP8</text>
+  <text x="322" y="192" text-anchor="middle" font-size="7.3" fill="#64748B">长上下文救命稻草</text>
+
+  <!-- Bottom Right: Granularity (QA-fixed opaque backdrop pills so grid lines never slice text) -->
+  <rect x="404" y="104" width="346" height="108" rx="6" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.3"/>
+  <text x="418" y="123" font-size="9.4" font-weight="700" fill="#0F766E">三种量化粒度（共享 scale 的范围）</text>
+
+  <rect x="418" y="134" width="96" height="50" rx="4" fill="#DBEAFE" stroke="#1E3A5F"/>
+  <text x="466" y="156" text-anchor="middle" font-size="8.4" font-weight="700" fill="#1E3A5F">Per-Tensor</text>
+  <text x="466" y="171" text-anchor="middle" font-size="7.5" fill="#475569">整块共用 1 个 s</text>
+  <text x="466" y="199" text-anchor="middle" font-size="7.7" fill="#64748B">精度最低</text>
+
+  <rect x="528" y="134" width="96" height="50" rx="4" fill="#FFFFFF" stroke="#0F766E"/>
+  <rect x="529" y="135" width="94" height="12" fill="#CCFBF1"/><rect x="529" y="147" width="94" height="12" fill="#99F6E4"/>
+  <rect x="529" y="159" width="94" height="12" fill="#CCFBF1"/><rect x="529" y="171" width="94" height="12" fill="#99F6E4"/>
+  <rect x="538" y="150" width="76" height="18" rx="3" fill="#FFFFFF" stroke="#0F766E" stroke-width="0.7"/>
+  <text x="576" y="162" text-anchor="middle" font-size="8.2" font-weight="700" fill="#0F172A">Per-Channel</text>
+  <text x="576" y="199" text-anchor="middle" font-size="7.7" fill="#0F766E">每行独立 s</text>
+
+  <rect x="638" y="134" width="98" height="50" rx="4" fill="#FFFBEB" stroke="#D97706" stroke-width="1.4"/>
+  <line x1="670" y1="134" x2="670" y2="184" stroke="#FCD34D"/><line x1="704" y1="134" x2="704" y2="184" stroke="#FCD34D"/>
+  <line x1="638" y1="151" x2="736" y2="151" stroke="#FCD34D"/><line x1="638" y1="167" x2="736" y2="167" stroke="#FCD34D"/>
+  <rect x="647" y="150" width="80" height="18" rx="3" fill="#FFFBEB" stroke="#D97706" stroke-width="0.8"/>
+  <text x="687" y="162" text-anchor="middle" font-size="8.2" font-weight="700" fill="#92400E">Per-Group ★</text>
+  <text x="687" y="199" text-anchor="middle" font-size="7.7" font-weight="700" fill="#B45309">每64/128个一组</text>
+</svg>
+    <div class="figure-caption"><strong>图 7-1</strong>　仿射量化映射原理、三大独立量化对象（权重 W / 激活 A / KV Cache）及三种缩放粒度。</div>
+  </div>
+
+  <p>行业常用记法：<strong><code>W4A16</code></strong> 表示“4-bit 权重量化 + 16-bit 激活计算”（省显存、降带宽搬运）；<strong><code>W8A8</code></strong> 表示“权重与激活同时 8-bit”（在支持 INT8/FP8 张量核的 GPU 上实现计算+访存双加速）。以下是主流工具的准确分层对比：</p>
+
+  <table>
+    <thead>
+      <tr><th>名称</th><th>本质层级</th><th>量化对象</th><th>位宽</th><th>核心思想与典型适用场景</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>GPTQ</strong></td><td>量化算法</td><td>权重 W</td><td>4 / 8 bit</td><td>利用二阶海森矩阵信息逐层<strong>补偿量化误差</strong>；适合 PyTorch 生态离线量化。</td></tr>
+      <tr><td><strong>AWQ</strong></td><td>量化算法</td><td>权重 W</td><td>4 bit</td><td><strong>激活感知（Activation-aware）</strong>：只重点保护 1% 最敏感权重通道，精度极佳，<strong>vLLM 生产首选之一</strong>。</td></tr>
+      <tr><td><strong>GGUF</strong></td><td><strong>文件格式 + 生态</strong></td><td>权重 W（混合）</td><td>Q2–Q8</td><td><strong>不是单一算法！</strong>是 <code>llama.cpp</code> / Ollama 生态容器格式，内部可混装多种量化策略（如 <code>Q4_K_M</code>、<code>Q8_0</code>），<strong>本地部署主力</strong>。</td></tr>
+      <tr><td><strong>SmoothQuant</strong></td><td>W8A8 方案</td><td>权重 W + 激活 A</td><td>8 bit</td><td>把激活值里难处理的极端异常值（Outliers）数学平移到权重上，实现高效 W8A8。</td></tr>
+      <tr><td><strong>bitsandbytes</strong></td><td>动态加载库</td><td>权重 / 激活</td><td>4 / 8 bit</td><td>加载时实时动态量化（如 NF4），免去预量化文件准备，适合快速实验与 QLoRA 微调。</td></tr>
+      <tr><td><strong>FP8</strong></td><td>硬件原生浮点</td><td>W / A / KV</td><td>8 bit</td><td>保留指数位动态范围极好；H100 / H200 / Blackwell 上几乎无损且提速 ~30%，云端新标准。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="box box-tip">
+    <div class="box-title">🎯 量化位宽选择铁律（以 27B 模型为例）</div>
+    <p><strong>BF16 满血（~55 GB）</strong>：零损失，复杂代码/数学/科研生产基线；<strong>Q8 / FP8（~28–30 GB）</strong>：体积减半、几乎无损，<strong>质量与容量的最佳甜点</strong>；<strong>Q4 / Q4_K_M（~15–16 GB）</strong>：16–32 GB 个人电脑主力，日常对话流畅但复杂代码/数学/长链路 Agent 易退化；<strong>Q2–Q3（≤12 GB）</strong>：明显降智，仅建议极度受限硬件尝鲜。</p>
+  </div>
+
+  <h2>7.2 推理两阶段瓶颈与 MTP 加速原理 <span class="en">Prefill vs. Decode &amp; Speculative Decoding</span></h2>
+  <p>部署后用户常有两种截然不同的抱怨：“发一份长合同等半天不出第一个字” vs “开始出字后像挤牙膏一样慢”。这是因为一次推理包含<strong>物理瓶颈完全相反的两个阶段</strong>：</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 228" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="arr-pd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E"/>
+    </marker>
+  </defs>
+
+  <rect x="10" y="10" width="234" height="120" rx="6" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.5"/>
+  <rect x="10" y="10" width="234" height="25" rx="6" fill="#1E3A5F"/>
+  <rect x="10" y="25" width="234" height="10" fill="#1E3A5F"/>
+  <text x="127" y="27" text-anchor="middle" fill="#FFF" font-size="9.8" font-weight="700">1. Prefill 预填充（并行读题）</text>
+  <text x="22" y="52" font-size="8.3" fill="#1E3A5F" font-weight="700">• 一次并行吞下全部 Prompt (2K~200K)</text>
+  <text x="22" y="68" font-size="8.2" fill="#334155">• 算出所有历史 KV Cache + 第 1 个字</text>
+  <text x="22" y="84" font-size="8.2" fill="#B45309" font-weight="700">• 瓶颈：计算密集型 (Compute-bound)</text>
+  <rect x="22" y="95" width="210" height="25" rx="4" fill="#FFFFFF" stroke="#93C5FD"/>
+  <text x="127" y="111" text-anchor="middle" font-size="8.1" font-weight="700" fill="#1E3A5F">指标：TTFT 首字延迟 ｜ NVIDIA 独显强项</text>
+
+  <line x1="244" y1="70" x2="262" y2="70" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arr-pd)"/>
+
+  <rect x="266" y="10" width="234" height="120" rx="6" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5"/>
+  <rect x="266" y="10" width="234" height="25" rx="6" fill="#0F766E"/>
+  <rect x="266" y="25" width="234" height="10" fill="#0F766E"/>
+  <text x="383" y="27" text-anchor="middle" fill="#FFF" font-size="9.8" font-weight="700">2. Decode 解码（逐字吐字）</text>
+  <text x="278" y="52" font-size="8.3" fill="#0F766E" font-weight="700">• 每次只算 1 个新 Token，复用 KV Cache</text>
+  <text x="278" y="68" font-size="8.2" fill="#334155">• GPU 算力吃不满，全在等权重从内存搬来</text>
+  <text x="278" y="84" font-size="8.2" fill="#B45309" font-weight="700">• 瓶颈：带宽密集型 (Memory-bound)</text>
+  <rect x="278" y="95" width="210" height="25" rx="4" fill="#FFFFFF" stroke="#5EEAD4"/>
+  <text x="383" y="111" text-anchor="middle" font-size="8.1" font-weight="700" fill="#0F766E">指标：TPS 吐字速度 ｜ 高带宽统一内存占优</text>
+
+  <line x1="500" y1="70" x2="518" y2="70" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arr-pd)"/>
+
+  <rect x="522" y="10" width="228" height="120" rx="6" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+  <rect x="522" y="10" width="228" height="25" rx="6" fill="#D97706"/>
+  <rect x="522" y="25" width="228" height="10" fill="#D97706"/>
+  <text x="636" y="27" text-anchor="middle" fill="#FFF" font-size="9.8" font-weight="700">3. MTP / 投机采样加速 ★</text>
+  <text x="534" y="51" font-size="8.2" fill="#92400E" font-weight="700">破局思路：拿过剩算力换内存带宽！</text>
+  <text x="534" y="67" font-size="8.1" fill="#334155">① 轻量草稿头快猜后面 2~5 个字</text>
+  <text x="534" y="82" font-size="8.1" fill="#334155">② 主模型搬运 1 次权重，并行验算全对</text>
+  <rect x="534" y="95" width="204" height="25" rx="4" fill="#FFFFFF" stroke="#F59E0B"/>
+  <text x="636" y="111" text-anchor="middle" font-size="8.1" font-weight="700" fill="#B45309">实测：16 → 60~82 tok/s（零精度损失）</text>
+
+  <!-- Bottom Bandwidth Comparison Chart (QA-fixed clean 2-column separation) -->
+  <rect x="10" y="142" width="740" height="78" rx="6" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="24" y="160" font-size="9" font-weight="700" fill="#1E3A5F">常见硬件内存/显存带宽量级对比（直接决定单用户 Decode 吐字上限 ≈ 带宽 ÷ 激活权重）</text>
+
+  <!-- Left Column (x=24..445) -->
+  <text x="24" y="180" font-size="8" fill="#334155">普通 PC 双通道 DDR5</text>
+  <rect x="150" y="171" width="38" height="11" rx="2" fill="#94A3B8"/>
+  <text x="194" y="180" font-family="'Consolas', 'Courier New', monospace" font-size="7.8" fill="#475569">60–90 GB/s (纯CPU慢)</text>
+
+  <text x="24" y="197" font-size="8" fill="#334155">Apple M5 基础版</text>
+  <rect x="150" y="188" width="68" height="11" rx="2" fill="#0F766E"/>
+  <text x="224" y="197" font-family="'Consolas', 'Courier New', monospace" font-size="7.8" fill="#0F766E">153 GB/s (7B-Q4 ≈ 25–30 tok/s)</text>
+
+  <text x="24" y="213" font-size="8" fill="#334155">消费独显 (4060Ti–5090)</text>
+  <rect x="150" y="204" width="122" height="11" rx="2" fill="#2563EB"/>
+  <text x="278" y="213" font-family="'Consolas', 'Courier New', monospace" font-size="7.8" fill="#1E3A5F">288–1792 GB/s (强Prefill)</text>
+
+  <!-- Subtle vertical divider between columns -->
+  <line x1="464" y1="168" x2="464" y2="215" stroke="#E2E8F0" stroke-width="1"/>
+
+  <!-- Right Column (x=478..740) -->
+  <text x="478" y="180" font-size="8" fill="#334155">Apple M5 Max</text>
+  <rect x="572" y="171" width="84" height="11" rx="2" fill="#0F766E"/>
+  <text x="662" y="180" font-family="'Consolas', 'Courier New', monospace" font-size="7.8" fill="#0F766E">460–614 GB/s</text>
+
+  <text x="478" y="197" font-size="8" fill="#334155">M5 Ultra Studio</text>
+  <rect x="572" y="188" width="118" height="11" rx="2" fill="#1E3A5F"/>
+  <text x="696" y="197" font-family="'Consolas', 'Courier New', monospace" font-size="7.8" font-weight="700" fill="#1E3A5F">1.2 TB/s</text>
+
+  <text x="478" y="213" font-size="8" fill="#334155">NVIDIA H100/H200</text>
+  <rect x="572" y="204" width="162" height="11" rx="2" fill="#D97706"/>
+  <text x="653" y="213" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="7.6" font-weight="700" fill="#FFF">3.35–4.8 TB/s</text>
+</svg>
+    <div class="figure-caption"><strong>图 7-2</strong>　Prefill（算力密集）与 Decode（带宽密集）两阶段对比、MTP 投机采样加速及主流硬件带宽量级。</div>
+  </div>
+
+  <div class="box-formula">
+    <span class="formula-label">📐 核心公式 7-1：单用户 Decode 理论最高吐字速度（行业黄金估算式）</span>
+    理论最高吐字速度 (tokens/s) ≈ 内存/显存带宽 (GB/s) ÷ 每次推理激活的权重体积 (GB)<br>
+    • 案例 A（Mac Studio M5 Ultra 1200 GB/s 跑 27B 满血 55 GB）：1200 ÷ 55 ≈ 22 tok/s（实测约 14–18 tok/s）<br>
+    • 案例 B（Mac M5 基础版 153 GB/s 跑 8B Q4 约 5 GB）：153 ÷ 5 ≈ 30 tok/s（流畅跟手）<br>
+    • 案例 C（MoE 模型总重 143 GB 但仅激活 ~5 GB）：单字搬运量骤降，实测吐字可飙升至 170+ tok/s！
+    <span class="formula-note">注：当上下文拉长到 100K–200K 时，每步还必须把几十 GB 的 KV Cache 一同从内存读出，因此长上下文下速度会明显下降甚至腰斩。</span>
+  </div>
+
+  <p><strong>MTP（<span class="term-en">Multi-Token Prediction</span>，多词元预测 / 投机采样 <span class="term-en">Speculative Decoding</span>）</strong>正是专治 Decode 阶段“算力闲置、带宽卡死”的绝招：外挂一个极小草稿头（如仅占总参 1.6% 的 4.25 亿参数）快速盲猜后面 <code>Draft Length = 2~5</code> 个词，主模型搬运一次权重即可并行验算。只要猜中大部分，一次内存读取就能吐出多个字！实测草稿长度设在 <strong>2–5</strong> 最佳（设 1 无加速，超过 5 猜错返工率上升），可将 27B 满血解码从 16 tok/s 拉升至 <strong>60–82 tok/s</strong> 且数学上保持零精度损失。</p>
+
+  <h2>7.3 硬件选型、统一内存、存储散热与显存核算 <span class="en">Hardware &amp; VRAM Budgeting</span></h2>
+  <p>本地与私有化部署看硬件，只抓三个核心指标：<strong>容量（装得下）、带宽（吐字快）、算力与散热（读题快且不降频）</strong>。</p>
+  <ul>
+    <li><strong>传统 PC（独立 VRAM + 系统 RAM）</strong>：CPU 内存与 GPU 显存物理隔离。模型一旦塞不下显存（例如 8 GB 显存跑 20 GB 模型），部分层被迫掉回系统内存走 PCIe 总线反复倒腾，速度瞬间断崖暴跌。</li>
+    <li><strong>Apple Silicon 统一内存（<span class="term-en">Unified Memory</span>）</strong>：CPU 与 GPU 共享同一块焊接在芯片旁的高速内存池，零拷贝。256 GB 统一内存的 Mac Studio 相当于一块 200+ GB 超大“显存”，满载仅 ~350W 且静音，成本远低于同容量专业卡集群。</li>
+    <li><strong>存储与散热避坑</strong>：轻薄本连续高负载 10 分钟可能因积热从 60+ 掉到 16 tok/s；外置 USB4 SSD 盒子若不贴散热片，连续读写 1 分钟过热会掉速至 1%！若内存实在装不下超大模型，虽可通过 <code>mmap</code>（内存映射）把冷门权重/词表流式留在高速内置 NVMe SSD（10+ GB/s）上，但推理会显著变慢并消耗硬盘寿命。</li>
+  </ul>
+
+  <table>
+    <thead>
+      <tr><th>硬件形态</th><th>内存 / 带宽特性</th><th>最强优势场景</th><th>短板与真实坑点</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Mac Studio (M5 Ultra)</strong></td><td>最高 512 GB 统一内存<br>1.2 TB/s 带宽</td><td>单机运行 70B–300B+ 超大/MoE 模型、静音低功耗（待机 12W）</td><td>采购价高；长文本 Prefill 算力弱于顶级 NVIDIA 独显</td></tr>
+      <tr><td><strong>MacBook Pro (M5 / Max)</strong></td><td>16–128 GB 统一内存<br>153–614 GB/s</td><td>便携开发、7B–32B 随身调试与 MLX 生态体验</td><td>轻薄机身持续满载易热节流降速</td></tr>
+      <tr><td><strong>消费级独显 (4060 Ti / 5090)</strong></td><td>8–32 GB VRAM<br>288–1792 GB/s</td><td>CUDA 生态无敌、Prefill 算力猛、图像/视频生成（ComfyUI）最强</td><td>单卡显存天花板低；多卡主机满载功耗破千瓦且噪音大</td></tr>
+      <tr><td><strong>工作站/数据中心卡 (RTX Pro 6000 / H100)</strong></td><td>96–141 GB HBM/GDDR<br>高张量算力</td><td>长文档读题（Prefill）极快（可达 Mac 4 倍）、支持企业高并发与 FP8</td><td>单卡昂贵；单卡仍难独装 200 GB+ 超大满血模型</td></tr>
+    </tbody>
+  </table>
+
+  <div class="box box-warn">
+    <div class="box-title">🧮 部署上线前必算的“显存四笔账”与“内存 3 倍法则”</div>
+    <p>快速初筛可用<strong>“内存 3 倍法则”</strong>（满血部署需留出约 <code>参数量(B) × 2.5~3 GB</code> 安全空间）。正式上线必须精确加总四笔账，严防多并发 OOM 崩溃：<strong>① 权重静态体积</strong>（含多模型并行） + <strong>② KV Cache 动态占用</strong>（<code>单 Token × 最大上下文 × 最大并发数</code>） + <strong>③ 前向激活峰值</strong>（约占 1–3 GB） + <strong>④ 系统与框架缓冲</strong>（预留 10%–15% 余量）。</p>
+  </div>
+
+  <h2>7.4 推理引擎选型、双机实操与 FDE 现场决策矩阵 <span class="en">Engines &amp; FDE Field Guide</span></h2>
+  <p>底层硬件就绪后，上层<span class="term">推理引擎</span>（<span class="term-en">Inference Engine</span>）决定了吞吐效率和 API 兼容性：</p>
+
+  <table>
+    <thead>
+      <tr><th>引擎 Engine</th><th>适用平台与定位</th><th>核心技术亮点与推荐场景</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>llama.cpp / Ollama</strong></td><td>全平台（Win/Mac/Linux）个人入门</td><td>纯 C++ 开源基石，GGUF 格式，支持 CPU+GPU 混合卸载（<code>--gpu-layers</code>）；Ollama 一行命令开箱即用。</td></tr>
+      <tr><td><strong>MLX / MLX Serve</strong></td><td>Apple Silicon 专用轻量服务</td><td>深度适配 Apple Metal 与统一内存，Mac 上通常快于 llama.cpp；<code>MLX Serve</code> 原生编译免 Python，热切 MLX/GGUF 并支持 MTP 与 OpenAI/Anthropic 双协议。</td></tr>
+      <tr><td><strong>vLLM / SGLang</strong></td><td>Linux + NVIDIA GPU <strong>企业生产主力</strong></td><td>核心法宝：<strong>PagedAttention</strong>（分页管理 KV Cache 消除碎片）、<strong>Continuous Batching</strong>（连续批处理让多用户并发吞吐暴涨数倍）及前缀缓存（Prefix Caching）。</td></tr>
+      <tr><td><strong>TensorRT-LLM</strong></td><td>NVIDIA 极致性能压榨</td><td>针对特定 GPU 型号做算子融合编译，单卡延迟与吞吐极限最高，但编译和运维门槛较重。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="two-col">
+    <div class="mini-card">
+      <h4>💻 你的双机零成本练手路线</h4>
+      <ul>
+        <li><strong>Apple Mac M5 路线</strong>：安装 <code>MLX Serve</code> 或 Ollama，同一下载 7B/8B/14B 的 <strong>4-bit 与 8-bit</strong> 两份权重；亲眼对比 <code>Prefill (tok/s)</code> 与 <code>Decode (tok/s)</code>、观察 2K vs 32K 上下文及开启 MTP 前后的速度与“活动监视器”统一内存红线。</li>
+        <li><strong>32GB Windows 路线</strong>：若有 8–16 GB 独显，故意加载 20 GB+ 模型并调节 <code>--gpu-layers</code>，亲身感受权重溢出到系统内存后速度断崖下跌；若纯 CPU 跑 7B-Q4，直观体会 40–90 GB/s DDR 带宽为何撑不起高并发。</li>
+      </ul>
+    </div>
+    <div class="mini-card">
+      <h4>🛠️ FDE（前沿部署工程师）客户现场速查</h4>
+      <ul>
+        <li><strong>痛点：读长文档卡死</strong> → 查 Prefill 算力，上 NVIDIA GPU 或开 Prefix Caching。</li>
+        <li><strong>痛点：吐字像挤牙膏</strong> → 查显存带宽，切 MoE、上 Q8/FP8 或开 MTP。</li>
+        <li><strong>痛点：预算紧但代码/报表要求零出错</strong> → 闲聊路由给 MoE+Q4，核心抽取死守 Q8/BF16。</li>
+        <li><strong>痛点：多轮长合同审查 OOM</strong> → 按 <code>并发 × 长度</code> 重算 KV Cache，开 KV FP8/INT8 量化与分页调度。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记（Daily Key Takeaways）</div>
+    <ul>
+      <li><strong>量化分清三件事</strong>：对象（W/A/KV）、粒度（Per-Group 护精度）、层级（GPTQ/AWQ 是算法，GGUF 是格式生态）。</li>
+      <li><strong>读题拼算力，吐字拼带宽</strong>：Prefill 看 GPU 矩阵算力，Decode 看 <code>带宽 ÷ 激活权重</code>，MTP 拿算力换带宽可提速 3–4 倍。</li>
+      <li><strong>个人用 Ollama / MLX Serve，高并发生产上 vLLM / SGLang</strong>，部署前永远把 KV Cache 算进显存红线。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="chapter" id="ch08">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART III · 第三部分：工程落地与前瞻视野</div>
+    <h1 class="chapter-title" data-running="第 8 章 · RAG、Agent、MCP 与前沿趋势">第 8 章：走向前瞻——RAG、Agent、MCP 与下一代演进趋势</h1>
+    <p class="chapter-subtitle-en">Looking Ahead: From Standalone LLMs to RAG, MCP, Agents &amp; Five Frontier Trends</p>
+  </div>
+
+  <p>能把模型拆开、评准、跑快，只是拿到了入场券。单个裸模型（Standalone LLM）被困在训练截止日期的“大脑缸”里，既看不到公司内网最新文件，也不能亲手执行代码或操作数据库。真正让大语言模型释放百倍生产力的，是围绕它搭建起来的<strong>现代 AI 应用工程栈</strong>。</p>
+
+  <h2>8.1 现代 LLM 工程全栈：从 Prompt 到 Agent 与 MCP <span class="en">Modern LLM Engineering Stack</span></h2>
+  <p>把一个模型接进真实业务，通常沿着从下到上的五层架构逐步演进：</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 220" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <text x="380" y="16" text-anchor="middle" font-size="10.6" font-weight="700" fill="#1E3A5F">现代大模型应用工程技术栈（从底层硬件到自主智能体）</text>
+
+  <rect x="20" y="26" width="720" height="33" rx="5" fill="#FFFBEB" stroke="#D97706" stroke-width="1.4"/>
+  <text x="34" y="46" font-size="9.3" font-weight="700" fill="#B45309">L5 · 智能体与业务编排 Agentic Layer</text>
+  <text x="275" y="46" font-size="8.4" fill="#334155">规划 Plan · 工具调用 Tool Use · 多 Agent 协作 · Coding / Computer Use · 人机协同闭环</text>
+
+  <rect x="20" y="66" width="720" height="33" rx="5" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.4"/>
+  <text x="34" y="86" font-size="9.3" font-weight="700" fill="#0F766E">L4 · 上下文工程 Context &amp; MCP</text>
+  <text x="275" y="86" font-size="8.4" fill="#334155">Prompt 模板 · RAG（Embedding + 向量库 + Rerank）· 长期记忆 · <tspan font-weight="700" fill="#0F766E">MCP 统一工具协议</tspan></text>
+
+  <rect x="20" y="106" width="720" height="33" rx="5" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.3"/>
+  <text x="34" y="126" font-size="9.3" font-weight="700" fill="#1E3A5F">L3 · 服务网关与接口 Serving &amp; API</text>
+  <text x="275" y="126" font-size="8.4" fill="#334155">OpenAI / Anthropic 兼容端点 · 模型路由（端云协同）· 限流监控 · 面向 Agent 的 <tspan font-family="'Consolas', 'Courier New', monospace" font-weight="700">API.md</tspan></text>
+
+  <rect x="20" y="146" width="720" height="33" rx="5" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.3"/>
+  <text x="34" y="166" font-size="9.3" font-weight="700" fill="#5B21B6">L2 · 模型权重与推理引擎 Engine</text>
+  <text x="275" y="166" font-size="8.4" fill="#334155">本地：<tspan font-family="'Consolas', 'Courier New', monospace">llama.cpp / Ollama / MLX Serve</tspan> ｜ 生产：<tspan font-family="'Consolas', 'Courier New', monospace">vLLM / SGLang</tspan>（PagedAttention / FP8 / MTP）</text>
+
+  <rect x="20" y="186" width="720" height="27" rx="5" fill="#1E3A5F"/>
+  <text x="34" y="203" font-size="9" font-weight="700" fill="#FFFFFF">L1 · 算力与存储底座 Hardware</text>
+  <text x="275" y="203" font-size="8.2" fill="#BFDBFE">NVIDIA GPU (CUDA/NVLink) ｜ Apple Silicon 统一内存 (Metal/雷雳5) ｜ 高速散热 NVMe SSD</text>
+</svg>
+    <div class="figure-caption"><strong>图 8-1</strong>　从底层算力硬件、推理引擎到服务接口、RAG/MCP 与智能体编排的五层技术栈。</div>
+  </div>
+
+  <ul>
+    <li><strong>RAG（<span class="term-en">Retrieval-Augmented Generation</span>，检索增强生成）</strong>：给模型配一台“开卷考试的图书馆”。流程为：文档切片（Chunking）→ <code>Embedding</code> 模型向量化入库 → 用户提问时向量+关键词混合召回 → <code>Reranker</code> 精排前几段 → 塞进 Prompt 让 LLM 基于证据作答，大幅压低幻觉并支持实时更新。</li>
+    <li><strong>工具调用与智能体（<span class="term-en">Tool Use / Function Calling &amp; Agents</span>）</strong>：不再只让模型输出自然语言，而是给它配上手脚——查询 SQL、跑 Python 沙箱、读写本地文件、调 ERP/OA 接口。<strong>Agent = 大模型大脑 + 规划（Planning）+ 记忆（Memory）+ 工具循环（ReAct Loop）</strong>，能够根据工具返回的报错自我迭代修正，直到完成端到端目标。</li>
+    <li><strong>MCP（<span class="term-en">Model Context Protocol</span>，模型上下文协议）</strong>：过去每接一个工具都要为不同模型写一套胶水代码；MCP 就像 AI 世界的 <strong>USB-C 统一接口标准</strong>，任何数据源、数据库、浏览器或内部系统只需封装成标准 MCP Server，即可被任意支持 MCP 的 Agent 即插即用。</li>
+    <li><strong>面向 Agent 的 <code>API.md</code> 工程范式</strong>：在私有化部署多套本地模型（对话、生图、语音、视频）时，与其让人类在 WebUI 里手动点按钮，不如用 <code>MLX Serve</code> / <code>vLLM</code> 统一暴露 OpenAI/Anthropic 兼容端点，并自动生成一份清晰的 <strong><code>API.md</code> 清单</strong>写明端口、模型名与调用示例，让 Coding Agent 直接读取并自主编排整条工作流！</li>
+  </ul>
+
+  <h2>8.2 轻量本地多模态工具链与端云边界认知 <span class="en">Local Multimodal &amp; Hybrid Reality</span></h2>
+  <p>除文本外，围绕纯 C++/原生引擎已经形成了一套极简、免拖家带口配 Python 环境的本地多模态栈：图像生成可用 <strong><code>stable-diffusion.cpp</code></strong>（复用已有权重免占硬盘）、音乐音频可用 <strong><code>audio.cpp</code></strong>、视频生成可用 MLX/CUDA 轻量引擎；单机内存触顶时甚至可通过<strong>雷雳 5（Thunderbolt 5，120 Gb/s）</strong>直连多台主机组建微型分布式集群。</p>
+
+  <div class="box box-concept">
+    <div class="box-title">⚖️ 清醒认识“本地部署 vs 云端旗舰”的真实边界</div>
+    <p>实战反复证明：本地开源模型在<strong>数据绝对不出域、高频低成本批处理、离线可用性、低延迟隐私问答</strong>上拥有不可替代的价值；但在<strong>超复杂首轮代码架构、极端多步 Agent 容错、高精度长音频对齐</strong>上，顶级云端旗舰模型依然存在明显代差。最成熟的企业级架构不是二选一，而是<strong>“端云协同路由（Hybrid Routing）”</strong>——常规清洗、敏感脱敏、高频 RAG 留在本地零边际成本运行，真正棘手的 10% 复杂决策经脱敏后路由至云端旗舰！</p>
+  </div>
+
+  <h2>8.3 面向未来的五大前瞻技术趋势（2026+） <span class="en">Five Forward-Looking Frontier Trends</span></h2>
+  <p>大模型技术迭代极快，死背某个具体版本号很快会过时，但看清下面五条底层演进主线，能让你在未来 3–5 年始终站在浪潮前面：</p>
+
+  <table>
+    <thead>
+      <tr><th style="width:22%;">前瞻趋势</th><th style="width:42%;">核心逻辑与技术关键词</th><th>对学习者与工程师的直接启示</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="nowrap"><strong>1. 缩放定律迁移</strong><br><span class="term-en">Test-Time Compute</span></td><td>预训练高质量公开语料逼近天花板，算力重心加速向<strong>后训练强化学习（RLVR）</strong>与<strong>推理时算力扩展</strong>（多想几秒换指数级精度）迁移。</td><td>未来评判模型不只看参数大小，更要看“给它 10 倍思考预算时，智力能涨多少”。</td></tr>
+      <tr><td class="nowrap"><strong>2. 原生全模态统一</strong><br><span class="term-en">Native Omni-Modal</span></td><td>从“文本+外挂视觉/语音拼接”走向端到端单一权重原生理解并输出文本、图像、实时双向音视频乃至世界模拟。</td><td>提前熟悉多模态 Token 化成本、实时低延迟流式协议（WebSocket / WebRTC）。</td></tr>
+      <tr><td><strong>3. 百万上下文与长期记忆</strong><br><span class="term-en">Ultra-Long Context</span></td><td>通过 <strong>MLA、混合线性注意力（Linear/Sparse Attention）</strong>与外部结构化记忆系统，200K–1M+ 上下文成为实用标配，RAG 从“简单切块”进化为“智能体主动检索（Agentic RAG）”。</td><td>KV Cache 显存管理、Prefix Caching（前缀缓存复用）与上下文工程（Context Engineering）将成为核心竞争力。</td></tr>
+      <tr><td><strong>4. 端侧小模型与蒸馏爆发</strong><br><span class="term-en">SLMs &amp; Distillation</span></td><td>借助大模型合成数据与知识蒸馏，<strong>3B–14B 端侧小模型（SLM）</strong>正不断逼近两年前百亿旗舰的智力，直接常驻手机、笔电与车机 NPU 离线运行。</td><td>学会用小模型+工具链解决 80% 垂类任务，是控制 AI 落地 ROI 的关键手腕。</td></tr>
+      <tr><td><strong>5. 从对话助手到自主智能体</strong><br><span class="term-en">Agentic Engineering</span></td><td>交互重心从“一问一答的 Chatbox”全面转向“给目标 → 自动写代码、跑测试、查网页、修 Bug、交结果”的<strong>长链路 Agent 工作流</strong>，核心瓶颈从“模型聪明度”转向“环境、评测与护栏设计”。</td><td><strong>最稀缺的人才不是纯调参侠，而是既懂模型底层边界、又能把模型稳健接入业务闭环的 FDE / AI 应用架构师！</strong></td></tr>
+    </tbody>
+  </table>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记（Daily Key Takeaways）</div>
+    <ul>
+      <li><strong>单模型只是引擎，系统才是产品</strong>：RAG 补实时知识、Tool/MCP 接手脚、Agent 管多步闭环、<code>API.md</code> 让模型能调用模型。</li>
+      <li><strong>拥抱端云混合，拒绝极端二选一</strong>：本地保隐私与低成本，云端扛上限难题。</li>
+      <li><strong>盯紧五大趋势</strong>：推理时算力、原生全模态、超长上下文记忆、端侧小模型蒸馏、以及面向环境的 Agentic Engineering。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ======================================================================
+     APPENDIX A: TRUE ONE-PAGE FORMULA & ESTIMATION CHEAT SHEET
+     ====================================================================== -->
+<section class="chapter" id="appendix-a">
+  <div class="chapter-header" style="margin-bottom:2.4mm;">
+    <div class="chapter-part-label">APPENDIX A · 案头速查一页卡（建议单独打印贴桌边）</div>
+    <h1 class="chapter-title">附录 A：核心公式与工程速算一页卡</h1>
+    <p class="chapter-subtitle-en">One-Page Formula, Memory &amp; Throughput Cheat Sheet</p>
+  </div>
+
+  <div class="cheat-grid">
+    <div class="cheat-card">
+      <span class="formula-label">1. 存储与带宽换算（Bits &amp; Bytes）</span>
+      1 Byte (B) = 8 bit (b) ｜ 1 KB = 1024 B<br>
+      1 GB = 1024³ B ≈ 1.074 × 10⁹ B<br>
+      100 Mbps ≈ 12.5 MB/s ｜ 雷雳5 ≈ 15 GB/s
+    </div>
+    <div class="cheat-card">
+      <span class="formula-label">2. 模型权重体积估算（Weight Size）</span>
+      体积 (GB) ≈ 参数量 (B) × 每参数字节数<br>
+      FP32=4B · BF16/FP16=2B · FP8/INT8=1B · INT4=0.5B<br>
+      <span class="sub-note">7B(6.74B): FP32 27G | BF16 13.5G | Q8 6.7G | Q4 3.4G</span>
+    </div>
+    <div class="cheat-card">
+      <span class="formula-label">3. 仿射量化公式（Affine Quantization）</span>
+      Q(x) = clamp( round(x / s + z), q_min, q_max )<br>
+      反量化：x̂ = (Q(x) - z) × s<br>
+      <span class="sub-note">s=scale 缩放因子, z=zero-point; W4A16=4b权+16b激</span>
+    </div>
+    <div class="cheat-card">
+      <span class="formula-label">4. 自注意力核心计算（QKVO）</span>
+      Q = X·W_Q, K = X·W_K, V = X·W_V<br>
+      Attn = Softmax( Q·Kᵀ / √d_k ) · V<br>
+      Out = Concat(Multi-Heads) · W_O
+    </div>
+    <div class="cheat-card">
+      <span class="formula-label">5. KV Cache 精确显存（防 OOM 必算）</span>
+      单 Token = 2 × dtype × layers × hidden × (kv/q)<br>
+      总显存 = 单 Token × SeqLen × BatchSize<br>
+      <span class="sub-note">FP16 dtype=2; GQA(32:8)省75%; KV FP8 再省50%</span>
+    </div>
+    <div class="cheat-card">
+      <span class="formula-label">6. Decode 吐字上限 &amp; 内存 3 倍法则</span>
+      理论最高 TPS ≈ 内存带宽 (GB/s) ÷ 激活权重 (GB)<br>
+      满血安全内存 ≈ 参数量 (B) × 2.5~3 GB<br>
+      <span class="sub-note">例: 153 GB/s ÷ 5 GB (8B-Q4) ≈ 30 tok/s</span>
+    </div>
+  </div>
+
+  <h2 style="margin:2.5mm 0 1.4mm 0; font-size:10.5pt;">十条案头黄金铁律 <span class="en">Ten Golden Rules to Remember</span></h2>
+  <table class="rules-compact">
+    <thead>
+      <tr><th style="width:6%;">#</th><th style="width:27%;">核心心法</th><th>工程实践含义</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="num">01</td><td><strong>程序 + 文件 = 大模型</strong></td><td>&lt;500 行代码管“怎么算”，权重文件里的几十亿参数管“算出什么”；换权重即换模型。</td></tr>
+      <tr><td class="num">02</td><td><strong>FFN 是参数与知识大头</strong></td><td>Transformer 单层中 FFN 占 67%–78% 参数，权重量化与 MoE 改造的主战场都在 FFN。</td></tr>
+      <tr><td class="num">03</td><td><strong>BF16 赢在动态范围</strong></td><td>8 位指数与 FP32 相同，训练最稳、满血推理首选；FP8 为新代 GPU 原生加速标准。</td></tr>
+      <tr><td class="num">04</td><td><strong>回答 = 逐词自回归猜测</strong></td><td>每吐 1 个词全模型（或 MoE 激活专家）算一遍，直至选中 <code>&lt;/s&gt;</code>（EOS）终止。</td></tr>
+      <tr><td class="num">05</td><td><strong>Prompt → RAG → LoRA</strong></td><td>先调提示词，缺实时/私有知识上 RAG，确有固定风格或小模型蒸馏刚需再微调。</td></tr>
+      <tr><td class="num">06</td><td><strong>算法与格式别混谈</strong></td><td>GPTQ（误差补偿）、AWQ（敏感保护）是算法；GGUF 是 <code>llama.cpp</code> 容器格式生态。</td></tr>
+      <tr><td class="num">07</td><td><strong>读题拼算力，吐字拼带宽</strong></td><td>Prefill 瓶颈在 GPU 算力（TTFT），Decode 瓶颈在带宽（TPS），MTP 拿算力换带宽。</td></tr>
+      <tr><td class="num">08</td><td><strong>长文本上线必算 KV Cache</strong></td><td>高并发+长上下文时 KV Cache 极易反超权重，靠 GQA/MLA + KV 量化 + PagedAttention 护航。</td></tr>
+      <tr><td class="num">09</td><td><strong>公榜初筛，自测集拍板</strong></td><td>防数据污染与 4-bit 量化隐性掉点，用 20–50 道真实业务黄金题盲测做最终决定。</td></tr>
+      <tr><td class="num">10</td><td><strong>端云协同 + Agent 闭环</strong></td><td>本地保隐私降本，云端扛上限难题；用 OpenAI 兼容端点 + MCP + <code>API.md</code> 串联全栈。</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================================================================
+     APPENDIX B: BILINGUAL GLOSSARY A-Z & DAILY STUDY CHECKLIST
+     ====================================================================== -->
+<section class="chapter" id="appendix-b">
+  <div class="chapter-header">
+    <div class="chapter-part-label">APPENDIX B · 每日背记词汇与打卡</div>
+    <h1 class="chapter-title">附录 B：核心中英双语词汇表 &amp; 每日复习清单</h1>
+    <p class="chapter-subtitle-en">Core Bilingual Glossary (A–Z) &amp; Seven-Day Desk Study Checklist</p>
+  </div>
+
+  <p>下表按严格英文字母顺序（A–Z）收录了本书最高频的 <strong>37 个行业核心术语</strong>。每天早晚翻看两分钟，就能轻松读懂英文论文、Hugging Face 模型卡与部署工具文档。</p>
+
+  <table class="glossary-table">
+    <thead>
+      <tr><th style="width:24%;">英文术语 / 缩写</th><th style="width:20%;">标准中文</th><th>一句话直觉解释</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Agent / Agentic</td><td>智能体 / 智能体化</td><td>能自主规划、调用工具、观察反馈并循环修正直至完成目标的 LLM 系统。</td></tr>
+      <tr><td>Autoregressive</td><td>自回归生成</td><td>每次仅预测下一个 Token，拼回末尾后再预测下一个的循环生成模式。</td></tr>
+      <tr><td>AWQ / GPTQ</td><td>激活感知 / 二阶量化</td><td>两种主流 4-bit 训练后权重量化算法：AWQ 保护敏感通道，GPTQ 逐层补偿误差。</td></tr>
+      <tr><td>BF16 / FP16 / FP8</td><td>脑浮点 / 半精度 / 8位浮点</td><td>参数存储数值格式：BF16 范围同 FP32 最稳，FP8 为 Hopper+ GPU 硬件加速主力。</td></tr>
+      <tr><td>BPE / Tokenizer</td><td>字节对编码 / 分词器</td><td>将文本切分成词元（Token）并映射为整数编号的算法模块。</td></tr>
+      <tr><td>Context Window</td><td>上下文窗口</td><td>模型单次前向计算可容纳的最大输入+输出总 Token 数量上限（如 128K/200K）。</td></tr>
+      <tr><td>Continuous Batching</td><td>连续批处理</td><td>vLLM/SGLang 核心调度技术：动态插队填满 GPU 批次，大幅提高多并发吞吐。</td></tr>
+      <tr><td>CoT (Chain-of-Thought)</td><td>思维链</td><td>引导模型分步写出推导过程再给结论，显著提升复杂数学与逻辑正确率。</td></tr>
+      <tr><td>Decode</td><td>解码（吐字阶段）</td><td>逐字生成回答的阶段，受限于<strong>内存带宽（Memory-bound）</strong>，对应 TPS 指标。</td></tr>
+      <tr><td>Dense vs. MoE</td><td>稠密 vs 混合专家</td><td>Dense 全参数激活；MoE（如 35B-A3B）每次只路由激活少数专家，用空间换速度。</td></tr>
+      <tr><td>Distillation</td><td>知识蒸馏</td><td>用强旗舰大模型的输出数据训练小模型，把高阶能力“浓缩”进轻量端侧权重。</td></tr>
+      <tr><td>Embedding</td><td>词元/文本嵌入向量</td><td>将离散词元或句子映射为连续高维浮点向量（如 4096 维），承载语义空间位置。</td></tr>
+      <tr><td>EOS (<code>&lt;/s&gt;</code>)</td><td>序列结束符</td><td>模型选中该特殊词元时，标志本轮自回归生成正式终止。</td></tr>
+      <tr><td>FDE</td><td>前沿部署工程师</td><td>Forward Deployed Engineer：深入客户现场打通模型适配、私有化部署与业务闭环。</td></tr>
+      <tr><td>FFN (SwiGLU)</td><td>前馈神经网络</td><td>Transformer 单层中占 67%–78% 参数的核心非线性加工层，与事实知识高度相关。</td></tr>
+      <tr><td>GGUF</td><td>GGUF 量化格式</td><td><code>llama.cpp</code> / Ollama 生态统一单文件格式，内置元数据且支持多种混合量化等级。</td></tr>
+      <tr><td>GQA / MQA / MLA</td><td>分组/多查询/潜在注意力</td><td>通过共享或低秩压缩 K/V 向量，将长上下文 KV Cache 显存削减 4 倍至 10 倍以上。</td></tr>
+      <tr><td>Hallucination</td><td>幻觉</td><td>模型基于概率顺口编造看似合理却违背事实的内容，可通过 RAG 与约束缓解。</td></tr>
+      <tr><td>KV Cache</td><td>键值缓存</td><td>缓存历史 Token 的 K/V 向量避免重算，显存随“长度 × 并发”线性增长。</td></tr>
+      <tr><td>LM Head &amp; Logits</td><td>输出头与原始打分</td><td>把末层隐藏向量投射回词表维度得到 Logits，再经 Softmax 转为词元概率。</td></tr>
+      <tr><td>LoRA / QLoRA</td><td>低秩适配微调</td><td>冻结原权重、只训练不到 1% 的并联低秩小矩阵；QLoRA 叠加 4-bit 底座省显存。</td></tr>
+      <tr><td>MCP</td><td>模型上下文协议</td><td>Model Context Protocol：让 LLM/Agent 标准化连接外部数据源与工具的统一接口。</td></tr>
+      <tr><td>Memory Bandwidth</td><td>内存/显存带宽</td><td>每秒能搬运多少 GB 权重进计算核心（GB/s），是本地 Decode 吐字速度的第一生命线。</td></tr>
+      <tr><td>MTP / Speculative</td><td>多词元预测 / 投机采样</td><td>轻量草稿头先猜 2–5 字、主模型一次并行验算，拿富余算力换取 3–4 倍解码提速。</td></tr>
+      <tr><td>OOM</td><td>显存/内存溢出</td><td>Out of Memory：权重 + KV Cache + 激活超过可用物理显存导致服务崩溃。</td></tr>
+      <tr><td>PagedAttention</td><td>分页注意力</td><td>借鉴操作系统虚拟内存分页思想管理 KV Cache，几乎消除长短请求混跑的显存碎片。</td></tr>
+      <tr><td>Parameters / Weights</td><td>参数 / 权重</td><td>存储在权重文件中的几十亿个训练小数，是决定模型“算出什么”的真正本体。</td></tr>
+      <tr><td>Prefill</td><td>预填充（读题阶段）</td><td>一次性并行处理全部输入 Prompt 并生成初始 KV Cache，受限于 <strong>GPU 算力</strong>（TTFT）。</td></tr>
+      <tr><td>QKVO</td><td>注意力四投影矩阵</td><td>Q（查询关注点）、K（索引标签）、V（实际内容）、O（多头拼接整合投影）。</td></tr>
+      <tr><td>Quantization</td><td>量化</td><td>将 FP16/BF16 小数压缩为 FP8/INT8/INT4 数值，覆盖权重 W、激活 A、KV 三对象。</td></tr>
+      <tr><td>RAG</td><td>检索增强生成</td><td>先从外部知识库检索相关片段（Embedding + Rerank），再喂给 LLM 生成有据回答。</td></tr>
+      <tr><td>RLHF / DPO / RLVR</td><td>偏好对齐与推理强化</td><td>后训练核心算法：RLHF/DPO 对齐人类偏好；RLVR/GRPO 靠可验证奖励催生慢思考。</td></tr>
+      <tr><td>RoPE</td><td>旋转位置编码</td><td>Rotary Position Embedding：现代 LLM 注入词元相对位置与扩展长上下文的主流机制。</td></tr>
+      <tr><td>SFT</td><td>有监督指令微调</td><td>Supervised Fine-Tuning：用精选问答对把只会续写的基座模型训练成听懂指令的助手。</td></tr>
+      <tr><td>Temperature / Top-p</td><td>温度与核采样</td><td>解码采样超参数：低温求稳健确定，高温增发散创意；Top-p 截断低概率长尾词。</td></tr>
+      <tr><td>TTFT / TPS (TPOT)</td><td>首字延迟 / 吐字速度</td><td>核心体验指标：TTFT 看 Prefill 快慢；TPS（每秒 Token 数）看 Decode 流畅度。</td></tr>
+      <tr><td>Unified Memory</td><td>统一内存架构</td><td>Apple Silicon 芯片特性：CPU 与 GPU 共享超大高速内存池，免去 PCIe 拷贝瓶颈。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>7 天案头精读打卡计划 <span class="en">Seven-Day Study Checklist</span></h2>
+  <div class="box box-tip">
+    <div class="box-title">📅 每天 20 分钟，一周打通大模型全链路认知</div>
+    <ul class="checklist">
+      <li><strong>Day 1（第 1 章）</strong>：手算一遍 <code>6.74B × 2B ≈ 13.5 GB</code>，默画出 FP32 / FP16 / BF16 的指数与尾数位数差异。</li>
+      <li><strong>Day 2（第 2 章）</strong>：合上书画出 Llama 2 7B 三段比例（1.95% / 96.1% / 1.95%），讲清 Dense 与 MoE（35B-A3B）的区别。</li>
+      <li><strong>Day 3（第 3 章）</strong>：复述“天空为什么是蓝色的”推理 5 步，口算 Llama 3 8B（GQA 1/4）在 32K 上下文下的 KV Cache 大小。</li>
+      <li><strong>Day 4（第 4 章）</strong>：区分 Pre-training / SFT / RLHF / RLVR 四阶段产出，背熟“Prompt → RAG → LoRA”决策顺序。</li>
+      <li><strong>Day 5（第 5–6 章）</strong>：去 Hugging Face 随机打开一个热门开源模型的 <code>config.json</code>，30 秒读出它的架构、词表与 GQA 比例；整理自己的前 10 道黄金自测题。</li>
+      <li><strong>Day 6（第 7 章）</strong>：在手头电脑（Mac 或 Windows）实测一次 4-bit vs 8-bit 模型的 Prefill 与 Decode 速度，对照带宽公式验算误差。</li>
+      <li><strong>Day 7（第 8 章 + 附录）</strong>：用本地引擎暴露 OpenAI 兼容 API 并写一份极简 <code>API.md</code>，通读附录 A 一页卡与附录 B 双语词表查漏补缺。</li>
+    </ul>
+  </div>
+
+  <div class="notes-box">
+    <div class="notes-title">✏️ 案头随手笔记与待验证问题（My Desk Notes &amp; Experiments）</div>
+    <div class="note-line"></div>
+    <div class="note-line"></div>
+    <div class="note-line"></div>
+    <div class="note-line"></div>
+    <div class="note-line"></div>
+    <div class="note-line"></div>
+    <div class="note-line"></div>
+    <div class="note-line"></div>
+    <div class="note-line"></div>
+  </div>
+
+  <div class="colophon">
+    <span>《拆开大语言模型：从 Llama 2 7B 到前沿部署的轻量指南》 · A4 案头打印版</span>
+    <span>整合自 Llama 2 7B 拆解笔记、核心基础专题与本地部署实战手册 · 2026</span>
+  </div>
+</section>
+
+    </article>
+  </main>
+
+  <!-- Image & SVG Zoom Lightbox -->
+  <div class="modal-backdrop" id="lightbox">
+    <div class="lightbox-content" id="lightboxBody"></div>
+  </div>
+
+  <!-- Interactive VRAM & Decode Speed Calculator -->
+  <div class="modal-backdrop" id="calcModal">
+    <div class="calc-modal">
+      <div class="calc-header">
+        <h3>🧮 LLM 显存占用 &amp; 吐字速度速算器</h3>
+        <button class="calc-close" id="calcClose" aria-label="关闭">×</button>
+      </div>
+      <div class="calc-grid">
+        <div class="calc-field">
+          <label>总参数量 Total Params (B)</label>
+          <input type="number" id="cParams" value="8" min="1" max="1000" step="1">
+        </div>
+        <div class="calc-field">
+          <label>激活参数 Active Params (MoE 填小值)</label>
+          <input type="number" id="cActive" value="8" min="1" max="1000" step="1">
+        </div>
+        <div class="calc-field">
+          <label>权重精度 / 量化格式</label>
+          <select id="cQuant">
+            <option value="2">BF16 / FP16 (2 B/param)</option>
+            <option value="1">FP8 / INT8 / Q8 (1 B/param)</option>
+            <option value="0.55" selected>INT4 / Q4_K_M (~0.55 B/param)</option>
+            <option value="0.4">Q3 极限量化 (~0.4 B/param)</option>
+          </select>
+        </div>
+        <div class="calc-field">
+          <label>硬件内存/显存带宽 (GB/s)</label>
+          <input type="number" id="cBw" value="153" min="20" max="8000" step="10">
+        </div>
+        <div class="calc-field">
+          <label>上下文长度 Context (K tokens)</label>
+          <input type="number" id="cCtx" value="16" min="2" max="512" step="2">
+        </div>
+        <div class="calc-field">
+          <label>注意力 KV 压缩比例</label>
+          <select id="cGqa">
+            <option value="1">MHA (1×，如 Llama 2)</option>
+            <option value="0.25" selected>GQA 32:8 (1/4×，现代主流)</option>
+            <option value="0.125">GQA 1/8× 或 GQA + KV FP8</option>
+            <option value="0.06">DeepSeek MLA (~1/16×)</option>
+          </select>
+        </div>
+      </div>
+      <div class="calc-output" id="calcOut"></div>
+    </div>
+  </div>
+
+  <script>
+
+(function() {
+  // 1. Theme switcher (light -> sepia -> dark)
+  const themes = ['light', 'sepia', 'dark'];
+  const themeLabels = { light: '☀️ 纸白', sepia: '📜 护眼', dark: '🌙 夜间' };
+  const themeBtn = document.getElementById('themeBtn');
+  let curTheme = localStorage.getItem('llm_book_theme') || 'light';
+  function applyTheme(t) {
+    curTheme = t;
+    document.documentElement.setAttribute('data-theme', t === 'light' ? '' : t);
+    themeBtn.textContent = themeLabels[t];
+    localStorage.setItem('llm_book_theme', t);
+  }
+  applyTheme(curTheme);
+  themeBtn.addEventListener('click', () => {
+    const next = themes[(themes.indexOf(curTheme) + 1) % themes.length];
+    applyTheme(next);
+  });
+
+  // 2. Font size controls
+  let fontSize = parseInt(localStorage.getItem('llm_book_fs') || '16', 10);
+  function applyFont(sz) {
+    fontSize = Math.min(20, Math.max(13, sz));
+    document.documentElement.style.setProperty('--base-font', fontSize + 'px');
+    localStorage.setItem('llm_book_fs', String(fontSize));
+  }
+  applyFont(fontSize);
+  document.getElementById('fontDec').addEventListener('click', () => applyFont(fontSize - 1));
+  document.getElementById('fontInc').addEventListener('click', () => applyFont(fontSize + 1));
+
+  // 3. Mobile sidebar toggle
+  const sidebar = document.getElementById('sidebar');
+  const menuBtn = document.getElementById('menuBtn');
+  menuBtn.addEventListener('click', () => sidebar.classList.toggle('open'));
+  document.querySelectorAll('.nav-link').forEach(a => {
+    a.addEventListener('click', () => sidebar.classList.remove('open'));
+  });
+
+  // 4. Make front-matter TOC rows clickable
+  const tocIds = ['ch01','ch02','ch03','ch04','ch05','ch06','ch07','ch08','appendix-a','appendix-b'];
+  document.querySelectorAll('.front-section .toc-item').forEach((item, idx) => {
+    if (tocIds[idx]) {
+      item.addEventListener('click', () => {
+        const el = document.getElementById(tocIds[idx]);
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      });
+    }
+  });
+
+  // 5. Scrollspy & reading progress bar
+  const progressBar = document.getElementById('progressBar');
+  const sections = Array.from(document.querySelectorAll('section[id]'));
+  const navLinks = Array.from(document.querySelectorAll('.nav-link'));
+  function onScroll() {
+    const scrollTop = window.scrollY;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    progressBar.style.width = (docHeight > 0 ? Math.min(100, (scrollTop / docHeight) * 100) : 0) + '%';
+
+    let currentId = sections[0] ? sections[0].id : '';
+    for (const sec of sections) {
+      if (sec.getBoundingClientRect().top <= 130) currentId = sec.id;
+    }
+    navLinks.forEach(a => {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + currentId);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  // 6. Instant full-text search across sections
+  const searchInput = document.getElementById('searchInput');
+  const searchClear = document.getElementById('searchClear');
+  const searchResults = document.getElementById('searchResults');
+  const searchableBlocks = Array.from(document.querySelectorAll('section[id] h1, section[id] h2, section[id] p, section[id] li, section[id] td'));
+
+  function doSearch() {
+    const q = searchInput.value.trim();
+    searchClear.style.display = q ? 'block' : 'none';
+    if (!q) {
+      searchResults.style.display = 'none';
+      searchResults.innerHTML = '';
+      return;
+    }
+    const lower = q.toLowerCase();
+    const hits = [];
+    for (const el of searchableBlocks) {
+      const txt = el.textContent.trim();
+      const idx = txt.toLowerCase().indexOf(lower);
+      if (idx !== -1) {
+        const sec = el.closest('section[id]');
+        const secTitle = sec.querySelector('h1') ? sec.querySelector('h1').textContent.slice(0, 18) : sec.id;
+        const start = Math.max(0, idx - 18);
+        const snippet = txt.slice(start, start + 60).replace(/</g, '&lt;');
+        hits.push({ el, secTitle, snippet, q });
+        if (hits.length >= 12) break;
+      }
+    }
+    searchResults.style.display = 'block';
+    if (!hits.length) {
+      searchResults.innerHTML = '<div>未找到包含 “' + q.replace(/</g, '&lt;') + '” 的内容</div>';
+      return;
+    }
+    searchResults.innerHTML = '<div>找到 ' + hits.length + ' 处匹配（点击跳转）：</div>';
+    hits.forEach(h => {
+      const a = document.createElement('a');
+      a.className = 'search-hit';
+      a.href = '#';
+      const re = new RegExp('(' + h.q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig');
+      a.innerHTML = '<strong>' + h.secTitle + '</strong><br>' + h.snippet.replace(re, '<mark>$1</mark>') + '…';
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        h.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        sidebar.classList.remove('open');
+      });
+      searchResults.appendChild(a);
+    });
+  }
+  searchInput.addEventListener('input', doSearch);
+  searchClear.addEventListener('click', () => { searchInput.value = ''; doSearch(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && document.activeElement !== searchInput && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'INPUT') {
+      e.preventDefault();
+      searchInput.focus();
+    }
+  });
+
+  // 7. Click-to-zoom lightbox for figures & screenshots
+  const lightbox = document.getElementById('lightbox');
+  const lightboxBody = document.getElementById('lightboxBody');
+  document.querySelectorAll('.figure, .shot-card img').forEach(el => {
+    el.addEventListener('click', () => {
+      lightboxBody.innerHTML = '';
+      if (el.tagName === 'IMG') {
+        const img = document.createElement('img');
+        img.src = el.src;
+        img.alt = el.alt;
+        lightboxBody.appendChild(img);
+      } else {
+        const svg = el.querySelector('svg');
+        if (svg) lightboxBody.appendChild(svg.cloneNode(true));
+      }
+      lightbox.classList.add('open');
+    });
+  });
+  lightbox.addEventListener('click', (e) => {
+    if (e.target === lightbox) lightbox.classList.remove('open');
+  });
+
+  // 8. Interactive 7-Day Checklist + Desk Notes persistence
+  const savedChecks = JSON.parse(localStorage.getItem('llm_book_checks') || '{}');
+  document.querySelectorAll('.checklist li').forEach((li, i) => {
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = !!savedChecks[i];
+    if (cb.checked) li.classList.add('done-item');
+    const span = document.createElement('span');
+    span.innerHTML = li.innerHTML;
+    li.innerHTML = '';
+    li.appendChild(cb);
+    li.appendChild(span);
+    cb.addEventListener('change', () => {
+      savedChecks[i] = cb.checked;
+      li.classList.toggle('done-item', cb.checked);
+      localStorage.setItem('llm_book_checks', JSON.stringify(savedChecks));
+    });
+  });
+
+  const notesBox = document.querySelector('.notes-box');
+  if (notesBox) {
+    const ta = document.createElement('textarea');
+    ta.className = 'desk-textarea';
+    ta.placeholder = '在这里记录你的每日学习笔记、本地实测速度或黄金自测题（自动保存在当前浏览器）...';
+    ta.value = localStorage.getItem('llm_book_notes') || '';
+    ta.addEventListener('input', () => localStorage.setItem('llm_book_notes', ta.value));
+    notesBox.appendChild(ta);
+  }
+
+  // 9. Quick LLM VRAM & Decode Speed Calculator Modal
+  const calcModal = document.getElementById('calcModal');
+  document.getElementById('calcBtn').addEventListener('click', () => calcModal.classList.add('open'));
+  document.getElementById('calcClose').addEventListener('click', () => calcModal.classList.remove('open'));
+  calcModal.addEventListener('click', (e) => { if (e.target === calcModal) calcModal.classList.remove('open'); });
+
+  function updateCalc() {
+    const paramsB = parseFloat(document.getElementById('cParams').value) || 7;
+    const activeB = parseFloat(document.getElementById('cActive').value) || paramsB;
+    const bytesPerParam = parseFloat(document.getElementById('cQuant').value) || 0.5;
+    const bw = parseFloat(document.getElementById('cBw').value) || 153;
+    const ctxK = parseFloat(document.getElementById('cCtx').value) || 16;
+    const gqaRatio = parseFloat(document.getElementById('cGqa').value) || 0.25;
+
+    const weightGB = paramsB * bytesPerParam;
+    const activeGB = Math.min(activeB, paramsB) * bytesPerParam;
+    // Heuristic: layers ~ 32 for 7B scaled smoothly, hidden ~ 4096 scaled; approx 0.5MB/tok at 7B MHA FP16
+    const kvPerTokMB = 0.5 * Math.pow(paramsB / 7, 0.55) * gqaRatio;
+    const kvGB = (kvPerTokMB * ctxK * 1024) / 1024;
+    const totalGB = weightGB + kvGB + 1.5;
+    const maxTps = bw / Math.max(0.5, activeGB + kvGB * 0.25);
+
+    document.getElementById('calcOut').innerHTML =
+      '<div>📦 权重静态体积：<strong>' + weightGB.toFixed(1) + ' GB</strong>（激活搬运约 ' + activeGB.toFixed(1) + ' GB）</div>' +
+      '<div>🧠 单并发 KV Cache（' + ctxK + 'K）：<strong>' + kvGB.toFixed(2) + ' GB</strong></div>' +
+      '<div>🛡️ 建议可用显存/统一内存：<strong>≥ ' + totalGB.toFixed(1) + ' GB</strong></div>' +
+      '<div>⚡ 理论最高吐字速度：<strong>~' + maxTps.toFixed(1) + ' tokens/s</strong>（实测约 65%–85%）</div>';
+  }
+  ['cParams','cActive','cQuant','cBw','cCtx','cGqa'].forEach(id => {
+    document.getElementById(id).addEventListener('input', updateCalc);
+  });
+  updateCalc();
+})();
+
+  </script>
+</body>
+</html>

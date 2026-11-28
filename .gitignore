@@ -1,0 +1,9 @@
+# Large raw video file (keep local)
+*.mp4
+
+# Intermediate build artifacts & Python cache
+book/dist/
+**/__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

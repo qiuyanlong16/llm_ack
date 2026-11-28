@@ -1,0 +1,895 @@
+/* ==========================================================================
+   LLM 轻量学习手册 · 出版级打印排版样式表 (A4 Print & CSS Paged Media)
+   ========================================================================== */
+
+:root {
+  --ink: #1A202C;
+  --ink-muted: #4A5568;
+  --ink-light: #64748B;
+  --navy: #1E3A5F;
+  --navy-soft: #2B4C7E;
+  --navy-tint: #EFF4FA;
+  --teal: #0F766E;
+  --teal-tint: #F0FDFA;
+  --amber: #B45309;
+  --amber-tint: #FFFBEB;
+  --surface: #F8FAFC;
+  --border: #CBD5E1;
+  --border-light: #E2E8F0;
+  --font-serif: 'Noto Serif SC', 'Noto Serif', 'Songti SC', Georgia, serif;
+  --font-sans: 'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif;
+  --font-mono: 'Consolas', 'Courier New', monospace;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 18mm 16mm 18mm 20mm; /* Extra left margin for binding/punching */
+  @top-left {
+    content: "拆开大语言模型 · 从 Llama 2 7B 到前沿部署";
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 7.5pt;
+    color: #64748B;
+    border-bottom: 0.4pt solid #CBD5E1;
+    padding-bottom: 2.5mm;
+    margin-bottom: 3.5mm;
+    vertical-align: bottom;
+  }
+  @top-right {
+    content: "LLM 轻量手边学习手册";
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 7.5pt;
+    font-weight: 600;
+    color: #1E3A5F;
+    border-bottom: 0.4pt solid #CBD5E1;
+    padding-bottom: 2.5mm;
+    margin-bottom: 3.5mm;
+    vertical-align: bottom;
+  }
+  @bottom-left {
+    content: "LLM 轻量手边学习手册 · Dissecting LLMs";
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 7.4pt;
+    color: #94A3B8;
+    border-top: 0.4pt solid #E2E8F0;
+    padding-top: 2mm;
+    vertical-align: top;
+  }
+  @bottom-right {
+    content: "第 " counter(page) " 页 / 共 " counter(pages) " 页";
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 7.4pt;
+    font-weight: 600;
+    color: #475569;
+    border-top: 0.4pt solid #E2E8F0;
+    padding-top: 2mm;
+    vertical-align: top;
+  }
+}
+
+/* Named Pages for reliable per-chapter running headers in Chrome Paged Media */
+@page cover {
+  margin: 0;
+  @top-left { content: none; border: none; }
+  @top-right { content: none; border: none; }
+  @bottom-left { content: none; border: none; }
+  @bottom-right { content: none; border: none; }
+}
+
+@page front {
+  @top-left { content: none; border: none; }
+  @top-right { content: none; border: none; }
+  @bottom-left {
+    content: "LLM 轻量手边学习手册 · 阅读指南与目录";
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 7.4pt;
+    color: #94A3B8;
+    border-top: 0.4pt solid #E2E8F0;
+    padding-top: 2mm;
+    vertical-align: top;
+  }
+  @bottom-right {
+    content: "第 " counter(page) " 页 / 共 " counter(pages) " 页";
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 7.4pt;
+    color: #64748B;
+    border-top: 0.4pt solid #E2E8F0;
+    padding-top: 2mm;
+    vertical-align: top;
+  }
+}
+
+@page ch01 { @top-right { content: "第 1 章 · 大模型是程序，还是文件？"; } }
+@page ch02 { @top-right { content: "第 2 章 · 解剖 67 亿参数与 MoE 架构"; } }
+@page ch03 { @top-right { content: "第 3 章 · 推理五步、QKVO 与 KV Cache"; } }
+@page ch04 { @top-right { content: "第 4 章 · 数字如何“学会”思考？"; } }
+@page ch05 { @top-right { content: "第 5 章 · 主流模型全景图与分类"; } }
+@page ch06 { @top-right { content: "第 6 章 · 如何科学评测与对比模型"; } }
+@page ch07 { @top-right { content: "第 7 章 · 模型部署：量化、硬件与引擎"; } }
+@page ch08 { @top-right { content: "第 8 章 · RAG、Agent、MCP 与前沿趋势"; } }
+@page appa { @top-right { content: "附录 A · 核心公式与速算一页卡"; } }
+@page appb { @top-right { content: "附录 B · 核心双语词汇表与打卡"; } }
+
+#ch01 { page: ch01; }
+#ch02 { page: ch02; }
+#ch03 { page: ch03; }
+#ch04 { page: ch04; }
+#ch05 { page: ch05; }
+#ch06 { page: ch06; }
+#ch07 { page: ch07; }
+#ch08 { page: ch08; }
+#appendix-a { page: appa; }
+#appendix-b { page: appb; }
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #FFFFFF;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 9.4pt;
+  line-height: 1.62;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* ==========================================================================
+   Cover Page (Ink-Friendly Modern Editorial Cover)
+   ========================================================================== */
+.cover-page {
+  page: cover;
+  width: 210mm;
+  height: 296.5mm;
+  padding: 23mm 20mm 18mm 23mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  background: #FFFFFF;
+  overflow: hidden;
+  break-after: page;
+}
+
+.cover-top-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6mm;
+  background: linear-gradient(90deg, #1E3A5F 0%, #0F766E 65%, #D97706 100%);
+}
+
+.cover-side-accent {
+  position: absolute;
+  top: 6mm;
+  left: 0;
+  bottom: 0;
+  width: 4.5mm;
+  background: #1E3A5F;
+}
+
+.cover-kicker {
+  font-family: var(--font-sans);
+  font-size: 9pt;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--teal);
+  text-transform: uppercase;
+  margin-bottom: 4.5mm;
+}
+
+.cover-title {
+  font-family: var(--font-sans);
+  font-size: 29pt;
+  font-weight: 800;
+  line-height: 1.18;
+  color: var(--navy);
+  margin: 0 0 3.5mm 0;
+  letter-spacing: -0.5px;
+}
+
+.cover-subtitle-zh {
+  font-family: var(--font-sans);
+  font-size: 13pt;
+  font-weight: 500;
+  color: var(--ink-muted);
+  margin: 0 0 2.5mm 0;
+}
+
+.cover-subtitle-en {
+  font-family: var(--font-sans);
+  font-size: 9.6pt;
+  font-weight: 500;
+  color: var(--ink-light);
+  letter-spacing: 0.2px;
+  margin: 0 0 7mm 0;
+}
+
+.cover-rule {
+  width: 48mm;
+  height: 1.2mm;
+  background: var(--teal);
+  margin-bottom: 7mm;
+}
+
+.cover-hero {
+  border: 1pt solid var(--border);
+  border-radius: 6pt;
+  background: var(--surface);
+  padding: 4.5mm;
+  margin: 2mm 0 5.5mm 0;
+}
+
+.cover-pillars {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4mm;
+  margin-top: 3.5mm;
+}
+
+.cover-pillar {
+  border-top: 2pt solid var(--navy);
+  padding-top: 2.8mm;
+  font-family: var(--font-sans);
+}
+.cover-pillar.teal { border-top-color: var(--teal); }
+.cover-pillar.amber { border-top-color: var(--amber); }
+
+.cover-pillar-num {
+  font-size: 7.5pt;
+  font-weight: 700;
+  color: var(--ink-light);
+  letter-spacing: 0.8px;
+}
+
+.cover-pillar-title {
+  font-size: 9.8pt;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 1mm 0;
+}
+
+.cover-pillar-desc {
+  font-size: 8.1pt;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.cover-footer {
+  border-top: 0.6pt solid var(--border);
+  padding-top: 3.8mm;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4mm;
+  font-family: var(--font-sans);
+  font-size: 8pt;
+  color: var(--ink-light);
+}
+
+.cover-badges {
+  display: flex;
+  gap: 2mm;
+  flex-wrap: nowrap;
+}
+
+.cover-badge {
+  background: var(--navy-tint);
+  color: var(--navy);
+  border: 0.5pt solid #BFDBFE;
+  padding: 1mm 2.3mm;
+  border-radius: 3pt;
+  font-size: 7.4pt;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cover-edition {
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+/* ==========================================================================
+   Front Matter (Single-Page Preface + Complete TOC)
+   ========================================================================== */
+.front-section {
+  page: front;
+  break-after: page;
+}
+
+.toc-part-title {
+  font-family: var(--font-sans);
+  font-size: 8.4pt;
+  font-weight: 700;
+  color: var(--teal);
+  letter-spacing: 0.4px;
+  margin: 3.2mm 0 1mm 0;
+  padding-bottom: 0.8mm;
+  border-bottom: 0.8pt solid #CCFBF1;
+  break-after: avoid;
+}
+
+.toc-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.toc-item {
+  display: grid;
+  grid-template-columns: 14mm 1fr auto;
+  gap: 2mm;
+  align-items: baseline;
+  padding: 1.25mm 0;
+  border-bottom: 0.4pt dotted var(--border);
+  font-family: var(--font-sans);
+  font-size: 8.6pt;
+  break-inside: avoid;
+}
+
+.toc-ch-num {
+  font-weight: 700;
+  color: var(--navy);
+  white-space: nowrap;
+}
+
+.toc-ch-main {
+  color: var(--ink);
+}
+
+.toc-ch-title {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.toc-ch-en {
+  font-size: 7.5pt;
+  color: var(--ink-light);
+  font-weight: 400;
+  margin-left: 1.5mm;
+}
+
+.toc-ch-tags {
+  font-size: 7.2pt;
+  color: var(--ink-light);
+  white-space: nowrap;
+  text-align: right;
+}
+
+/* ==========================================================================
+   Chapter Structure & Headings
+   ========================================================================== */
+.chapter {
+  break-before: page;
+}
+
+.chapter-header {
+  border-left: 3.5pt solid var(--navy);
+  padding: 0.8mm 0 1.6mm 4mm;
+  margin-bottom: 3.8mm;
+  background: linear-gradient(90deg, var(--navy-tint) 0%, rgba(255,255,255,0) 75%);
+  break-after: avoid;
+}
+
+.chapter-part-label {
+  font-family: var(--font-sans);
+  font-size: 7.5pt;
+  font-weight: 700;
+  color: var(--teal);
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  margin-bottom: 0.8mm;
+}
+
+h1.chapter-title {
+  font-family: var(--font-sans);
+  font-size: 15.5pt;
+  font-weight: 800;
+  color: var(--navy);
+  line-height: 1.24;
+  margin: 0 0 1mm 0;
+  break-after: avoid;
+}
+
+.chapter-subtitle-en {
+  font-family: var(--font-sans);
+  font-size: 8.4pt;
+  font-weight: 500;
+  color: var(--ink-light);
+  margin: 0;
+}
+
+h2 {
+  font-family: var(--font-sans);
+  font-size: 11.4pt;
+  font-weight: 700;
+  color: var(--navy);
+  margin: 4.2mm 0 1.8mm 0;
+  padding-bottom: 0.8mm;
+  border-bottom: 0.7pt solid var(--border-light);
+  break-after: avoid;
+}
+
+h2 .en {
+  font-size: 8.4pt;
+  font-weight: 500;
+  color: var(--ink-light);
+  margin-left: 1.5mm;
+}
+
+h3 {
+  font-family: var(--font-sans);
+  font-size: 9.8pt;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 3mm 0 1.2mm 0;
+  break-after: avoid;
+}
+
+p {
+  margin: 0 0 2.1mm 0;
+  text-align: justify;
+}
+
+p.lead-in {
+  break-after: avoid;
+}
+
+ul, ol {
+  margin: 0 0 2.4mm 0;
+  padding-left: 5mm;
+}
+
+li {
+  margin-bottom: 0.9mm;
+}
+
+strong {
+  color: #0F172A;
+  font-weight: 700;
+}
+
+.term {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.term-en {
+  font-family: var(--font-sans);
+  font-size: 8.3pt;
+  color: var(--teal);
+  font-weight: 500;
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 8.2pt;
+  background: #F1F5F9;
+  color: #0F172A;
+  padding: 0.2mm 1mm;
+  border-radius: 2pt;
+  border: 0.4pt solid #E2E8F0;
+}
+
+/* ==========================================================================
+   Callout Boxes, Formulas & Summary Cards
+   ========================================================================== */
+.box {
+  border-radius: 4pt;
+  padding: 2.5mm 3.5mm;
+  margin: 2.8mm 0;
+  break-inside: avoid;
+}
+
+.box-title {
+  font-family: var(--font-sans);
+  font-size: 8.7pt;
+  font-weight: 700;
+  margin: 0 0 1.1mm 0;
+  display: flex;
+  align-items: center;
+  gap: 1.5mm;
+}
+
+.box p:last-child, .box ul:last-child, .box ol:last-child {
+  margin-bottom: 0;
+}
+
+.box-concept {
+  background: var(--navy-tint);
+  border-left: 3pt solid var(--navy);
+}
+.box-concept .box-title { color: var(--navy); }
+
+.box-tip {
+  background: var(--teal-tint);
+  border-left: 3pt solid var(--teal);
+}
+.box-tip .box-title { color: var(--teal); }
+
+.box-warn {
+  background: var(--amber-tint);
+  border-left: 3pt solid var(--amber);
+}
+.box-warn .box-title { color: var(--amber); }
+
+.box-formula {
+  background: var(--surface);
+  border: 0.7pt solid var(--border);
+  border-left: 3pt solid var(--navy-soft);
+  font-family: var(--font-mono);
+  font-size: 8.3pt;
+  line-height: 1.5;
+  padding: 2.3mm 3.5mm;
+  margin: 2.4mm 0;
+  break-inside: avoid;
+}
+
+.box-formula .formula-label {
+  font-family: var(--font-sans);
+  font-size: 8pt;
+  font-weight: 700;
+  color: var(--navy);
+  margin-bottom: 0.9mm;
+  display: block;
+}
+
+.box-formula .formula-note {
+  font-family: var(--font-sans);
+  font-size: 7.7pt;
+  color: var(--ink-muted);
+  margin-top: 0.9mm;
+  display: block;
+}
+
+.chapter-summary {
+  background: var(--teal-tint);
+  border: 0.7pt solid #99F6E4;
+  border-radius: 4pt;
+  padding: 2.6mm 3.6mm;
+  margin-top: 3.4mm;
+  break-inside: avoid;
+}
+
+.chapter-summary-title {
+  font-family: var(--font-sans);
+  font-size: 8.8pt;
+  font-weight: 700;
+  color: var(--teal);
+  margin-bottom: 1.2mm;
+}
+
+.chapter-summary ul {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 8.3pt;
+  line-height: 1.5;
+}
+
+/* ==========================================================================
+   Tables (Cleanly Splittable with Repeating Headers)
+   ========================================================================== */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 2.4mm 0 3.2mm 0;
+  font-family: var(--font-sans);
+  font-size: 8.1pt;
+  line-height: 1.42;
+  break-inside: auto;
+}
+
+thead {
+  display: table-header-group;
+}
+
+tr {
+  break-inside: avoid;
+}
+
+thead th {
+  background: var(--navy);
+  color: #FFFFFF;
+  font-weight: 600;
+  text-align: left;
+  padding: 1.6mm 2.2mm;
+  border: 0.5pt solid var(--navy);
+  white-space: nowrap;
+}
+
+tbody td {
+  padding: 1.5mm 2.2mm;
+  border-bottom: 0.5pt solid var(--border-light);
+  border-left: 0.4pt solid var(--border-light);
+  border-right: 0.4pt solid var(--border-light);
+  vertical-align: top;
+}
+
+tbody tr:nth-child(even) {
+  background: var(--surface);
+}
+
+td.num, th.num {
+  text-align: right;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+td.nowrap {
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Diagrams & Cropped Reference Figures (No Artificial Pillarboxes!)
+   ========================================================================== */
+.figure {
+  margin: 2.6mm 0 3.2mm 0;
+  border: 0.6pt solid var(--border);
+  border-radius: 5pt;
+  background: #FFFFFF;
+  padding: 2.2mm 2.6mm 1.8mm 2.6mm;
+  break-inside: avoid;
+}
+
+.figure svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.figure-caption {
+  font-family: var(--font-sans);
+  font-size: 7.7pt;
+  color: var(--ink-muted);
+  text-align: center;
+  margin-top: 1.5mm;
+  padding-top: 1.2mm;
+  border-top: 0.4pt solid var(--border-light);
+}
+
+.figure-caption strong {
+  color: var(--navy);
+}
+
+.shot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 3mm;
+  margin: 2.6mm 0 3.2mm 0;
+  break-inside: avoid;
+}
+
+.shot-grid.four {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2.2mm;
+}
+
+.shot-card {
+  border: 0.6pt solid var(--border);
+  border-radius: 4.5pt;
+  background: var(--surface);
+  padding: 2mm 2mm 1.8mm 2mm;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  break-inside: avoid;
+}
+
+.shot-card img {
+  width: auto;
+  max-width: 100%;
+  max-height: 55mm;
+  height: auto;
+  border-radius: 3pt;
+  display: block;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
+}
+
+.shot-grid.four .shot-card img {
+  max-height: 44mm;
+}
+
+.shot-cap {
+  font-family: var(--font-sans);
+  font-size: 7.4pt;
+  line-height: 1.38;
+  color: var(--ink-muted);
+  margin-top: 1.4mm;
+  text-align: center;
+}
+
+.shot-cap strong {
+  color: var(--navy);
+}
+
+/* Two-column utility layout */
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3.2mm;
+  margin: 2.4mm 0;
+  break-inside: avoid;
+}
+
+.mini-card {
+  border: 0.6pt solid var(--border);
+  border-radius: 4pt;
+  padding: 2.4mm 3mm;
+  background: var(--surface);
+  font-family: var(--font-sans);
+  font-size: 8.2pt;
+  line-height: 1.46;
+}
+
+.mini-card h4 {
+  font-size: 8.8pt;
+  color: var(--navy);
+  margin: 0 0 1.2mm 0;
+}
+
+.mini-card ul {
+  margin: 0;
+  padding-left: 4.2mm;
+}
+
+/* Metric Pills */
+.kv-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2.2mm;
+  margin: 2.4mm 0 3mm 0;
+  break-inside: avoid;
+}
+
+.kv-card {
+  border: 0.6pt solid var(--border);
+  border-top: 2pt solid var(--navy);
+  border-radius: 3.5pt;
+  padding: 1.8mm 2mm;
+  background: var(--surface);
+  text-align: center;
+  font-family: var(--font-sans);
+}
+.kv-card.teal { border-top-color: var(--teal); }
+.kv-card.amber { border-top-color: var(--amber); }
+
+.kv-val {
+  font-family: var(--font-mono);
+  font-size: 10.8pt;
+  font-weight: 700;
+  color: var(--navy);
+}
+.kv-card.teal .kv-val { color: var(--teal); }
+.kv-card.amber .kv-val { color: var(--amber); }
+
+.kv-lbl {
+  font-size: 7.4pt;
+  color: var(--ink-muted);
+  margin-top: 0.6mm;
+}
+
+/* Appendix A: Compact One-Page Cheat Sheet Layout */
+.cheat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2.4mm;
+  margin: 2mm 0 2.8mm 0;
+}
+
+.cheat-card {
+  background: var(--surface);
+  border: 0.6pt solid var(--border);
+  border-left: 2.6pt solid var(--navy-soft);
+  border-radius: 3pt;
+  padding: 1.8mm 2.6mm;
+  font-family: var(--font-mono);
+  font-size: 7.4pt;
+  line-height: 1.42;
+  break-inside: avoid;
+}
+
+.cheat-card .formula-label {
+  font-family: var(--font-sans);
+  font-size: 7.8pt;
+  font-weight: 700;
+  color: var(--navy);
+  margin-bottom: 0.8mm;
+  display: block;
+}
+
+.cheat-card .sub-note {
+  font-family: var(--font-sans);
+  font-size: 7.2pt;
+  color: var(--ink-muted);
+  display: block;
+  margin-top: 0.6mm;
+}
+
+.rules-compact {
+  font-size: 7.7pt;
+  line-height: 1.35;
+  margin: 1.5mm 0 0 0;
+}
+
+.rules-compact thead th {
+  padding: 1.2mm 2mm;
+}
+
+.rules-compact tbody td {
+  padding: 1.15mm 2mm;
+}
+
+/* Glossary Compact Grid */
+.glossary-table {
+  font-size: 7.9pt;
+  line-height: 1.38;
+}
+.glossary-table tbody td {
+  padding: 1.25mm 2mm;
+}
+.glossary-table td:first-child {
+  font-weight: 700;
+  color: var(--navy);
+  white-space: nowrap;
+}
+.glossary-table td:nth-child(2) {
+  font-family: var(--font-sans);
+  font-size: 7.8pt;
+  color: var(--teal);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Checklist & Desk Notes */
+.checklist {
+  list-style: none;
+  padding-left: 0.8mm;
+}
+.checklist li::before {
+  content: "☐ ";
+  font-family: var(--font-sans);
+  color: var(--teal);
+  font-weight: 700;
+  margin-right: 1mm;
+}
+
+.notes-box {
+  margin-top: 4mm;
+  border: 0.8pt dashed var(--border);
+  border-radius: 5pt;
+  padding: 3mm 4mm 4mm 4mm;
+  background: #FFFFFF;
+  break-inside: avoid;
+}
+
+.notes-title {
+  font-family: var(--font-sans);
+  font-size: 8.6pt;
+  font-weight: 700;
+  color: var(--navy);
+  margin-bottom: 2.5mm;
+}
+
+.note-line {
+  height: 7.2mm;
+  border-bottom: 0.5pt solid #CBD5E1;
+}
+
+.colophon {
+  margin-top: 4.5mm;
+  padding-top: 2.5mm;
+  border-top: 0.6pt solid var(--border-light);
+  font-family: var(--font-sans);
+  font-size: 7.5pt;
+  color: var(--ink-light);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8mm;
+  text-align: center;
+}

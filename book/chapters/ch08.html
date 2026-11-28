@@ -1,0 +1,57 @@
+<section class="chapter" id="ch08">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART III · 第三部分：工程落地与前瞻视野</div>
+    <h1 class="chapter-title" data-running="第 8 章 · RAG、Agent、MCP 与前沿趋势">第 8 章：走向前瞻——RAG、Agent、MCP 与下一代演进趋势</h1>
+    <p class="chapter-subtitle-en">Looking Ahead: From Standalone LLMs to RAG, MCP, Agents &amp; Five Frontier Trends</p>
+  </div>
+
+  <p>能把模型拆开、评准、跑快，只是拿到了入场券。单个裸模型（Standalone LLM）被困在训练截止日期的“大脑缸”里，既看不到公司内网最新文件，也不能亲手执行代码或操作数据库。真正让大语言模型释放百倍生产力的，是围绕它搭建起来的<strong>现代 AI 应用工程栈</strong>。</p>
+
+  <h2>8.1 现代 LLM 工程全栈：从 Prompt 到 Agent 与 MCP <span class="en">Modern LLM Engineering Stack</span></h2>
+  <p>把一个模型接进真实业务，通常沿着从下到上的五层架构逐步演进：</p>
+
+  <div class="figure">
+    {{SVG:svg_agent_stack}}
+    <div class="figure-caption"><strong>图 8-1</strong>　从底层算力硬件、推理引擎到服务接口、RAG/MCP 与智能体编排的五层技术栈。</div>
+  </div>
+
+  <ul>
+    <li><strong>RAG（<span class="term-en">Retrieval-Augmented Generation</span>，检索增强生成）</strong>：给模型配一台“开卷考试的图书馆”。流程为：文档切片（Chunking）→ <code>Embedding</code> 模型向量化入库 → 用户提问时向量+关键词混合召回 → <code>Reranker</code> 精排前几段 → 塞进 Prompt 让 LLM 基于证据作答，大幅压低幻觉并支持实时更新。</li>
+    <li><strong>工具调用与智能体（<span class="term-en">Tool Use / Function Calling &amp; Agents</span>）</strong>：不再只让模型输出自然语言，而是给它配上手脚——查询 SQL、跑 Python 沙箱、读写本地文件、调 ERP/OA 接口。<strong>Agent = 大模型大脑 + 规划（Planning）+ 记忆（Memory）+ 工具循环（ReAct Loop）</strong>，能够根据工具返回的报错自我迭代修正，直到完成端到端目标。</li>
+    <li><strong>MCP（<span class="term-en">Model Context Protocol</span>，模型上下文协议）</strong>：过去每接一个工具都要为不同模型写一套胶水代码；MCP 就像 AI 世界的 <strong>USB-C 统一接口标准</strong>，任何数据源、数据库、浏览器或内部系统只需封装成标准 MCP Server，即可被任意支持 MCP 的 Agent 即插即用。</li>
+    <li><strong>面向 Agent 的 <code>API.md</code> 工程范式</strong>：在私有化部署多套本地模型（对话、生图、语音、视频）时，与其让人类在 WebUI 里手动点按钮，不如用 <code>MLX Serve</code> / <code>vLLM</code> 统一暴露 OpenAI/Anthropic 兼容端点，并自动生成一份清晰的 <strong><code>API.md</code> 清单</strong>写明端口、模型名与调用示例，让 Coding Agent 直接读取并自主编排整条工作流！</li>
+  </ul>
+
+  <h2>8.2 轻量本地多模态工具链与端云边界认知 <span class="en">Local Multimodal &amp; Hybrid Reality</span></h2>
+  <p>除文本外，围绕纯 C++/原生引擎已经形成了一套极简、免拖家带口配 Python 环境的本地多模态栈：图像生成可用 <strong><code>stable-diffusion.cpp</code></strong>（复用已有权重免占硬盘）、音乐音频可用 <strong><code>audio.cpp</code></strong>、视频生成可用 MLX/CUDA 轻量引擎；单机内存触顶时甚至可通过<strong>雷雳 5（Thunderbolt 5，120 Gb/s）</strong>直连多台主机组建微型分布式集群。</p>
+
+  <div class="box box-concept">
+    <div class="box-title">⚖️ 清醒认识“本地部署 vs 云端旗舰”的真实边界</div>
+    <p>实战反复证明：本地开源模型在<strong>数据绝对不出域、高频低成本批处理、离线可用性、低延迟隐私问答</strong>上拥有不可替代的价值；但在<strong>超复杂首轮代码架构、极端多步 Agent 容错、高精度长音频对齐</strong>上，顶级云端旗舰模型依然存在明显代差。最成熟的企业级架构不是二选一，而是<strong>“端云协同路由（Hybrid Routing）”</strong>——常规清洗、敏感脱敏、高频 RAG 留在本地零边际成本运行，真正棘手的 10% 复杂决策经脱敏后路由至云端旗舰！</p>
+  </div>
+
+  <h2>8.3 面向未来的五大前瞻技术趋势（2026+） <span class="en">Five Forward-Looking Frontier Trends</span></h2>
+  <p>大模型技术迭代极快，死背某个具体版本号很快会过时，但看清下面五条底层演进主线，能让你在未来 3–5 年始终站在浪潮前面：</p>
+
+  <table>
+    <thead>
+      <tr><th style="width:22%;">前瞻趋势</th><th style="width:42%;">核心逻辑与技术关键词</th><th>对学习者与工程师的直接启示</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="nowrap"><strong>1. 缩放定律迁移</strong><br><span class="term-en">Test-Time Compute</span></td><td>预训练高质量公开语料逼近天花板，算力重心加速向<strong>后训练强化学习（RLVR）</strong>与<strong>推理时算力扩展</strong>（多想几秒换指数级精度）迁移。</td><td>未来评判模型不只看参数大小，更要看“给它 10 倍思考预算时，智力能涨多少”。</td></tr>
+      <tr><td class="nowrap"><strong>2. 原生全模态统一</strong><br><span class="term-en">Native Omni-Modal</span></td><td>从“文本+外挂视觉/语音拼接”走向端到端单一权重原生理解并输出文本、图像、实时双向音视频乃至世界模拟。</td><td>提前熟悉多模态 Token 化成本、实时低延迟流式协议（WebSocket / WebRTC）。</td></tr>
+      <tr><td><strong>3. 百万上下文与长期记忆</strong><br><span class="term-en">Ultra-Long Context</span></td><td>通过 <strong>MLA、混合线性注意力（Linear/Sparse Attention）</strong>与外部结构化记忆系统，200K–1M+ 上下文成为实用标配，RAG 从“简单切块”进化为“智能体主动检索（Agentic RAG）”。</td><td>KV Cache 显存管理、Prefix Caching（前缀缓存复用）与上下文工程（Context Engineering）将成为核心竞争力。</td></tr>
+      <tr><td><strong>4. 端侧小模型与蒸馏爆发</strong><br><span class="term-en">SLMs &amp; Distillation</span></td><td>借助大模型合成数据与知识蒸馏，<strong>3B–14B 端侧小模型（SLM）</strong>正不断逼近两年前百亿旗舰的智力，直接常驻手机、笔电与车机 NPU 离线运行。</td><td>学会用小模型+工具链解决 80% 垂类任务，是控制 AI 落地 ROI 的关键手腕。</td></tr>
+      <tr><td><strong>5. 从对话助手到自主智能体</strong><br><span class="term-en">Agentic Engineering</span></td><td>交互重心从“一问一答的 Chatbox”全面转向“给目标 → 自动写代码、跑测试、查网页、修 Bug、交结果”的<strong>长链路 Agent 工作流</strong>，核心瓶颈从“模型聪明度”转向“环境、评测与护栏设计”。</td><td><strong>最稀缺的人才不是纯调参侠，而是既懂模型底层边界、又能把模型稳健接入业务闭环的 FDE / AI 应用架构师！</strong></td></tr>
+    </tbody>
+  </table>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记（Daily Key Takeaways）</div>
+    <ul>
+      <li><strong>单模型只是引擎，系统才是产品</strong>：RAG 补实时知识、Tool/MCP 接手脚、Agent 管多步闭环、<code>API.md</code> 让模型能调用模型。</li>
+      <li><strong>拥抱端云混合，拒绝极端二选一</strong>：本地保隐私与低成本，云端扛上限难题。</li>
+      <li><strong>盯紧五大趋势</strong>：推理时算力、原生全模态、超长上下文记忆、端侧小模型蒸馏、以及面向环境的 Agentic Engineering。</li>
+    </ul>
+  </div>
+</section>

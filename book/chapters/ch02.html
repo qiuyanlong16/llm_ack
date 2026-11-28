@@ -1,0 +1,95 @@
+<section class="chapter" id="ch02">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART I · 第一部分：拆开黑盒</div>
+    <h1 class="chapter-title" data-running="第 2 章 · 解剖 67 亿参数与 MoE 架构">第 2 章：解剖 67 亿参数——Transformer 内部与 Dense/MoE 演进</h1>
+    <p class="chapter-subtitle-en">Anatomy of 6.7B Parameters: Embedding, 32 Transformer Blocks, SwiGLU FFN &amp; MoE</p>
+  </div>
+
+  <p>现在我们已经知道权重文件里躺着 291 块数字表格，总计 67.38 亿个参数。但这些参数绝不是杂乱堆放的——它们按照一套高度对称、宛如摩天大楼般的蓝图组织在一起，这就是大语言模型的基石架构：<span class="term">Transformer</span>（具体而言，现代主流 LLM 几乎都是 <strong>Decoder-only Transformer</strong>，即仅解码器架构）。</p>
+
+  <h2>2.1 宏观三段式：谁占了 96% 的参数预算？ <span class="en">Three-Part Macro Anatomy</span></h2>
+  <p>把 Llama 2 7B 的 13.5 GB 铁板沿垂直方向切开，整台机器清晰地分为三段：顶部的“翻译入口”、中间 32 层完全同构的“思考主楼”，以及底部的“投票出口”。</p>
+
+  <div class="figure">
+    {{SVG:svg_llama2_anatomy}}
+    <div class="figure-caption"><strong>图 2-1</strong>　Llama 2 7B 宏观三段式结构与单层 Transformer Block（~2.02 亿参数）放大解剖图。</div>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th style="width:24%;">组件 Component</th><th style="width:25%;">矩阵形状与数量</th><th class="num" style="width:11%;">参数量</th><th class="num" style="width:9%;">占比</th><th>核心职责</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="nowrap"><strong>01 词元嵌入表</strong><br><span class="term-en">Token Embedding</span></td><td class="nowrap"><code>32,000 × 4,096</code> (1 块)</td><td class="num">1.31 亿</td><td class="num">1.95%</td><td>把离散词元编号翻译成 4,096 维连续语义向量</td></tr>
+      <tr><td class="nowrap"><strong>02 32× Transformer</strong><br><span class="term-en">Transformer Blocks</span></td><td class="nowrap">32 层 × 每层 ~2.02 亿</td><td class="num"><strong>64.76 亿</strong></td><td class="num"><strong>96.10%</strong></td><td>真正的核心计算与知识存储主体</td></tr>
+      <tr><td class="nowrap"><strong>03 输出头 + 归一化</strong><br><span class="term-en">LM Head + RMSNorm</span></td><td class="nowrap"><code>4,096 × 32,000</code> + 4K</td><td class="num">1.31 亿</td><td class="num">1.95%</td><td>把最终隐藏状态映射回 32,000 个候选词打分</td></tr>
+      <tr><td><strong>总计 Total</strong></td><td><strong>291 块张量</strong></td><td class="num"><strong>67.38 亿</strong></td><td class="num"><strong>100%</strong></td><td>对应 FP16 体积约 13.5 GB</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2.2 钻进单层 Transformer：注意力 vs 前馈网络 <span class="en">Inside One Block</span></h2>
+  <p>既然 32 层结构完全相同，我们只需解剖其中<strong>任意一层</strong>（约 2.02 亿参数），就看懂了整座大楼的 96%。每一层内部由两大核心部件串联而成，外加保证深层网络不崩溃的<span class="term">残差连接</span>（<span class="term-en">Residual Connection</span>）与<span class="term">均方根归一化</span>（<span class="term-en">RMSNorm</span>）：</p>
+
+  <ol>
+    <li><strong>多头自注意力模块（<span class="term-en">Multi-Head Self-Attention</span>，约 6,711 万参数，占单层 33%）</strong>：由 4 块 <code>4096 × 4096</code> 的方阵组成（即大名鼎鼎的 <code>W_Q</code>、<code>W_K</code>、<code>W_V</code>、<code>W_O</code>）。它的核心任务是<strong>跨词元沟通</strong>——让句子里的每个词元回头看看上文的其他词元，把相关上下文收集到自己身上（例如遇到代词“它”，就去定位上文的“杯子”）。</li>
+    <li><strong>前馈网络模块（<span class="term-en">SwiGLU FFN, Feed-Forward Network</span>，约 1.35 亿参数，占单层 67%）</strong>：由 3 块长条形矩阵组成（<code>W_gate</code>、<code>W_up</code> 为 <code>4096 × 11008</code>，<code>W_down</code> 为 <code>11008 × 4096</code>）。它先把向量维度从 4,096 拉宽到 11,008 做非线性特征变换，再压回 4,096。</li>
+  </ol>
+
+  <div class="box box-tip">
+    <div class="box-title">🔑 关键反直觉事实：FFN 才是参数和事实知识的真正大头！</div>
+    <p>初学者常以为“Attention is All You Need”意味着参数全在注意力层里。实际上在 Llama 2 7B 中，FFN 占据了单层 <strong>67%</strong> 的参数（在采用 GQA 的现代模型中，由于 K/V 矩阵缩小，FFN 占比甚至高达 <strong>75%–78%</strong>）。机制可解释性研究发现，注意力层主要像“信息路由器”，负责搬运上下文；而大量<strong>事实性知识</strong>（例如“巴黎是法国首都”）则高度集中地编码在 FFN 的矩阵权重里。因此，后续我们做<strong>权重量化</strong>时，压缩的大头也是 FFN。</p>
+  </div>
+
+  <h2>2.3 从浅层到深层：32 层之间的分工直觉 <span class="en">Shallow to Deep Hierarchy</span></h2>
+  <p>信息从第 1 层流向第 32 层的过程中，每个词元的 4,096 维向量会被反复改写 32 次。虽然各层之间并没有僵硬的“部门划分”，但大量探针实验观察到一个清晰的宏观梯度：<strong>较浅的层（如 L1–L8）</strong>更偏向处理词形、拼写、固定搭配和局部语法结构；<strong>中层（L9–L24）</strong>开始构建实体指代、因果逻辑与世界知识关联；<strong>最深层（L25–L32）</strong>则逐渐收敛为高度抽象的语义意图，并直接为“下一个该吐什么词”做好准备。</p>
+
+  <div class="shot-grid">
+    <div class="shot-card">
+      <img src="../assets/cropped/fig_layers.png" alt="Llama 2 7B 三段式参数占比">
+      <div class="shot-cap"><strong>原视频拆解参考 C：</strong>嵌入层（1.31 亿）+ 32 层 Transformer（64.76 亿，占 96.1%）+ 输出头（1.31 亿）。</div>
+    </div>
+    <div class="shot-card">
+      <img src="../assets/cropped/fig_hierarchy.png" alt="浅层语法到深层语义的演化">
+      <div class="shot-cap"><strong>原视频拆解参考 D：</strong>随着层数加深，内部表征大致从词形与语法逐步过渡到抽象语义与回答意图。</div>
+    </div>
+  </div>
+
+  <h2>2.4 架构大演进：稠密模型（Dense）vs 混合专家（MoE） <span class="en">Dense vs. Mixture of Experts</span></h2>
+  <p>拆完经典的 Llama 2 7B 后，你必须立刻掌握 2024–2026 年最核心的架构分水岭——为什么同样叫 30B 级模型，有的吐字只有 15 tokens/s，有的却能飙到 170+ tokens/s？答案在于 <strong>FFN 是“全员上阵”还是“分组会诊”</strong>。</p>
+
+  <div class="figure">
+    {{SVG:svg_dense_vs_moe}}
+    <div class="figure-caption"><strong>图 2-2</strong>　稠密模型（Dense）与混合专家模型（MoE）在 FFN 计算路径上的本质区别。</div>
+  </div>
+
+  <ul>
+    <li><strong>稠密模型（<span class="term-en">Dense Model</span>，如 Llama 2 7B、Qwen-27B）</strong>：“全员上阵”。无论你问“1+1 等于几”还是写分布式系统代码，每生成一个词，模型 100% 的参数都要参与乘法并从内存搬运一遍。优势是单位内存的知识密度高、行为稳定；短板是参数做大后推理速度受内存带宽死死卡住。</li>
+    <li><strong>混合专家模型（<span class="term-en">MoE, Mixture of Experts</span>，如 <code>35B-A3B</code>、DeepSeek-V3 <code>671B-A37B</code>）</strong>：“分组会诊”。它把原本巨大的 FFN 拆成几十甚至上百个小“专家（Experts）”，前方加一个轻量<span class="term">路由器</span>（<span class="term-en">Router / Gate</span>）。每个 Token 经过时，路由器只挑选最相关的 2–8 个专家干活（<code>35B-A3B</code> 的意思就是<strong>总参数 35B，每次仅激活 Active 3B</strong>）。</li>
+  </ul>
+
+  <table>
+    <thead>
+      <tr><th style="width:18%;">对比维度</th><th style="width:41%;">稠密模型 Dense（如 7B / 27B / 70B）</th><th style="width:41%;">混合专家 MoE（如 35B-A3B / 671B-A37B）</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>单次计算量</strong></td><td>100% 参数全部参与矩阵乘法</td><td>仅路由激活 5%–15% 专家参数（Active Params）</td></tr>
+      <tr><td><strong>显存/内存占用</strong></td><td>与计算量成正比，中小显存（8–24 GB）友好</td><td>全部专家必须常驻内存，容量门槛高（常需 64–256 GB+）</td></tr>
+      <tr><td><strong>吐字速度</strong></td><td>受总权重体积限制，模型越大吐字越慢</td><td>单字搬运权重极少，同等总参下速度可快 <strong>3–8 倍</strong></td></tr>
+      <tr><td><strong>典型适用场景</strong></td><td>个人独显调试、垂直领域 LoRA 微调、高精度复杂推理</td><td>大统一内存工作站（Mac Studio）、云端高并发低成本 API</td></tr>
+    </tbody>
+  </table>
+
+  <div class="box box-warn">
+    <div class="box-title">⚠️ MoE 的“用空间换时间”双刃剑（部署必看）</div>
+    <p>MoE 之所以快，是因为每次推理只需读取和计算那 3B 激活参数，吞吐速度极快；但你<strong>依然必须把全部 35B（甚至 360GB）的专家权重都完整装进显存/统一内存</strong>，因为你无法预知下一个 Token 会激活哪几个专家！因此，MoE 极其适合大内存工作站（如 128GB–256GB 统一内存的 Mac Studio）或云端多卡集群。</p>
+  </div>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记（Daily Key Takeaways）</div>
+    <ul>
+      <li><strong>96% 集中在中间 32 层</strong>：嵌入层与输出头只占不到 4%，真正扛起智能的是堆叠的 Transformer Block。</li>
+      <li><strong>Attention 负责连线，FFN 负责存知识与加工</strong>：单层里 FFN 占约 67%–78% 参数，是权重压缩的主战场。</li>
+      <li><strong>Dense 拼密度，MoE 用空间换时间</strong>：看模型名里的 <code>A3B</code> / <code>A37B</code>（Active Params）就能一眼判断它的推理速度量级。</li>
+    </ul>
+  </div>
+</section>

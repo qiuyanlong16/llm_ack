@@ -1,0 +1,68 @@
+<section class="chapter" id="ch04">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART II · 第二部分：智能从何而来</div>
+    <h1 class="chapter-title" data-running="第 4 章 · 数字如何“学会”思考？">第 4 章：数字如何“学会”思考？——预训练、后训练与 LoRA 微调</h1>
+    <p class="chapter-subtitle-en">How Numbers Learn to Think: Pre-training, SFT, RLHF/GRPO &amp; LoRA</p>
+  </div>
+
+  <p>前两章拆解的是已经训练好的权重文件。但一个最让人着迷的问题还没有回答：<strong>这 67 亿个小数究竟是谁填进去的？为什么仅仅靠“猜下一个词”，一堆随机数就能涌现出写代码、解数学题和理解幽默的能力？</strong></p>
+
+  <h2>4.1 从随机噪点到压缩世界：Next-Token Prediction 的魔力 <span class="en">Compression as Intelligence</span></h2>
+  <p>没有任何工程师手动编写过这 67 亿个数字。训练刚启动时，所有参数都是毫无意义的<strong>随机初始化小数</strong>，模型吐出来的全是乱码。接着，研究团队把海量互联网文本（Llama 2 约 2 万亿 Tokens；现代前沿模型已达 15 万亿–30 万亿+ Tokens）喂给它，只执行一条极其简单却冷酷的规则：</p>
+  <ul>
+    <li><strong>遮住下一个词，让模型猜</strong>；计算预测概率与真实答案之间的差距，称为<span class="term">损失函数</span>（<span class="term-en">Loss</span>）。</li>
+    <li><strong>反向传播与梯度下降（<span class="term-en">Backpropagation &amp; Gradient Descent</span>）</strong>：顺着计算图反推“每个参数往哪边微调一点点能让猜错的代价更小”，然后把全部 67 亿个参数轻轻拧动一丝。</li>
+    <li>如此“一猜一调”重复数十万轮（Llama 2 约 50 万步），原本像雪花屏一样的随机噪点，逐渐凝固成具有高度几何结构的精密纹理。</li>
+  </ul>
+
+  <div class="box box-concept">
+    <div class="box-title">🧠 为什么“猜下一个词”会显得如此聪明？</div>
+    <p>想在数万亿词元上把下一个字猜准，死记硬背远远不够。要猜出“水烧到 100 度就会 → <strong>沸腾</strong>”，模型被迫在参数里编码物理常识；要猜出“他把玻璃杯摔在地上，杯子 → <strong>碎了</strong>”，它必须提炼因果律；要补全一段 Python 函数的最后一行，它必须隐式追踪变量状态与算法逻辑。学术界主流视角认为：<strong>极致的无损预测，本质上就是对世界运行规律的极致压缩</strong>（<span class="term-en">Compression ≈ Intelligence</span>）。需要诚实说明的是：这些抽象概念究竟如何以电路形式分布在几十亿个参数中，至今仍是前沿<span class="term">机制可解释性</span>（<span class="term-en">Mechanistic Interpretability</span>）领域正在探索的未解之谜。</p>
+  </div>
+
+  <h2>4.2 现代大模型炼成四阶段 <span class="en">The Four-Stage Training Lifecycle</span></h2>
+  <p>如果只做完预训练，得到的只是一个只会“顺着上文接着写”的<span class="term">基座模型</span>（<span class="term-en">Base Model</span>）——你问它“法国首都是哪？”，它可能会接着补全“德国首都是哪？日本首都是哪？”。为了让模型真正听懂指令、安全可靠、甚至学会深度慢思考，现代前沿大模型必须走完四大训练阶段：</p>
+
+  <div class="figure">
+    {{SVG:svg_training_lifecycle}}
+    <div class="figure-caption"><strong>图 4-1</strong>　现代大语言模型从基座到慢思考推理模型的四阶段演进，以及 LoRA 参数高效微调原理。</div>
+  </div>
+
+  <table style="break-inside: avoid;">
+    <thead>
+      <tr><th style="width:17%;">训练阶段</th><th style="width:16%;">英文术语</th><th style="width:27%;">数据规模与特点</th><th>核心目标与产出能力</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="nowrap"><strong>1. 预训练</strong></td><td class="nowrap"><code>Pre-training</code></td><td>万亿级（2T–30T Tokens）网页、书籍、代码</td><td>吸收语言结构、世界知识与基础推理，消耗 95%+ 算力，产出 <strong>Base 模型</strong>。</td></tr>
+      <tr><td class="nowrap"><strong>2. 指令微调</strong></td><td class="nowrap"><code>SFT</code></td><td>十万至百万级高质量多轮问答与指令示范</td><td>教会模型“用户提问 → 助手作答”的对话模板与格式遵循，产出 <strong>Instruct 模型</strong>。</td></tr>
+      <tr><td class="nowrap"><strong>3. 偏好对齐</strong></td><td class="nowrap"><code>RLHF / DPO</code></td><td>人类或强模型标注的“好 vs 差”成对偏好</td><td>对齐人类价值观（有用、诚实、无害 HHH），降低幻觉与有害输出，语气自然。</td></tr>
+      <tr><td class="nowrap"><strong>4. 推理强化</strong></td><td class="nowrap"><code>RLVR / GRPO</code></td><td>有客观标准答案的数学、代码单测、逻辑题</td><td><strong>2025–2026 最大突破</strong>：用可验证奖励训练模型自主涌现长思维链、反思与回溯，产出 <strong>Reasoning 推理模型</strong>。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>4.3 混合精度训练、LoRA 与“何时该微调”决策树 <span class="en">PEFT &amp; Fine-Tuning Trade-offs</span></h2>
+  <p>企业或个人通常没有千卡集群去从头预训练，也没必要改动全部参数。当我们需要让开源模型适应特定业务时，工程界普遍采用<span class="term">参数高效微调</span>（<span class="term-en">PEFT</span>），其中最经典的就是 <strong>LoRA（<span class="term-en">Low-Rank Adaptation</span>，低秩适配）</strong>与 <strong>QLoRA</strong>：</p>
+  <ul>
+    <li><strong>LoRA 原理</strong>：冻结原模型 99% 以上的庞大权重 <code>W</code>，只在关键矩阵旁并联两个极瘦的小矩阵 <code>A</code> 和 <code>B</code>（秩 <code>r</code> 通常仅 8–64）。训练时只更新这两个不到 1% 体积的小补丁，部署时把 <code>B·A</code> 直接加回原权重，<strong>推理零额外延迟</strong>！</li>
+    <li><strong>QLoRA 进阶</strong>：先把冻结的底座权重 <code>W</code> 量化到 4-bit（NF4）省下 75% 显存，再在上面挂载 BF16 的 LoRA 补丁训练。这让一块 24 GB 消费级显卡就能微调 14B–32B 级别的模型。</li>
+    <li><strong>混合精度训练（<span class="term-en">Mixed Precision</span>）</strong>：在全参训练或微调中，前向/反向乘法用速度飞快的 <code>BF16 / FP8</code>，而优化器状态与主权重副本用高精度 <code>FP32</code> 保存，兼顾速度与数值稳定。</li>
+  </ul>
+
+  <div class="box box-warn">
+    <div class="box-title">🧭 实战黄金法则：什么时候该 Prompt？什么时候 RAG？什么时候才微调？</div>
+    <ul>
+      <li><strong>第一步永远先试 Prompt Engineering（提示词工程）</strong>：改系统提示词、给 2–3 个 Few-Shot 示例，零训练成本就能解决 70% 的格式与逻辑问题。</li>
+      <li><strong>缺私有/实时知识 → 上 RAG（检索增强生成）</strong>：微调极不擅长让模型背诵每天更新的财报、合同或商品库，且容易导致灾难性遗忘（<span class="term-en">Catastrophic Forgetting</span>）；外挂知识库检索才准确可控。</li>
+      <li><strong>固定垂直风格、极窄输出规范或小模型提速 → 再用 LoRA 微调</strong>：例如把大模型的复杂能力蒸馏（<span class="term-en">Distillation</span>）到 7B 小模型上，以极低成本专攻某类固定表单抽取、方言客服或私有代码风格。</li>
+    </ul>
+  </div>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记（Daily Key Takeaways）</div>
+    <ul>
+      <li><strong>预测即压缩</strong>：万亿次“猜下一个词 + 反向传播微调”把语法、常识与因果压进了几十亿参数中。</li>
+      <li><strong>四阶段各司其职</strong>：预训练给知识、SFT 教对话格式、RLHF/DPO 对齐偏好、RLVR/GRPO 激发慢思考推理。</li>
+      <li><strong>微调不是万能药</strong>：记住“先 Prompt → 再 RAG → 确有风格/蒸馏刚需再上 LoRA/QLoRA”的工程排序。</li>
+    </ul>
+  </div>
+</section>

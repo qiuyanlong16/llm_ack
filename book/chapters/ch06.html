@@ -1,0 +1,81 @@
+<section class="chapter" id="ch06">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART II · 第二部分：智能从何而来</div>
+    <h1 class="chapter-title" data-running="第 6 章 · 如何科学评测与对比模型">第 6 章：如何科学查看、测试与对比模型能力？</h1>
+    <p class="chapter-subtitle-en">How to Inspect, Benchmark &amp; Evaluate Models Without Falling for Leaderboard Hype</p>
+  </div>
+
+  <p>几乎每周都有新模型宣称“刷新 SOTA（<span class="term-en">State of the Art</span>，当前最佳）”“吊打旗舰”。如果你只看厂商发布会的柱状图，很容易把一个“刷榜高分、实战智障”的模型搬进生产环境。本章帮你建立一套<strong>从公榜初筛到私有黄金测试集拍板</strong>的科学评测方法论。</p>
+
+  <h2>6.1 科学评测四层漏斗与三维帕累托前沿 <span class="en">Evaluation Funnel &amp; Pareto Frontier</span></h2>
+  <p>评估一个模型绝不能只看单一智商分数，必须同时衡量<strong>质量（Quality）× 速度（TTFT / TPS）× 成本/显存（Cost / VRAM）</strong>构成的三维权衡：</p>
+
+  <div class="figure">
+    {{SVG:svg_eval_framework}}
+    <div class="figure-caption"><strong>图 6-1</strong>　从公开榜单初筛到私有业务定型的四层评测漏斗，以及“质量 vs 速度”帕累托前沿选型视图。</div>
+  </div>
+
+  <h2>6.2 权威公开榜单与核心基准测试速查表 <span class="en">Essential Leaderboards &amp; Benchmarks</span></h2>
+  <p>不同基准测试（<span class="term-en">Benchmarks</span>）考察的能力截然不同。查资料时直接按你的业务场景对号入座：</p>
+
+  <table>
+    <thead>
+      <tr><th>榜单 / 基准 Benchmark</th><th>考察维度</th><th>评测方式与看点</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>LMArena (Chatbot Arena)</strong></td><td>综合人类真实体感</td><td>全球用户双盲 A/B 投票生成的 <strong>Elo 积分</strong>（含总榜、编程、视觉、长文分榜），最难作弊，适合看第一梯队格局。</td></tr>
+      <tr><td><strong>Artificial Analysis</strong></td><td>智力 × 速度 × 价格</td><td><strong>工程选型必备神器</strong>：横向实测同一模型在不同 API/硬件上的吞吐（tok/s）、首字延迟（TTFT）与百万 Token 价格。</td></tr>
+      <tr><td><strong>MMLU-Pro / LiveBench</strong></td><td>通用知识与防污染能力</td><td>MMLU-Pro 将选项增至 10 项淘汰旧版饱和题；<strong>LiveBench</strong> 按月更新题库，专门对抗“背过题库”。</td></tr>
+      <tr><td><strong>GPQA Diamond</strong></td><td>博士级科学推理</td><td>由物理/化学/生物博士编写的难题，非本专业人士查资料也难答对，强区分深度推理能力。</td></tr>
+      <tr><td><strong>AIME / FrontierMath</strong></td><td>高阶数学推理</td><td>美国数学邀请赛等竞赛级题目，检验慢思考模型（Reasoning）的多步严密推演能力。</td></tr>
+      <tr><td><strong>SWE-bench Verified &amp; LiveCodeBench</strong></td><td>真实软件工程与编程</td><td><strong>代码能力金标准</strong>：SWE-bench 要求在真实 GitHub 仓库里定位 Bug、改多文件并通过单元测试，远胜早期 HumanEval。</td></tr>
+      <tr><td><strong>BFCL / τ-bench</strong></td><td>函数调用与 Agent 执行</td><td>测模型能否准确输出 JSON 参数、按规则调用外部 API、在多轮交互中不偏离政策约束。</td></tr>
+      <tr><td><strong>RULER / MRCR</strong></td><td>有效长上下文记忆</td><td>比简单“大海捞针（Needle-in-a-Haystack）”更严苛，测 128K 文本里的多跳追踪与聚合——很多标称 128K 的模型实际在 32K 后智商就大幅衰减！</td></tr>
+    </tbody>
+  </table>
+
+  <h2>6.3 看榜单必避的四大“防坑指南” <span class="en">Four Benchmark Pitfalls</span></h2>
+  <div class="box box-warn">
+    <div class="box-title">⚠️ 为什么公开榜第一名，在你的电脑/业务里可能反而不好用？</div>
+    <ol>
+      <li><strong>数据污染（<span class="term-en">Data Contamination</span>）</strong>：部分开源题库早已被混进互联网预训练语料，模型考高分是因为“背过原题”，换个问法就露馅。优先看 <strong>LiveBench、SWE-bench Verified、LMArena</strong> 这类动态/盲测榜。</li>
+      <li><strong>口径不统一（<span class="term-en">Eval Harness Mismatch</span>）</strong>：同样测数学，开不开 <code>CoT</code>（思维链）、用 <code>Pass@1</code>（一次答对）还是 <code>Maj@64</code>（猜 64 次投票），分数能差出 20 个百分点！看图必须核对角落里的评测口径。</li>
+      <li><strong>量化后“隐性掉点”（<span class="term-en">Quantization Degradation</span>）</strong>：官方榜单跑的几乎都是 <code>BF16</code> 满血版！你本地跑的 <code>Q4</code> 甚至 <code>Q3</code> 版本在日常闲聊中看不出区别，但在<strong>严格 JSON 格式化、长链路 Agent 规划、复杂代码与数学</strong>上可能断崖掉点——部署前务必用同一套题复测量化版。</li>
+      <li><strong>中文/垂直领域偏差</strong>：英文榜靠前的欧美模型，在中文公文、专业财务法务术语或国内代码框架上，实战体验常常不如同规模的 Qwen / DeepSeek。</li>
+    </ol>
+  </div>
+
+  <h2>6.4 五分钟搭建你的“黄金自测集” <span class="en">Building Your Golden Eval Set</span></h2>
+  <p>最靠谱的对比永远不是听别人说，而是维护一套属于自己的 <strong>20–50 道“黄金自测题”（<span class="term-en">Golden Eval Set</span>）</strong>。每当新模型发布或你想对比 <code>Q8</code> vs <code>Q4</code> 时，跑一遍这套题就能在 5 分钟内高下立判：</p>
+
+  <div class="two-col">
+    <div class="mini-card">
+      <h4>🧪 建议涵盖的 6 类高区分度自测题</h4>
+      <ul>
+        <li><strong>指令严苛遵循</strong>：如“严格返回 JSON，不含 Markdown 围栏，且字段名全小写”。</li>
+        <li><strong>多步逻辑与反直觉陷阱</strong>：改写经典逻辑题（防背题），看是否会顺口胡说。</li>
+        <li><strong>真实代码排错与重构</strong>：丢一段自己项目的真实报错日志与源码，看一次修通率。</li>
+        <li><strong>长文档精读（10K–50K）</strong>：塞一份长合同/技术文档，问两处相隔甚远的条款冲突。</li>
+        <li><strong>抗幻觉与拒答</strong>：故意问一个编造的 API 或不存在的文件，看模型是否诚实说“不知道”。</li>
+        <li><strong>工具调用模拟</strong>：提供 5 个函数定义，测试它是否选对工具且参数类型零错误。</li>
+      </ul>
+    </div>
+    <div class="mini-card">
+      <h4>⚖️ 科学对比实操三板斧</h4>
+      <ul>
+        <li><strong>双盲打分（Blind Pairwise）</strong>：把模型 A 和模型 B 的输出隐藏名字左右并排，先盲选再揭晓，消除心理偏见。</li>
+        <li><strong>LLM-as-a-Judge（大模型当裁判）</strong>：题量大时，用云端顶级旗舰模型按明确评分细则（Rubric 1–5 分）自动批改本地候选模型，效率提升 10 倍。</li>
+        <li><strong>必记四项工程指标</strong>：除了准确率，务必同步记录 <strong>TTFT（首字延迟）</strong>、<strong>TPS（吐字速度）</strong>、<strong>峰值显存/内存占用</strong> 与 <strong>JSON 合规率</strong>。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记（Daily Key Takeaways）</div>
+    <ul>
+      <li><strong>公榜看三样</strong>：LMArena 看真实盲测手感，SWE-bench/GPQA/BFCL 看专项硬实力，Artificial Analysis 看速度与成本前沿。</li>
+      <li><strong>警惕三大陷阱</strong>：数据污染背原题、评测口径不一致、满血榜单掩盖 4-bit 量化掉点。</li>
+      <li><strong>私有自测集才是终审法官</strong>：积累 20–50 道自己的高频真实业务题，新模型一来跑一遍，5 分钟胜过看十篇测评帖。</li>
+    </ul>
+  </div>
+</section>

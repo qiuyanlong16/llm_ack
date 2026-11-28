@@ -1,0 +1,125 @@
+<section class="chapter" id="ch07">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART III · 第三部分：工程落地与前瞻视野</div>
+    <h1 class="chapter-title" data-running="第 7 章 · 模型部署：量化、硬件与引擎">第 7 章：模型部署全拆解——量化、硬件带宽、推理引擎与 FDE 实战</h1>
+    <p class="chapter-subtitle-en">Model Deployment Deep Dive: Quantization, Prefill/Decode, Hardware Bandwidth &amp; Engines</p>
+  </div>
+
+  <p>当你选好模型准备真正部署到自己的电脑或客户服务器时，会瞬间撞上工程世界最硬核的四堵墙：<strong>装不装得下（显存与量化）、跑得快不快（算力与内存带宽）、并发撑不撑得住（KV Cache 与推理引擎）、以及怎么在预算内落地（硬件选型与 FDE 决策）</strong>。本章一次打通全部部署核心知识。</p>
+
+  <h2>7.1 量化专题：对象、粒度、算法与格式辨析 <span class="en">Quantization Deep Dive</span></h2>
+  <p>满血 <code>BF16</code> 模型动辄几十上百 GB，而<span class="term">量化</span>（<span class="term-en">Quantization</span>）通过把 16 位浮点数映射到 8 位甚至 4 位整数，让显存占用减半乃至缩至 1/4。但工程上绝不能把量化简单等同于“INT4”——你必须分清<strong>数学原理、三大对象、三种粒度</strong>以及<strong>算法 vs 格式</strong>的层级差异：</p>
+
+  <div class="figure">
+    {{SVG:svg_quantization_pipeline}}
+    <div class="figure-caption"><strong>图 7-1</strong>　仿射量化映射原理、三大独立量化对象（权重 W / 激活 A / KV Cache）及三种缩放粒度。</div>
+  </div>
+
+  <p>行业常用记法：<strong><code>W4A16</code></strong> 表示“4-bit 权重量化 + 16-bit 激活计算”（省显存、降带宽搬运）；<strong><code>W8A8</code></strong> 表示“权重与激活同时 8-bit”（在支持 INT8/FP8 张量核的 GPU 上实现计算+访存双加速）。以下是主流工具的准确分层对比：</p>
+
+  <table>
+    <thead>
+      <tr><th>名称</th><th>本质层级</th><th>量化对象</th><th>位宽</th><th>核心思想与典型适用场景</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>GPTQ</strong></td><td>量化算法</td><td>权重 W</td><td>4 / 8 bit</td><td>利用二阶海森矩阵信息逐层<strong>补偿量化误差</strong>；适合 PyTorch 生态离线量化。</td></tr>
+      <tr><td><strong>AWQ</strong></td><td>量化算法</td><td>权重 W</td><td>4 bit</td><td><strong>激活感知（Activation-aware）</strong>：只重点保护 1% 最敏感权重通道，精度极佳，<strong>vLLM 生产首选之一</strong>。</td></tr>
+      <tr><td><strong>GGUF</strong></td><td><strong>文件格式 + 生态</strong></td><td>权重 W（混合）</td><td>Q2–Q8</td><td><strong>不是单一算法！</strong>是 <code>llama.cpp</code> / Ollama 生态容器格式，内部可混装多种量化策略（如 <code>Q4_K_M</code>、<code>Q8_0</code>），<strong>本地部署主力</strong>。</td></tr>
+      <tr><td><strong>SmoothQuant</strong></td><td>W8A8 方案</td><td>权重 W + 激活 A</td><td>8 bit</td><td>把激活值里难处理的极端异常值（Outliers）数学平移到权重上，实现高效 W8A8。</td></tr>
+      <tr><td><strong>bitsandbytes</strong></td><td>动态加载库</td><td>权重 / 激活</td><td>4 / 8 bit</td><td>加载时实时动态量化（如 NF4），免去预量化文件准备，适合快速实验与 QLoRA 微调。</td></tr>
+      <tr><td><strong>FP8</strong></td><td>硬件原生浮点</td><td>W / A / KV</td><td>8 bit</td><td>保留指数位动态范围极好；H100 / H200 / Blackwell 上几乎无损且提速 ~30%，云端新标准。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="box box-tip">
+    <div class="box-title">🎯 量化位宽选择铁律（以 27B 模型为例）</div>
+    <p><strong>BF16 满血（~55 GB）</strong>：零损失，复杂代码/数学/科研生产基线；<strong>Q8 / FP8（~28–30 GB）</strong>：体积减半、几乎无损，<strong>质量与容量的最佳甜点</strong>；<strong>Q4 / Q4_K_M（~15–16 GB）</strong>：16–32 GB 个人电脑主力，日常对话流畅但复杂代码/数学/长链路 Agent 易退化；<strong>Q2–Q3（≤12 GB）</strong>：明显降智，仅建议极度受限硬件尝鲜。</p>
+  </div>
+
+  <h2>7.2 推理两阶段瓶颈与 MTP 加速原理 <span class="en">Prefill vs. Decode &amp; Speculative Decoding</span></h2>
+  <p>部署后用户常有两种截然不同的抱怨：“发一份长合同等半天不出第一个字” vs “开始出字后像挤牙膏一样慢”。这是因为一次推理包含<strong>物理瓶颈完全相反的两个阶段</strong>：</p>
+
+  <div class="figure">
+    {{SVG:svg_prefill_decode_mtp}}
+    <div class="figure-caption"><strong>图 7-2</strong>　Prefill（算力密集）与 Decode（带宽密集）两阶段对比、MTP 投机采样加速及主流硬件带宽量级。</div>
+  </div>
+
+  <div class="box-formula">
+    <span class="formula-label">📐 核心公式 7-1：单用户 Decode 理论最高吐字速度（行业黄金估算式）</span>
+    理论最高吐字速度 (tokens/s) ≈ 内存/显存带宽 (GB/s) ÷ 每次推理激活的权重体积 (GB)<br>
+    • 案例 A（Mac Studio M5 Ultra 1200 GB/s 跑 27B 满血 55 GB）：1200 ÷ 55 ≈ 22 tok/s（实测约 14–18 tok/s）<br>
+    • 案例 B（Mac M5 基础版 153 GB/s 跑 8B Q4 约 5 GB）：153 ÷ 5 ≈ 30 tok/s（流畅跟手）<br>
+    • 案例 C（MoE 模型总重 143 GB 但仅激活 ~5 GB）：单字搬运量骤降，实测吐字可飙升至 170+ tok/s！
+    <span class="formula-note">注：当上下文拉长到 100K–200K 时，每步还必须把几十 GB 的 KV Cache 一同从内存读出，因此长上下文下速度会明显下降甚至腰斩。</span>
+  </div>
+
+  <p><strong>MTP（<span class="term-en">Multi-Token Prediction</span>，多词元预测 / 投机采样 <span class="term-en">Speculative Decoding</span>）</strong>正是专治 Decode 阶段“算力闲置、带宽卡死”的绝招：外挂一个极小草稿头（如仅占总参 1.6% 的 4.25 亿参数）快速盲猜后面 <code>Draft Length = 2~5</code> 个词，主模型搬运一次权重即可并行验算。只要猜中大部分，一次内存读取就能吐出多个字！实测草稿长度设在 <strong>2–5</strong> 最佳（设 1 无加速，超过 5 猜错返工率上升），可将 27B 满血解码从 16 tok/s 拉升至 <strong>60–82 tok/s</strong> 且数学上保持零精度损失。</p>
+
+  <h2>7.3 硬件选型、统一内存、存储散热与显存核算 <span class="en">Hardware &amp; VRAM Budgeting</span></h2>
+  <p>本地与私有化部署看硬件，只抓三个核心指标：<strong>容量（装得下）、带宽（吐字快）、算力与散热（读题快且不降频）</strong>。</p>
+  <ul>
+    <li><strong>传统 PC（独立 VRAM + 系统 RAM）</strong>：CPU 内存与 GPU 显存物理隔离。模型一旦塞不下显存（例如 8 GB 显存跑 20 GB 模型），部分层被迫掉回系统内存走 PCIe 总线反复倒腾，速度瞬间断崖暴跌。</li>
+    <li><strong>Apple Silicon 统一内存（<span class="term-en">Unified Memory</span>）</strong>：CPU 与 GPU 共享同一块焊接在芯片旁的高速内存池，零拷贝。256 GB 统一内存的 Mac Studio 相当于一块 200+ GB 超大“显存”，满载仅 ~350W 且静音，成本远低于同容量专业卡集群。</li>
+    <li><strong>存储与散热避坑</strong>：轻薄本连续高负载 10 分钟可能因积热从 60+ 掉到 16 tok/s；外置 USB4 SSD 盒子若不贴散热片，连续读写 1 分钟过热会掉速至 1%！若内存实在装不下超大模型，虽可通过 <code>mmap</code>（内存映射）把冷门权重/词表流式留在高速内置 NVMe SSD（10+ GB/s）上，但推理会显著变慢并消耗硬盘寿命。</li>
+  </ul>
+
+  <table>
+    <thead>
+      <tr><th>硬件形态</th><th>内存 / 带宽特性</th><th>最强优势场景</th><th>短板与真实坑点</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Mac Studio (M5 Ultra)</strong></td><td>最高 512 GB 统一内存<br>1.2 TB/s 带宽</td><td>单机运行 70B–300B+ 超大/MoE 模型、静音低功耗（待机 12W）</td><td>采购价高；长文本 Prefill 算力弱于顶级 NVIDIA 独显</td></tr>
+      <tr><td><strong>MacBook Pro (M5 / Max)</strong></td><td>16–128 GB 统一内存<br>153–614 GB/s</td><td>便携开发、7B–32B 随身调试与 MLX 生态体验</td><td>轻薄机身持续满载易热节流降速</td></tr>
+      <tr><td><strong>消费级独显 (4060 Ti / 5090)</strong></td><td>8–32 GB VRAM<br>288–1792 GB/s</td><td>CUDA 生态无敌、Prefill 算力猛、图像/视频生成（ComfyUI）最强</td><td>单卡显存天花板低；多卡主机满载功耗破千瓦且噪音大</td></tr>
+      <tr><td><strong>工作站/数据中心卡 (RTX Pro 6000 / H100)</strong></td><td>96–141 GB HBM/GDDR<br>高张量算力</td><td>长文档读题（Prefill）极快（可达 Mac 4 倍）、支持企业高并发与 FP8</td><td>单卡昂贵；单卡仍难独装 200 GB+ 超大满血模型</td></tr>
+    </tbody>
+  </table>
+
+  <div class="box box-warn">
+    <div class="box-title">🧮 部署上线前必算的“显存四笔账”与“内存 3 倍法则”</div>
+    <p>快速初筛可用<strong>“内存 3 倍法则”</strong>（满血部署需留出约 <code>参数量(B) × 2.5~3 GB</code> 安全空间）。正式上线必须精确加总四笔账，严防多并发 OOM 崩溃：<strong>① 权重静态体积</strong>（含多模型并行） + <strong>② KV Cache 动态占用</strong>（<code>单 Token × 最大上下文 × 最大并发数</code>） + <strong>③ 前向激活峰值</strong>（约占 1–3 GB） + <strong>④ 系统与框架缓冲</strong>（预留 10%–15% 余量）。</p>
+  </div>
+
+  <h2>7.4 推理引擎选型、双机实操与 FDE 现场决策矩阵 <span class="en">Engines &amp; FDE Field Guide</span></h2>
+  <p>底层硬件就绪后，上层<span class="term">推理引擎</span>（<span class="term-en">Inference Engine</span>）决定了吞吐效率和 API 兼容性：</p>
+
+  <table>
+    <thead>
+      <tr><th>引擎 Engine</th><th>适用平台与定位</th><th>核心技术亮点与推荐场景</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>llama.cpp / Ollama</strong></td><td>全平台（Win/Mac/Linux）个人入门</td><td>纯 C++ 开源基石，GGUF 格式，支持 CPU+GPU 混合卸载（<code>--gpu-layers</code>）；Ollama 一行命令开箱即用。</td></tr>
+      <tr><td><strong>MLX / MLX Serve</strong></td><td>Apple Silicon 专用轻量服务</td><td>深度适配 Apple Metal 与统一内存，Mac 上通常快于 llama.cpp；<code>MLX Serve</code> 原生编译免 Python，热切 MLX/GGUF 并支持 MTP 与 OpenAI/Anthropic 双协议。</td></tr>
+      <tr><td><strong>vLLM / SGLang</strong></td><td>Linux + NVIDIA GPU <strong>企业生产主力</strong></td><td>核心法宝：<strong>PagedAttention</strong>（分页管理 KV Cache 消除碎片）、<strong>Continuous Batching</strong>（连续批处理让多用户并发吞吐暴涨数倍）及前缀缓存（Prefix Caching）。</td></tr>
+      <tr><td><strong>TensorRT-LLM</strong></td><td>NVIDIA 极致性能压榨</td><td>针对特定 GPU 型号做算子融合编译，单卡延迟与吞吐极限最高，但编译和运维门槛较重。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="two-col">
+    <div class="mini-card">
+      <h4>💻 你的双机零成本练手路线</h4>
+      <ul>
+        <li><strong>Apple Mac M5 路线</strong>：安装 <code>MLX Serve</code> 或 Ollama，同一下载 7B/8B/14B 的 <strong>4-bit 与 8-bit</strong> 两份权重；亲眼对比 <code>Prefill (tok/s)</code> 与 <code>Decode (tok/s)</code>、观察 2K vs 32K 上下文及开启 MTP 前后的速度与“活动监视器”统一内存红线。</li>
+        <li><strong>32GB Windows 路线</strong>：若有 8–16 GB 独显，故意加载 20 GB+ 模型并调节 <code>--gpu-layers</code>，亲身感受权重溢出到系统内存后速度断崖下跌；若纯 CPU 跑 7B-Q4，直观体会 40–90 GB/s DDR 带宽为何撑不起高并发。</li>
+      </ul>
+    </div>
+    <div class="mini-card">
+      <h4>🛠️ FDE（前沿部署工程师）客户现场速查</h4>
+      <ul>
+        <li><strong>痛点：读长文档卡死</strong> → 查 Prefill 算力，上 NVIDIA GPU 或开 Prefix Caching。</li>
+        <li><strong>痛点：吐字像挤牙膏</strong> → 查显存带宽，切 MoE、上 Q8/FP8 或开 MTP。</li>
+        <li><strong>痛点：预算紧但代码/报表要求零出错</strong> → 闲聊路由给 MoE+Q4，核心抽取死守 Q8/BF16。</li>
+        <li><strong>痛点：多轮长合同审查 OOM</strong> → 按 <code>并发 × 长度</code> 重算 KV Cache，开 KV FP8/INT8 量化与分页调度。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记（Daily Key Takeaways）</div>
+    <ul>
+      <li><strong>量化分清三件事</strong>：对象（W/A/KV）、粒度（Per-Group 护精度）、层级（GPTQ/AWQ 是算法，GGUF 是格式生态）。</li>
+      <li><strong>读题拼算力，吐字拼带宽</strong>：Prefill 看 GPU 矩阵算力，Decode 看 <code>带宽 ÷ 激活权重</code>，MTP 拿算力换带宽可提速 3–4 倍。</li>
+      <li><strong>个人用 Ollama / MLX Serve，高并发生产上 vLLM / SGLang</strong>，部署前永远把 KV Cache 算进显存红线。</li>
+    </ul>
+  </div>
+</section>

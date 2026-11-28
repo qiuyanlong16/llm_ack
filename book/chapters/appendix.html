@@ -1,0 +1,158 @@
+<!-- ======================================================================
+     APPENDIX A: TRUE ONE-PAGE FORMULA & ESTIMATION CHEAT SHEET
+     ====================================================================== -->
+<section class="chapter" id="appendix-a">
+  <div class="chapter-header" style="margin-bottom:2.4mm;">
+    <div class="chapter-part-label">APPENDIX A · 案头速查一页卡（建议单独打印贴桌边）</div>
+    <h1 class="chapter-title">附录 A：核心公式与工程速算一页卡</h1>
+    <p class="chapter-subtitle-en">One-Page Formula, Memory &amp; Throughput Cheat Sheet</p>
+  </div>
+
+  <div class="cheat-grid">
+    <div class="cheat-card">
+      <span class="formula-label">1. 存储与带宽换算（Bits &amp; Bytes）</span>
+      1 Byte (B) = 8 bit (b) ｜ 1 KB = 1024 B<br>
+      1 GB = 1024³ B ≈ 1.074 × 10⁹ B<br>
+      100 Mbps ≈ 12.5 MB/s ｜ 雷雳5 ≈ 15 GB/s
+    </div>
+    <div class="cheat-card">
+      <span class="formula-label">2. 模型权重体积估算（Weight Size）</span>
+      体积 (GB) ≈ 参数量 (B) × 每参数字节数<br>
+      FP32=4B · BF16/FP16=2B · FP8/INT8=1B · INT4=0.5B<br>
+      <span class="sub-note">7B(6.74B): FP32 27G | BF16 13.5G | Q8 6.7G | Q4 3.4G</span>
+    </div>
+    <div class="cheat-card">
+      <span class="formula-label">3. 仿射量化公式（Affine Quantization）</span>
+      Q(x) = clamp( round(x / s + z), q_min, q_max )<br>
+      反量化：x̂ = (Q(x) - z) × s<br>
+      <span class="sub-note">s=scale 缩放因子, z=zero-point; W4A16=4b权+16b激</span>
+    </div>
+    <div class="cheat-card">
+      <span class="formula-label">4. 自注意力核心计算（QKVO）</span>
+      Q = X·W_Q, K = X·W_K, V = X·W_V<br>
+      Attn = Softmax( Q·Kᵀ / √d_k ) · V<br>
+      Out = Concat(Multi-Heads) · W_O
+    </div>
+    <div class="cheat-card">
+      <span class="formula-label">5. KV Cache 精确显存（防 OOM 必算）</span>
+      单 Token = 2 × dtype × layers × hidden × (kv/q)<br>
+      总显存 = 单 Token × SeqLen × BatchSize<br>
+      <span class="sub-note">FP16 dtype=2; GQA(32:8)省75%; KV FP8 再省50%</span>
+    </div>
+    <div class="cheat-card">
+      <span class="formula-label">6. Decode 吐字上限 &amp; 内存 3 倍法则</span>
+      理论最高 TPS ≈ 内存带宽 (GB/s) ÷ 激活权重 (GB)<br>
+      满血安全内存 ≈ 参数量 (B) × 2.5~3 GB<br>
+      <span class="sub-note">例: 153 GB/s ÷ 5 GB (8B-Q4) ≈ 30 tok/s</span>
+    </div>
+  </div>
+
+  <h2 style="margin:2.5mm 0 1.4mm 0; font-size:10.5pt;">十条案头黄金铁律 <span class="en">Ten Golden Rules to Remember</span></h2>
+  <table class="rules-compact">
+    <thead>
+      <tr><th style="width:6%;">#</th><th style="width:27%;">核心心法</th><th>工程实践含义</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="num">01</td><td><strong>程序 + 文件 = 大模型</strong></td><td>&lt;500 行代码管“怎么算”，权重文件里的几十亿参数管“算出什么”；换权重即换模型。</td></tr>
+      <tr><td class="num">02</td><td><strong>FFN 是参数与知识大头</strong></td><td>Transformer 单层中 FFN 占 67%–78% 参数，权重量化与 MoE 改造的主战场都在 FFN。</td></tr>
+      <tr><td class="num">03</td><td><strong>BF16 赢在动态范围</strong></td><td>8 位指数与 FP32 相同，训练最稳、满血推理首选；FP8 为新代 GPU 原生加速标准。</td></tr>
+      <tr><td class="num">04</td><td><strong>回答 = 逐词自回归猜测</strong></td><td>每吐 1 个词全模型（或 MoE 激活专家）算一遍，直至选中 <code>&lt;/s&gt;</code>（EOS）终止。</td></tr>
+      <tr><td class="num">05</td><td><strong>Prompt → RAG → LoRA</strong></td><td>先调提示词，缺实时/私有知识上 RAG，确有固定风格或小模型蒸馏刚需再微调。</td></tr>
+      <tr><td class="num">06</td><td><strong>算法与格式别混谈</strong></td><td>GPTQ（误差补偿）、AWQ（敏感保护）是算法；GGUF 是 <code>llama.cpp</code> 容器格式生态。</td></tr>
+      <tr><td class="num">07</td><td><strong>读题拼算力，吐字拼带宽</strong></td><td>Prefill 瓶颈在 GPU 算力（TTFT），Decode 瓶颈在带宽（TPS），MTP 拿算力换带宽。</td></tr>
+      <tr><td class="num">08</td><td><strong>长文本上线必算 KV Cache</strong></td><td>高并发+长上下文时 KV Cache 极易反超权重，靠 GQA/MLA + KV 量化 + PagedAttention 护航。</td></tr>
+      <tr><td class="num">09</td><td><strong>公榜初筛，自测集拍板</strong></td><td>防数据污染与 4-bit 量化隐性掉点，用 20–50 道真实业务黄金题盲测做最终决定。</td></tr>
+      <tr><td class="num">10</td><td><strong>端云协同 + Agent 闭环</strong></td><td>本地保隐私降本，云端扛上限难题；用 OpenAI 兼容端点 + MCP + <code>API.md</code> 串联全栈。</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================================================================
+     APPENDIX B: BILINGUAL GLOSSARY A-Z & DAILY STUDY CHECKLIST
+     ====================================================================== -->
+<section class="chapter" id="appendix-b">
+  <div class="chapter-header">
+    <div class="chapter-part-label">APPENDIX B · 每日背记词汇与打卡</div>
+    <h1 class="chapter-title">附录 B：核心中英双语词汇表 &amp; 每日复习清单</h1>
+    <p class="chapter-subtitle-en">Core Bilingual Glossary (A–Z) &amp; Seven-Day Desk Study Checklist</p>
+  </div>
+
+  <p>下表按严格英文字母顺序（A–Z）收录了本书最高频的 <strong>37 个行业核心术语</strong>。每天早晚翻看两分钟，就能轻松读懂英文论文、Hugging Face 模型卡与部署工具文档。</p>
+
+  <table class="glossary-table">
+    <thead>
+      <tr><th style="width:24%;">英文术语 / 缩写</th><th style="width:20%;">标准中文</th><th>一句话直觉解释</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Agent / Agentic</td><td>智能体 / 智能体化</td><td>能自主规划、调用工具、观察反馈并循环修正直至完成目标的 LLM 系统。</td></tr>
+      <tr><td>Autoregressive</td><td>自回归生成</td><td>每次仅预测下一个 Token，拼回末尾后再预测下一个的循环生成模式。</td></tr>
+      <tr><td>AWQ / GPTQ</td><td>激活感知 / 二阶量化</td><td>两种主流 4-bit 训练后权重量化算法：AWQ 保护敏感通道，GPTQ 逐层补偿误差。</td></tr>
+      <tr><td>BF16 / FP16 / FP8</td><td>脑浮点 / 半精度 / 8位浮点</td><td>参数存储数值格式：BF16 范围同 FP32 最稳，FP8 为 Hopper+ GPU 硬件加速主力。</td></tr>
+      <tr><td>BPE / Tokenizer</td><td>字节对编码 / 分词器</td><td>将文本切分成词元（Token）并映射为整数编号的算法模块。</td></tr>
+      <tr><td>Context Window</td><td>上下文窗口</td><td>模型单次前向计算可容纳的最大输入+输出总 Token 数量上限（如 128K/200K）。</td></tr>
+      <tr><td>Continuous Batching</td><td>连续批处理</td><td>vLLM/SGLang 核心调度技术：动态插队填满 GPU 批次，大幅提高多并发吞吐。</td></tr>
+      <tr><td>CoT (Chain-of-Thought)</td><td>思维链</td><td>引导模型分步写出推导过程再给结论，显著提升复杂数学与逻辑正确率。</td></tr>
+      <tr><td>Decode</td><td>解码（吐字阶段）</td><td>逐字生成回答的阶段，受限于<strong>内存带宽（Memory-bound）</strong>，对应 TPS 指标。</td></tr>
+      <tr><td>Dense vs. MoE</td><td>稠密 vs 混合专家</td><td>Dense 全参数激活；MoE（如 35B-A3B）每次只路由激活少数专家，用空间换速度。</td></tr>
+      <tr><td>Distillation</td><td>知识蒸馏</td><td>用强旗舰大模型的输出数据训练小模型，把高阶能力“浓缩”进轻量端侧权重。</td></tr>
+      <tr><td>Embedding</td><td>词元/文本嵌入向量</td><td>将离散词元或句子映射为连续高维浮点向量（如 4096 维），承载语义空间位置。</td></tr>
+      <tr><td>EOS (<code>&lt;/s&gt;</code>)</td><td>序列结束符</td><td>模型选中该特殊词元时，标志本轮自回归生成正式终止。</td></tr>
+      <tr><td>FDE</td><td>前沿部署工程师</td><td>Forward Deployed Engineer：深入客户现场打通模型适配、私有化部署与业务闭环。</td></tr>
+      <tr><td>FFN (SwiGLU)</td><td>前馈神经网络</td><td>Transformer 单层中占 67%–78% 参数的核心非线性加工层，与事实知识高度相关。</td></tr>
+      <tr><td>GGUF</td><td>GGUF 量化格式</td><td><code>llama.cpp</code> / Ollama 生态统一单文件格式，内置元数据且支持多种混合量化等级。</td></tr>
+      <tr><td>GQA / MQA / MLA</td><td>分组/多查询/潜在注意力</td><td>通过共享或低秩压缩 K/V 向量，将长上下文 KV Cache 显存削减 4 倍至 10 倍以上。</td></tr>
+      <tr><td>Hallucination</td><td>幻觉</td><td>模型基于概率顺口编造看似合理却违背事实的内容，可通过 RAG 与约束缓解。</td></tr>
+      <tr><td>KV Cache</td><td>键值缓存</td><td>缓存历史 Token 的 K/V 向量避免重算，显存随“长度 × 并发”线性增长。</td></tr>
+      <tr><td>LM Head &amp; Logits</td><td>输出头与原始打分</td><td>把末层隐藏向量投射回词表维度得到 Logits，再经 Softmax 转为词元概率。</td></tr>
+      <tr><td>LoRA / QLoRA</td><td>低秩适配微调</td><td>冻结原权重、只训练不到 1% 的并联低秩小矩阵；QLoRA 叠加 4-bit 底座省显存。</td></tr>
+      <tr><td>MCP</td><td>模型上下文协议</td><td>Model Context Protocol：让 LLM/Agent 标准化连接外部数据源与工具的统一接口。</td></tr>
+      <tr><td>Memory Bandwidth</td><td>内存/显存带宽</td><td>每秒能搬运多少 GB 权重进计算核心（GB/s），是本地 Decode 吐字速度的第一生命线。</td></tr>
+      <tr><td>MTP / Speculative</td><td>多词元预测 / 投机采样</td><td>轻量草稿头先猜 2–5 字、主模型一次并行验算，拿富余算力换取 3–4 倍解码提速。</td></tr>
+      <tr><td>OOM</td><td>显存/内存溢出</td><td>Out of Memory：权重 + KV Cache + 激活超过可用物理显存导致服务崩溃。</td></tr>
+      <tr><td>PagedAttention</td><td>分页注意力</td><td>借鉴操作系统虚拟内存分页思想管理 KV Cache，几乎消除长短请求混跑的显存碎片。</td></tr>
+      <tr><td>Parameters / Weights</td><td>参数 / 权重</td><td>存储在权重文件中的几十亿个训练小数，是决定模型“算出什么”的真正本体。</td></tr>
+      <tr><td>Prefill</td><td>预填充（读题阶段）</td><td>一次性并行处理全部输入 Prompt 并生成初始 KV Cache，受限于 <strong>GPU 算力</strong>（TTFT）。</td></tr>
+      <tr><td>QKVO</td><td>注意力四投影矩阵</td><td>Q（查询关注点）、K（索引标签）、V（实际内容）、O（多头拼接整合投影）。</td></tr>
+      <tr><td>Quantization</td><td>量化</td><td>将 FP16/BF16 小数压缩为 FP8/INT8/INT4 数值，覆盖权重 W、激活 A、KV 三对象。</td></tr>
+      <tr><td>RAG</td><td>检索增强生成</td><td>先从外部知识库检索相关片段（Embedding + Rerank），再喂给 LLM 生成有据回答。</td></tr>
+      <tr><td>RLHF / DPO / RLVR</td><td>偏好对齐与推理强化</td><td>后训练核心算法：RLHF/DPO 对齐人类偏好；RLVR/GRPO 靠可验证奖励催生慢思考。</td></tr>
+      <tr><td>RoPE</td><td>旋转位置编码</td><td>Rotary Position Embedding：现代 LLM 注入词元相对位置与扩展长上下文的主流机制。</td></tr>
+      <tr><td>SFT</td><td>有监督指令微调</td><td>Supervised Fine-Tuning：用精选问答对把只会续写的基座模型训练成听懂指令的助手。</td></tr>
+      <tr><td>Temperature / Top-p</td><td>温度与核采样</td><td>解码采样超参数：低温求稳健确定，高温增发散创意；Top-p 截断低概率长尾词。</td></tr>
+      <tr><td>TTFT / TPS (TPOT)</td><td>首字延迟 / 吐字速度</td><td>核心体验指标：TTFT 看 Prefill 快慢；TPS（每秒 Token 数）看 Decode 流畅度。</td></tr>
+      <tr><td>Unified Memory</td><td>统一内存架构</td><td>Apple Silicon 芯片特性：CPU 与 GPU 共享超大高速内存池，免去 PCIe 拷贝瓶颈。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>7 天案头精读打卡计划 <span class="en">Seven-Day Study Checklist</span></h2>
+  <div class="box box-tip">
+    <div class="box-title">📅 每天 20 分钟，一周打通大模型全链路认知</div>
+    <ul class="checklist">
+      <li><strong>Day 1（第 1 章）</strong>：手算一遍 <code>6.74B × 2B ≈ 13.5 GB</code>，默画出 FP32 / FP16 / BF16 的指数与尾数位数差异。</li>
+      <li><strong>Day 2（第 2 章）</strong>：合上书画出 Llama 2 7B 三段比例（1.95% / 96.1% / 1.95%），讲清 Dense 与 MoE（35B-A3B）的区别。</li>
+      <li><strong>Day 3（第 3 章）</strong>：复述“天空为什么是蓝色的”推理 5 步，口算 Llama 3 8B（GQA 1/4）在 32K 上下文下的 KV Cache 大小。</li>
+      <li><strong>Day 4（第 4 章）</strong>：区分 Pre-training / SFT / RLHF / RLVR 四阶段产出，背熟“Prompt → RAG → LoRA”决策顺序。</li>
+      <li><strong>Day 5（第 5–6 章）</strong>：去 Hugging Face 随机打开一个热门开源模型的 <code>config.json</code>，30 秒读出它的架构、词表与 GQA 比例；整理自己的前 10 道黄金自测题。</li>
+      <li><strong>Day 6（第 7 章）</strong>：在手头电脑（Mac 或 Windows）实测一次 4-bit vs 8-bit 模型的 Prefill 与 Decode 速度，对照带宽公式验算误差。</li>
+      <li><strong>Day 7（第 8 章 + 附录）</strong>：用本地引擎暴露 OpenAI 兼容 API 并写一份极简 <code>API.md</code>，通读附录 A 一页卡与附录 B 双语词表查漏补缺。</li>
+    </ul>
+  </div>
+
+  <div class="notes-box">
+    <div class="notes-title">✏️ 案头随手笔记与待验证问题（My Desk Notes &amp; Experiments）</div>
+    <div class="note-line"></div>
+    <div class="note-line"></div>
+    <div class="note-line"></div>
+    <div class="note-line"></div>
+    <div class="note-line"></div>
+    <div class="note-line"></div>
+    <div class="note-line"></div>
+    <div class="note-line"></div>
+    <div class="note-line"></div>
+  </div>
+
+  <div class="colophon">
+    <span>《拆开大语言模型：从 Llama 2 7B 到前沿部署的轻量指南》 · A4 案头打印版</span>
+    <span>整合自 Llama 2 7B 拆解笔记、核心基础专题与本地部署实战手册 · 2026</span>
+  </div>
+</section>

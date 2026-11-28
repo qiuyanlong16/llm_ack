@@ -1,0 +1,69 @@
+<section class="chapter" id="ch05">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART II · 第二部分：智能从何而来</div>
+    <h1 class="chapter-title" data-running="第 5 章 · 主流模型全景图与分类">第 5 章：主流模型全景图——分类范式、架构谱系与“身份证”解读</h1>
+    <p class="chapter-subtitle-en">Landscape &amp; Taxonomy of Modern LLMs: Capabilities, Architectures, Licenses &amp; Model Cards</p>
+  </div>
+
+  <p>当你打开 Hugging Face、Ollama 或云端 API 控制台时，扑面而来的是成百上千个令人眼花缭乱的名字：<code>Qwen3-32B-Instruct</code>、<code>DeepSeek-R1-Distill</code>、<code>Llama-3.3-70B</code>、<code>Gemma-3-27B-IT</code>、<code>BGE-M3</code>……其实只要掌握<strong>“能力范式 × 架构路线 × 开放协议”</strong>三个坐标轴，你就能在 10 秒内给任意一个新发布的大模型精准定位。</p>
+
+  <h2>5.1 按能力范式分类：六大主流模型家族 <span class="en">Classification by Capability Paradigm</span></h2>
+  <p>今天的 AI 应用早已不再是“一个聊天模型包打天下”，而是根据任务特点分工协作的六大核心品类：</p>
+
+  <div class="figure">
+    {{SVG:svg_model_taxonomy}}
+    <div class="figure-caption"><strong>图 5-1</strong>　当代主流基础模型的六大能力范式分类与典型代表。</div>
+  </div>
+
+  <div class="box box-tip">
+    <div class="box-title">💡 选型核心区分：快思考模型（Chat）vs 慢思考推理模型（Reasoning）</div>
+    <p><strong>通用对话模型</strong>追求低延迟、一次直接吐出答案，适合翻译、摘要、日常问答和简单提取；<strong>深度推理模型</strong>（如 DeepSeek-R1、o3、带 Thinking 开关的 Qwen/Gemini）会在正式回答前先消耗数百至数千个 <code>&lt;think&gt;</code> 思考 Token 做拆解、验算和自我反驳。记住：<strong>不要拿慢思考模型去干简单客服分类（太慢太贵），也不要拿轻量快思考模型去解复杂数学/架构设计题（容易拍脑袋出错）</strong>。最新趋势则是“<strong>混合推理模型（Hybrid Reasoning）</strong>”，支持按需开关思考深度（Reasoning Effort）。</p>
+  </div>
+
+  <h2>5.2 按底层架构与开放生态分类 <span class="en">Architectures &amp; Open vs. Closed Ecosystems</span></h2>
+  <p>除了能力定位，工程师选型时必须同时看清<strong>架构基因</strong>与<strong>开源许可</strong>：</p>
+
+  <table>
+    <thead>
+      <tr><th>分类维度</th><th>细分类型</th><th>典型代表</th><th>核心特征与适用边界</th></tr>
+    </thead>
+    <tbody>
+      <tr><td rowspan="3"><strong>网络架构</strong><br><span class="term-en">Architecture</span></td><td><strong>Decoder-only（主流）</strong></td><td>Llama、Qwen、DeepSeek、GPT</td><td>自回归生成，统一承接对话、代码、推理与多模态任务。</td></tr>
+      <tr><td><strong>Encoder-only</strong></td><td>BERT、BGE、GTE、Jina</td><td>双向注意力理解全文，专精 <strong>Embedding 向量化、分类与 Rerank 重排</strong>。</td></tr>
+      <tr><td><strong>混合线性注意力 / SSM</strong></td><td>Mamba、Jamba、混合线性架构</td><td>突破传统注意力 O(N²) 复杂度，超长上下文下显存恒定、吞吐极高（前瞻方向）。</td></tr>
+      <tr><td rowspan="2"><strong>计算形态</strong><br><span class="term-en">Compute</span></td><td><strong>Dense 稠密模型</strong></td><td>7B / 14B / 27B / 70B</td><td>全参参与计算，单卡中小显存友好，微调稳定。</td></tr>
+      <tr><td><strong>MoE 混合专家</strong></td><td>35B-A3B、DeepSeek-V3/R1</td><td>总参极大、激活极小；大内存/集群环境下性价比与速度之王。</td></tr>
+      <tr><td rowspan="3"><strong>生态与协议</strong><br><span class="term-en">Ecosystem</span></td><td><strong>闭源旗舰 API</strong></td><td>GPT、Claude、Gemini 旗舰</td><td>智力天花板最高、无需运维硬件；但数据出域、按 Token 持续付费。</td></tr>
+      <tr><td><strong>宽松开源（Apache 2.0 / MIT）</strong></td><td>Qwen 主系、DeepSeek、Mistral</td><td><strong>企业私有化最安心</strong>：允许自由商用、修改与蒸馏，几乎无附加条款。</td></tr>
+      <tr><td><strong>社区限制许可</strong></td><td>Llama License、Gemma Terms</td><td>免费商用但通常附带月活上限（如 7 亿 MAU）、命名要求或反竞品条款，大厂法务需提前核查。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>5.3 三十秒读懂模型“身份证”：Model Card 与 <code>config.json</code> <span class="en">Reading Model Specs</span></h2>
+  <p>每当一个新开源模型发布，老练的部署工程师不会只看宣传海报，而是第一时间点开仓库里的 <strong><code>config.json</code></strong> 与 <strong>Model Card（模型卡片）</strong>。下面这 8 个字段直接决定了它能不能在你的机器上跑起来、跑多快：</p>
+
+  <table>
+    <thead>
+      <tr><th><code>config.json</code> 关键字段</th><th>中文含义</th><th>一眼判断什么工程信息？</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>num_hidden_layers</code></td><td>Transformer 层数</td><td>决定网络深度与 KV Cache 乘数（如 7B=32 层，70B=80 层）。</td></tr>
+      <tr><td><code>hidden_size</code></td><td>隐藏层维度</td><td>每个 Token 的内部向量宽度（如 4096），越大表达能力越强、显存越贵。</td></tr>
+      <tr><td><code>num_attention_heads</code> &amp; <code>num_key_value_heads</code></td><td>Q 头数与 KV 头数</td><td><strong>核心看比值！</strong>若两者相等则是 MHA；若 32:8 则是 1/4 GQA，长上下文显存直接省 75%。</td></tr>
+      <tr><td><code>num_local_experts</code> &amp; <code>num_experts_per_tok</code></td><td>总专家数 &amp; 激活专家数</td><td>出现这两个字段即为 <strong>MoE 架构</strong>，可精确算出激活参数比例与吐字速度上限。</td></tr>
+      <tr><td><code>vocab_size</code></td><td>词表大小</td><td>32K 对中文偏碎；<strong>128K–152K</strong> 代表现代多语种大词表，中文吐字快、省 Token 费。</td></tr>
+      <tr><td><code>max_position_embeddings</code></td><td>原生最大上下文长度</td><td>如 <code>131072</code>（128K）或 <code>262144</code>（256K）；决定单次能塞进多少文档或代码。</td></tr>
+      <tr><td><code>torch_dtype</code> / <code>quantization_config</code></td><td>原生精度与量化配置</td><td>一眼看清是满血 <code>bfloat16</code>，还是官方预量化的 <code>fp8</code> / <code>awq</code> / <code>gptq</code>。</td></tr>
+      <tr><td><code>chat_template</code> (在 tokenizer)</td><td>对话模板</td><td>规定系统提示词、工具调用（Tool Call）与 <code>&lt;think&gt;</code> 思考标签的精确包裹格式，写错会严重降智！</td></tr>
+    </tbody>
+  </table>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记（Daily Key Takeaways）</div>
+    <ul>
+      <li><strong>六大范式各有所长</strong>：对话用 Instruct、难题用 Reasoning、图文用 Omni、RAG 检索靠 Embedding + Reranker。</li>
+      <li><strong>选开源先看许可证</strong>：Apache 2.0 / MIT 最省心；选架构看清是 Dense 还是 MoE。</li>
+      <li><strong><code>config.json</code> 是模型的 X 光片</strong>：看懂层数、维度、Q/KV 头数比、词表大小与原生精度，部署前就能精准估算显存与速度。</li>
+    </ul>
+  </div>
+</section>

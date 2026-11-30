@@ -1,0 +1,116 @@
+<section class="chapter" id="appendix">
+  <div class="chapter-header">
+    <div class="chapter-part-label">APPENDIX · 案头速查附录：核心概念一页表与权威学习链接</div>
+    <h1 class="chapter-title" data-running="附录 · 数学与架构一页速查表 &amp; 权威引用链接">附录：数学与架构概念一页速查表 &amp; 延伸学习权威链接</h1>
+    <p class="chapter-subtitle-en">One-Page Plain-English Concept Cheat Sheet &amp; Curated Reference Links for Papers, Videos and Engineering</p>
+  </div>
+
+  <p>本附录将第 1 章的 <strong>6 大最小数学模块</strong>与第 2–5 章的 <strong>Transformer 全部核心零件</strong>浓缩为一张“零公式恐惧”的大白话速查表，并在下半页整理了原版论文、可视化动画与工程微调的官方权威链接，方便你随时按需查阅。</p>
+
+  <h2>A.1 数学地基与 Transformer 核心零件“一句话大白话”速查总表 <span class="en">All-in-One Plain-English Cheat Sheet</span></h2>
+
+  <table class="rules-compact">
+    <thead>
+      <tr><th style="width:16%;">所属模块</th><th style="width:23%;">核心概念 / 术语</th><th style="width:31%;">最简单的大白话直觉</th><th>在 Transformer 流程的哪一站用到？</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="nowrap"><strong>数学拼图 1</strong><br>线性代数表格</td>
+        <td><strong>向量、矩阵、形状、转置（<code>Aᵀ</code>）、矩阵乘法、广播</strong></td>
+        <td>向量是单行属性数组；矩阵是二维表；<strong>转置</strong>是把横表竖过来；<strong>乘法</strong>是中间相同维度抵消、换个滤镜视角；<strong>广播</strong>是小表自动复印对齐大表。</td>
+        <td>全程每一站！尤其是变出 <code>Q/K/V</code> 的线性层乘法，以及算内积前把 <code>K</code> 竖过来的转置 <code>Kᵀ</code>。</td>
+      </tr>
+      <tr>
+        <td class="nowrap"><strong>数学拼图 2</strong><br>距离与百分比</td>
+        <td><strong>内积（点积）、范数（<code>||x||</code>）、Softmax</strong></td>
+        <td><strong>内积</strong>相乘相加测两支箭头方向有多像；<strong>范数</strong>用勾股定理量箭头长度；<strong>Softmax</strong> 用 <code>eˣ / 总和</code> 把正负打分变成加总 100% 的概率饼图。</td>
+        <td>注意力漏斗的第 ① 步（<code>Q·Kᵀ</code> 内积算相似度）、第 ④ 步（Softmax 算权重）及塔顶第 ⑩ 站选词。</td>
+      </tr>
+      <tr>
+        <td class="nowrap"><strong>数学拼图 3</strong><br>微积分传锅</td>
+        <td><strong>偏导、梯度、链式法则</strong></td>
+        <td><strong>偏导</strong>是只拧一个旋钮看误差变多少；<strong>梯度</strong>是所有旋钮偏导拼成的最陡上坡箭头；<strong>链式法则</strong>是多层齿轮放大倍数直接连乘（反向传锅）。</td>
+        <td>模型训练时的<strong>反向传播（Backpropagation）</strong>：把塔顶的猜词误差一路传回每一层矩阵。</td>
+      </tr>
+      <tr>
+        <td class="nowrap"><strong>数学拼图 4</strong><br>概率与扣分尺</td>
+        <td><strong>概率、条件概率 <code>P(B|A)</code>、期望、交叉熵</strong></td>
+        <td><strong>条件概率</strong>是在已知上文 <code>A</code> 时猜下一词 <code>B</code> 的概率；<strong>期望</strong>是按概率百分比加权求和；<strong>交叉熵</strong>是 <code>-ln(猜中正确答案的概率)</code>，猜得越离谱罚分越狠。</td>
+        <td>注意力第 ⑤ 步按百分比抽 <code>V</code> 就是求期望；塔顶第 ⑩ 站输出条件概率，训练时用交叉熵算扣分。</td>
+      </tr>
+      <tr>
+        <td class="nowrap"><strong>数学拼图 5</strong><br>优化学习</td>
+        <td><strong>损失函数（Loss）、梯度下降</strong></td>
+        <td><strong>损失函数</strong>是交叉熵算出的总脱靶海拔高度；<strong>梯度下降</strong>是反着梯度（顺着最陡下坡）每次迈一小步（学习率）拧动参数，直到走入谷底。</td>
+        <td>训练阶段：让模型内部原本随机初始化的权重矩阵自动进化出精准的语法与知识滤镜。</td>
+      </tr>
+      <tr>
+        <td class="nowrap"><strong>数学拼图 6</strong><br>计算机底层</td>
+        <td><strong>浮点数（FP16/BF16）与数值稳定性</strong></td>
+        <td>计算机装小数的二进制盒子容量有限（FP16 最大 65,504），数字太大就会<strong>上溢爆表（变 <code>NaN</code> 死机）</strong>，太小就会<strong>下溢归零</strong>。</td>
+        <td>直接决定了注意力第 ② 步必须<strong>除以 <code>√d_k</code> 降温</strong>，以及每层出口必须加 <strong>LayerNorm 稳压器</strong>！</td>
+      </tr>
+      <tr>
+        <td class="nowrap"><strong>架构核心 1</strong><br>论文 Figure 2</td>
+        <td><strong>注意力（Q / K / V）与多头注意力（Multi-Head）</strong></td>
+        <td><strong>Q 是寻人启事，K 是胸前名牌，V 是兜里干货</strong>（刷名牌算内积 → 按百分比借干货）；<strong>多头</strong>是切成 8 个小分身戴不同眼镜同时审稿再拼接汇总。</td>
+        <td>全流程第 ③ 站（左塔双向互看）、第 ⑦ 站（右塔戴 <code>-∞</code> 眼罩回顾上文）、第 ⑧ 站（右塔抬头查左塔原文）。</td>
+      </tr>
+      <tr>
+        <td class="nowrap"><strong>架构核心 2</strong><br>护航四件套</td>
+        <td><strong>位置编码、Add &amp; Norm、前馈网络（FFN）</strong></td>
+        <td><strong>位置编码</strong>盖座位号波纹；<strong>Add</strong> 走直通车留原稿防失忆；<strong>Norm</strong> 把音量拉回 <code>[-1,+1]</code>；<strong>FFN</strong> 回个人工位拉宽 4 倍独立消化再压回。</td>
+        <td>全流程第 ② 站（位置印章）、第 ③/④/⑦/⑧/⑨ 站的每一层车间内部护航。</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>A.2 权威学习资源与工程实践引用链接（按需进阶查阅） <span class="en">Curated Reference Links</span></h2>
+  <p>当你通过本手册建立起扎实的原理与全流程直觉后，若想进一步对照阅读 2017 年原版英文论文、观看 3D 动态视频演示，或者在工程中了解如何使用开源库调用与微调（如 LoRA）模型，可直接点击或访问以下权威资源：</p>
+
+  <div class="cheat-grid">
+    <div class="cheat-card">
+      <span class="formula-label">📄 1. 原版论文与顶级可视化动画（原理巩固首选）</span>
+      • <strong>2017 原版开山论文《Attention Is All You Need》PDF</strong>：<br>
+        <a href="https://proceedings.neurips.cc/paper_files/paper/2017/file/3f5ee243547dee91fbd053c1c4a845aa-Paper.pdf" target="_blank" style="color:#1E3A5F; word-break:break-all;">https://proceedings.neurips.cc/paper_files/paper/2017/file/3f5ee243547dee91fbd053c1c4a845aa-Paper.pdf</a><br>
+      • <strong>B 站 Transformer 全流程直观动画解析参考视频</strong>：<br>
+        <a href="https://www.bilibili.com/video/BV1fj6vBfEnu/" target="_blank" style="color:#0F766E; word-break:break-all;">https://www.bilibili.com/video/BV1fj6vBfEnu/</a><br>
+      • <strong>Jay Alammar 经典图解博客《The Illustrated Transformer》</strong>：<br>
+        <a href="https://jalammar.github.io/illustrated-transformer/" target="_blank" style="color:#1E3A5F; word-break:break-all;">https://jalammar.github.io/illustrated-transformer/</a>
+      <span class="sub-note">建议：先看本书第 2、3、5 章的大图，再打开原论文第 3–4 页对照，你会发现整篇英文论文瞬间变得无比亲切！</span>
+    </div>
+    <div class="cheat-card">
+      <span class="formula-label">🛠️ 2. 工程调用与微调（LoRA）官方入门指南链接</span>
+      • <strong>Hugging Face 官方大模型免费开源课程（LLM Course）</strong>：<br>
+        <a href="https://huggingface.co/learn/llm-course/zh-CN/chapter1/1" target="_blank" style="color:#1E3A5F; word-break:break-all;">https://huggingface.co/learn/llm-course/zh-CN/chapter1/1</a><br>
+      • <strong>Hugging Face Transformers 极速上手文档（Quicktour）</strong>：<br>
+        <a href="https://huggingface.co/docs/transformers/quicktour" target="_blank" style="color:#0F766E; word-break:break-all;">https://huggingface.co/docs/transformers/quicktour</a><br>
+      • <strong>PEFT / LoRA 参数高效微调官方原理与文档</strong>：<br>
+        <a href="https://huggingface.co/docs/peft/conceptual_guides/lora" target="_blank" style="color:#1E3A5F; word-break:break-all;">https://huggingface.co/docs/peft/conceptual_guides/lora</a><br>
+      • <strong>LLaMA-Factory（零代码网页界面微调开源框架）</strong>：<br>
+        <a href="https://github.com/hiyouga/LLaMA-Factory" target="_blank" style="color:#0F766E; word-break:break-all;">https://github.com/hiyouga/LLaMA-Factory</a>
+      <span class="sub-note">提示：如果未来在业务中需要动手调用或微调模型，无需自己写底层算法，直接参考上述官方文档或零代码微调面板即可。</span>
+    </div>
+  </div>
+
+  <h2>A.3 原理认知 5 步自检清单 &amp; 案头随手笔记 <span class="en">5-Step Intuition Checklist &amp; Notes</span></h2>
+
+  <ul class="checklist">
+    <li><strong>Step 1（6 块数学拼图）</strong>：一看到“转置 <code>Kᵀ</code>”就想起“横表竖过来为了对上形状相乘”；一看到“内积”就想起“测箭头方向像不像”；一看到“除以 <code>√d_k</code>”就想起“防浮点数上溢爆表（NaN）”。</li>
+    <li><strong>Step 2（原论文 Figure 1 双塔全貌）</strong>：能在脑海里画出左塔编码器（读懂原文送出 <code>K, V</code>）和右塔解码器（戴眼罩看已生成词 + 跨塔查左塔 <code>K, V</code> + 塔顶选词）的配合路线。</li>
+    <li><strong>Step 3（原论文 Figure 2 注意力与多头）</strong>：能用“寻人启事 Q、胸前名牌 K、兜里干货 V”讲清楚注意力 5 步漏斗，并明白“多头”就是切成 8 个小分身从不同角度同时审稿。</li>
+    <li><strong>Step 4（护航四件套）</strong>：记住位置编码是“盖座位号波纹”，<code>Add</code> 是“留原稿直通车”，<code>Norm</code> 是“防爆表音量稳压器”，<code>FFN</code> 是“回工位拉宽 4 倍独立消化”。</li>
+    <li><strong>Step 5（10 站全流程闭眼复盘）</strong>：能合上书本，用<strong>“进门两步走、单层四件套、出门两步投”</strong>21 字口诀，在 30 秒内还原一句话从进入大门到吐出译文的完整传送流程！</li>
+  </ul>
+
+  <div class="notes-box">
+    <div class="notes-title">📝 案头学习随手笔记（记录你的流程复盘心得或关键直觉）</div>
+    <div class="note-line"></div>
+    <div class="note-line"></div>
+  </div>
+
+  <div class="colophon">
+    <div><strong>《图解 Transformer：从数学地基到全流程原理（零代码直觉版）》</strong> · 与《拆开大语言模型》《AI 部署硬件识卡与避坑指南》组成完整三部曲</div>
+    <div>Minimal Math · Visual Flow · Zero Code Overhead</div>
+  </div>
+</section>

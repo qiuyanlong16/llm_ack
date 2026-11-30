@@ -1,0 +1,113 @@
+<section class="chapter" id="ch01">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART I · 第一部分：唤醒大学数学记忆</div>
+    <h1 class="chapter-title" data-running="第 1 章 · 极简数学补习课（6 块最小拼图）">第 1 章：极简数学补习课——只讲看懂 Transformer 必需的 6 块最小拼图</h1>
+    <p class="chapter-subtitle-en">The 6 Minimal Math Building Blocks: Matrices, Inner Product, Gradients, Cross-Entropy, Descent &amp; Float Stability</p>
+  </div>
+
+  <p>大学里的《线性代数》《高等数学》和《概率论》之所以让人忘得一干二净，是因为教材里充斥着枯燥的定理证明和手工计算。但作为一名开发人员，你要看懂 Transformer 的原理和流程，<strong>只需要用到其中最基础的 6 小块概念</strong>。这一章我们不列任何复杂推导，只用直观图形和 <code>1、2、3</code> 这样的小数字，帮你把这 6 块拼图一次性捡回来。</p>
+
+  <div class="figure">
+    {{SVG:svg_math_part1_linear_algebra}}
+    <div class="figure-caption"><strong>图 1-1</strong>　前两块数学拼图一图流：① 向量、矩阵形状与转置（横表竖过来）；② 矩阵乘法（中间形状消消乐）与广播（小表自动复印）；③ 内积（测方向相似度）与范数（量箭头长度）；④ Softmax（把打分变成 100% 概率饼图）。</div>
+  </div>
+
+  <h2>1.1 拼图一：向量、矩阵乘法、转置、形状与广播 <span class="en">Vectors, Matrices, Transpose, Shape &amp; Broadcasting</span></h2>
+  <p>在计算机里，任何文字、图片最终都会被装进数字表格里。你需要认识以下 5 个最基本的表格术语（对照图 1-1 上半部分）：</p>
+  <ol>
+    <li><strong>向量（Vector）是什么？</strong>就是<strong>单行（或单列）的一排数字</strong>，比如 <code>[0.9, 0.8, 0.2]</code>。你可以把它看成某个词的<strong>“属性打分卡”</strong>（比如第 1 个数代表“是不是动物”，第 2 个数代表“是不是活物”）；在几何空间里，它就是从原点射出的一支<strong>带方向的箭头</strong>。</li>
+    <li><strong>矩阵（Matrix）与形状（Shape）是什么？</strong>把好几个词的向量叠在一起，就组成了一张<strong>有行有列的二维表格</strong>，叫作<strong>矩阵</strong>。我们用 <strong><code>[行数 × 列数]</code></strong> 来描述它的尺寸，这就叫<strong>形状（Shape）</strong>——例如一句话有 <code>2</code> 个词，每个词有 <code>3</code> 个属性数字，拼出来的矩阵形状就是 <strong><code>[2 × 3]</code></strong>（2 行 3 列）。</li>
+    <li><strong>转置（Transpose，记作 <code>Aᵀ</code>）是怎么转的？为什么要转置？</strong><br>
+    转置的动作极其简单：<strong>把横表竖过来——原本的第 1 行变成第 1 列，第 2 行变成第 2 列！</strong>转置之后，形状 <code>[2 × 3]</code> 就会倒过来变成 <strong><code>[3 × 2]</code></strong>（见图 1-1 左上角）。<br>
+    <em>为什么在 Transformer 里总能看到转置 <code>Kᵀ</code>？</em>因为下面要讲的“矩阵乘法”有一条铁律：两张都是 <code>[2 × 3]</code> 的横表是没法直接相乘的！必须先把右边那张表<strong>转置（竖过来）</strong>变成 <code>[3 × 2]</code>，两张表才能严丝合缝地对上尺寸做乘法！</li>
+    <li><strong>矩阵乘法（Matrix Multiplication）怎么算？</strong><br>
+    不用背复杂的下标公式，记住两条直观规则：
+      <ul>
+        <li><strong>怎么乘</strong>：拿<strong>左边矩阵的每一横行</strong>，去和<strong>右边矩阵的每一竖列</strong>，对应位置的数字两两相乘再加起来。</li>
+        <li><strong>形状消消乐口诀（最实用！）</strong>：当形状为 <code>[2 × <strong>3</strong>]</code> 的矩阵乘以形状为 <code>[<strong>3</strong> × 4]</code> 的矩阵时，<strong>中间挨着的两个数字必须一模一样（都是 3），它们在相乘时互相“抵消”，剩下两头的数字 <code>[2 × 4]</code> 就是乘出来的新表格形状！</strong>在 Transformer 里，拿词向量乘以一张权重矩阵（<code>x · W</code>），本质上就是<strong>给这个词套上一层滤镜，把它转换到新的特征视角</strong>。</li>
+      </ul>
+    </li>
+    <li><strong>广播（Broadcasting）是什么？</strong><br>
+    正常情况下，只有形状完全相同的两张表格才能相加。但如果你拿一张 <code>[2 行 × 3 列]</code> 的大矩阵，去加一个只有 <code>[1 行 × 3 列]</code> 的单行向量，计算机不会报错，而是会<strong>自动在暗地里把那 1 行小向量“复印（广播）”成 2 行</strong>，再去和大矩阵逐格相加！这种“小表自动复印对齐大表”的偷懒机制就叫<strong>广播</strong>。</li>
+  </ol>
+
+  <h2>1.2 拼图二：内积（点积）、范数与 Softmax <span class="en">Inner Product, Norm &amp; Softmax</span></h2>
+  <p>学会了摆弄表格，接下来我们要用三个工具来测量向量之间的“关系”和“占比”（对照图 1-1 下半部分）：</p>
+  <ul>
+    <li><strong>内积（Inner Product / 点积 Dot Product）——“测两支箭头方向像不像的探测器”</strong>：<br>
+    把两个长度相同的向量，<strong>对应位置的数字相乘再全部加起来</strong>，得到的那个总分就叫内积（例如 <code>[3, 4] · [4, 3] = 3×4 + 4×3 = +24</code>）。<br>
+    <em>它在几何上代表什么？</em>代表<strong>两支箭头的方向有多一致</strong>：① 两支箭头同向（意思相近，如“猫”和“狗”），内积是一个<strong>很大的正数</strong>；② 两支箭头呈 90° 垂直（毫无关系，如“猫”和“扳手”），正负抵消，内积等于 <strong>0</strong>；③ 两支箭头方向相反，内积为<strong>负数</strong>。<strong>后面第 3 章注意力机制里的 <code>Q · Kᵀ</code>，100% 就是在算内积测相关性！</strong></li>
+    <li><strong>范数（Norm，记作 <code>||x||</code>）——“量一量箭头自身有多长”</strong>：<br>
+    向量不但有方向，还有长度。最常用的<strong>二范数（L2 范数）</strong>就是中学学的<strong>勾股定理</strong>：把向量里每个数字平方后加起来，再开根号（比如向量 <code>[3, 4]</code> 的范数就是 <code>√(3² + 4²) = √25 = 5</code>）。如果我们把一个向量里的每个数字都除以它的范数（长度），这支箭头的方向不变，但总长度就变成了标准的 <strong><code>1</code></strong>（这就叫<strong>归一化/单位化</strong>）。</li>
+    <li><strong>Softmax 函数——“把乱七八糟的正负打分，变成总和 100% 的概率饼图”</strong>：<br>
+    内积算出来的原始打分（行话叫 <code>Logits</code>）有正有负（比如“它”给三个词打分：<code>狗=+3.0, 疲惫=+1.0, 马路=-1.0</code>）。怎么把它们变成直观的百分比权重？<strong>Softmax 只需两步</strong>（见图 1-1 右下角）：
+      <ol>
+        <li><strong>第一步：对每个分数求自然指数 <code>eˣ</code>（其中常数 <code>e ≈ 2.718</code>）</strong>。为什么要做这一步？因为 <code>e</code> 的任何次方都是<strong>正数</strong>，瞬间消灭了负数（<code>e⁻¹ ≈ 0.37</code>），同时把高分优势成倍放大（<code>e³ ≈ 20.09</code>，<code>e¹ ≈ 2.72</code>）。</li>
+        <li><strong>第二步：除以所有项的总和</strong>。三项加起来总和是 <code>20.09 + 2.72 + 0.37 = 23.18</code>；各自除以总和后，立刻变成：<strong>狗 <code>86.7%</code>、疲惫 <code>11.7%</code>、马路 <code>1.6%</code></strong>——加起来严丝合缝等于 <strong>100%</strong>！</li>
+      </ol>
+    </li>
+  </ul>
+
+  <div class="figure">
+    {{SVG:svg_math_part2_calc_prob_float}}
+    <div class="figure-caption"><strong>图 1-2</strong>　后四块数学拼图一图流：⑤ 偏导、梯度与链式法则（多层齿轮连环传锅）；⑥ 条件概率与交叉熵（猜错惩罚尺）；⑦ 损失函数与梯度下降（蒙眼下山）；⑧ 浮点数与数值稳定性（防爆表解药）。</div>
+  </div>
+
+  <h2>1.3 拼图三：偏导、梯度与链式法则 <span class="en">Partial Derivative, Gradient &amp; Chain Rule</span></h2>
+  <p>看到微积分这三个词千万别慌！在神经网络里，它们只做一件事——<strong>当模型猜错答案时，搞清楚内部几亿个参数旋钮分别该往哪边拧</strong>（对照图 1-2 左上角）：</p>
+  <ul>
+    <li><strong>导数与偏导数（Partial Derivative）——“只拧 1 个旋钮，看结果变多少”</strong>：<br>
+    假设一台机器上有 1,000 个调音旋钮（权重参数）。如果我把其他 999 个旋钮锁死不动，<strong>只把第 1 号旋钮轻轻往右拧 1 小格</strong>，结果最终的误差分数上升了 <code>2</code> 分——那么第 1 号旋钮的<strong>偏导数就是 <code>+2</code></strong>（说明往右拧会让误差变大，应该往左拧！）。</li>
+    <li><strong>梯度（Gradient）——“所有旋钮的偏导数打包成的最陡上坡清单”</strong>：<br>
+    把全部 1,000 个旋钮各自的偏导数装进同一个数组里：<code>[第1号偏导, 第2号偏导, ...]</code>，这个汇总向量就叫<strong>梯度</strong>。在几何山坡上，梯度这支箭头永远指向<strong>当前位置最陡的上坡方向</strong>。</li>
+    <li><strong>链式法则（Chain Rule）——“多层齿轮咬合的连环传锅（反向传播）”</strong>：<br>
+    Transformer 有几十层深，排在第 1 层的旋钮并没直接连着最终输出，怎么算它的偏导数？中学物理告诉我们：如果<strong>第 1 级齿轮转 1 圈能带动第 2 级齿轮转 2 圈（放大 2 倍）</strong>，而<strong>第 2 级齿轮转 1 圈能带动最终指针走 3 格（放大 3 倍）</strong>，那么拧动第 1 级齿轮 1 圈，最终指针一共走多少格？直接连乘：<strong><code>2 × 3 = 6 格</code></strong>！<br>
+    这就是<strong>链式法则（复合函数求导 = 各层导数直接相乘）</strong>。训练模型时著名的<strong>反向传播（Backpropagation）</strong>，不过是顺着第 32 层往第 1 层一路用乘法把误差责任“连环传锅”回来而已！</li>
+  </ul>
+
+  <h2>1.4 拼图四：概率基础、条件概率、期望与交叉熵 <span class="en">Probability, Conditional Prob, Expectation &amp; Cross-Entropy</span></h2>
+  <p>大语言模型本质上是一台<strong>“概率猜词机”</strong>，它说话和训练全靠以下四个概率概念（对照图 1-2 右上角）：</p>
+  <ul>
+    <li><strong>概率（Probability）与条件概率（Conditional Probability，记作 <code>P(B | A)</code>）</strong>：<br>
+    竖线 <code>|</code> 读作“在……已经发生的条件下”。例如 <code>P( 下一个词是“沸腾” | 上文是“水烧到100度会” ) = 92%</code>。<strong>整个 Transformer 干的唯一一件事，就是在给定上文 <code>A</code> 的条件下，算出词表里 3 万个候选词各自的条件概率 <code>P(候选词 | 上文)</code>！</strong></li>
+    <li><strong>期望（Expectation）——“按概率加权算出来的平均结果”</strong>：<br>
+    如果买彩票有 <code>90%</code> 概率得 <code>0</code> 元、<code>10%</code> 概率得 <code>50</code> 元，那你买一张彩票的期望收益就是 <code>0.9×0 + 0.1×50 = 5 元</code>。第 3 章注意力机制最后一步“按 Softmax 百分比权重抽取各个词的 <code>V</code> 向量加起来”，在数学上就叫求<strong>期望向量（加权平均）</strong>！</li>
+    <li><strong>交叉熵（Cross-Entropy）——“衡量模型猜的概率离标准答案差多远的惊吓度扣分尺”</strong>：<br>
+    训练时，已知标准答案的下一个词是<strong>“沸腾”（真实概率 100%）</strong>。怎么给模型的预测打扣分？用的就是<strong>交叉熵公式：<code>扣分 = -ln(模型给正确答案猜的概率)</code></strong>：
+      <ul>
+        <li>如果模型很聪明，猜“沸腾”的概率是 <strong><code>90% (0.9)</code></strong> → 交叉熵扣分 <code>-ln(0.9) ≈ <strong>0.10 分</strong></code>（扣分极少，表扬！）；</li>
+        <li>如果模型胡猜，给“沸腾”只分了 <strong><code>1% (0.01)</code></strong> 的概率 → 交叉熵扣分 <code>-ln(0.01) ≈ <strong>4.60 分</strong></code>（猜得越离谱，扣分呈指数级暴涨重罚！）。</li>
+      </ul>
+    </li>
+  </ul>
+
+  <h2>1.5 拼图五：梯度下降和损失函数 <span class="en">Gradient Descent &amp; Loss Function</span></h2>
+  <p>把 1.3 节和 1.4 节合在一起，你就彻底看懂了神经网络是怎么“学会思考”的（对照图 1-2 左下角）：</p>
+  <ul>
+    <li><strong>损失函数（Loss Function）</strong>：就是用 1.4 节的<strong>交叉熵</strong>算出来的“模型当前一共猜错了多少分”。把所有参数比作地理坐标，Loss 就是你脚下的<strong>山坡海拔高度</strong>——猜得越准，海拔越低；我们的终极目标就是走到<strong>海拔最低的山谷谷底（Loss 最小）</strong>。</li>
+    <li><strong>梯度下降（Gradient Descent）</strong>：既然 1.3 节算出的<strong>梯度</strong>指向脚下最陡的<strong>上坡</strong>方向，那我们只需要<strong>反着梯度的方向（往最陡的下坡方向）迈出一小步</strong>，把所有矩阵参数轻轻改写一点点（这一步迈多大叫<strong>学习率 Learning Rate</strong>）。重复“猜词 → 算交叉熵 Loss → 链式法则算梯度 → 反着梯度往下迈一步”几十万次，模型就从满嘴乱码进化成了绝顶聪明的 AI！</li>
+  </ul>
+
+  <h2>1.6 拼图六：浮点数和数值稳定性基础 <span class="en">Floating-Point Numbers &amp; Numerical Stability</span></h2>
+  <p>最后这一块拼图，是纯数学书里绝不会讲、但身为客户端开发者的你一定一听就懂的<strong>计算机底层避坑铁律</strong>（对照图 1-2 右下角）：</p>
+  <p>在真实数学世界里，数字可以无限大、也可以无限小；但在计算机内存和显卡里，每一个小数都是装在固定宽度的二进制小盒子里的——这就是<strong>浮点数（Floating-Point，如 32 位的 <code>FP32</code>，或大模型最常用的 16 位半精度 <code>FP16 / BF16</code>）</strong>。</p>
+  <ul>
+    <li><strong>什么是上溢爆表（Overflow）与下溢归零（Underflow）？</strong><br>
+    以常用的 <code>FP16</code> 浮点数盒子为例，它最大只能装下 <strong><code>65,504</code></strong> 这个数！一旦计算过程中某个数字超过了 65,504，盒子就会当场撑爆，变成 <strong><code>Inf</code>（无穷大）</strong>，紧接着下一步加减乘除就会全部变成 <strong><code>NaN</code>（Not a Number，无效数字）</strong>，整个模型瞬间崩溃死机！反过来，如果一个正数小到了 <code>0.00000006</code> 以下，盒子装不下这么细的精度，就会直接被抹成 <strong><code>0</code></strong>（叫下溢 Underflow，导致除零错误或梯度彻底断流）。</li>
+    <li><strong>为什么这件事直接决定了 Transformer 的两大核心架构设计？</strong>
+      <ol>
+        <li><strong>解开了第 3 章“为什么要除以 <code>√d_k</code>”之谜</strong>：两个长度为 512 维的向量做内积（512 对数字相乘再相加），累加出来的总分很容易冲到 <code>100</code> 以上。如果直接拿 <code>100</code> 去算 Softmax 的第一步 <code>e¹⁰⁰</code>，结果高达 <code>2.6 × 10⁴³</code>，<strong>当场就会让浮点数盒子上溢爆表（NaN）</strong>！哪怕用大盒子勉强装下，最大的那个数也会吃掉 <code>99.99999%</code> 的概率，其余词全变 <code>0%</code>。所以必须在算完内积后<strong>立刻除以 <code>√d_k</code></strong>，把分数稳稳压回 <code>[-10, +10]</code> 的安全区！</li>
+        <li><strong>解开了第 4 章“为什么每层都要加归一化（LayerNorm）”之谜</strong>：信号要连续穿过几十层矩阵乘法和加法，如果不加控制，数字就会像复利滚雪球一样越乘越大（爆表）或越乘越小（归零）。<strong>每层出口加一道 LayerNorm 稳压器，就是强制把每一层的浮点数重新拉回均值 0、大小约在 <code>[-1, +1]</code> 的黄金安全区！</strong></li>
+      </ol>
+    </li>
+  </ul>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记（6 Minimal Math Building Blocks）</div>
+    <ul>
+      <li><strong>矩阵与转置</strong>：向量是单行属性数组，矩阵是二维表格；<strong>转置（<code>Aᵀ</code>）</strong>是把横表竖过来，为了让两张表能对上形状做乘法（中间维度消消乐）；<strong>广播</strong>是小表自动复印对齐大表。</li>
+      <li><strong>内积、范数与 Softmax</strong>：<strong>内积</strong>相乘相加测箭头方向像不像；<strong>范数</strong>用勾股定理量箭头长度；<strong>Softmax</strong> 用 <code>eˣ / 总和</code> 把正负打分变成加总 100% 的概率。</li>
+      <li><strong>梯度、交叉熵与数值稳定</strong>：<strong>交叉熵</strong>给猜错的概率打扣分（Loss），<strong>链式法则</strong>把责任反向传回每一层算出<strong>梯度</strong>，<strong>梯度下降</strong>顺着下坡改参数；除以 <code>√d_k</code> 和加 <code>Norm</code> 则是为了防止<strong>浮点数上溢爆表（NaN）</strong>！</li>
+    </ul>
+  </div>
+</section>

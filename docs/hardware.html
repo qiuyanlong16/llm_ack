@@ -1,0 +1,2508 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 部署硬件识卡与避坑指南 · 专治硬件脸盲</title>
+  <meta name="description" content="专治硬件脸盲的 AI 模型部署硬件指南：N卡/A卡/I卡/Apple Silicon、CPU与整机避坑、5步纸面验机法、1200元 P100 真单拆解与 Windows/Linux 差异。">
+  <style>
+/* ==========================================================================
+   LLM 轻量学习手册 · Web & GitHub Pages 响应式电子书样式表
+   Supports Light (Paper), Sepia (护眼纸质), and Dark (夜间) themes + Mobile
+   ========================================================================== */
+
+:root {
+  --bg: #F4F6F9;
+  --paper: #FFFFFF;
+  --sidebar-bg: #FFFFFF;
+  --ink: #1A202C;
+  --ink-muted: #4A5568;
+  --ink-light: #64748B;
+  --navy: #1E3A5F;
+  --navy-soft: #2B4C7E;
+  --navy-tint: #EFF4FA;
+  --teal: #0F766E;
+  --teal-tint: #F0FDFA;
+  --amber: #B45309;
+  --amber-tint: #FFFBEB;
+  --surface: #F8FAFC;
+  --border: #CBD5E1;
+  --border-light: #E2E8F0;
+  --code-bg: #F1F5F9;
+  --shadow: 0 2px 14px rgba(15, 23, 42, 0.06);
+  --font-serif: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', Georgia, serif;
+  --font-sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'Consolas', 'JetBrains Mono', 'SFMono-Regular', monospace;
+  --sidebar-w: 280px;
+  --topbar-h: 54px;
+  --base-font: 16px;
+}
+
+[data-theme="sepia"] {
+  --bg: #ECE5D8;
+  --paper: #FBF7EE;
+  --sidebar-bg: #F6F0E3;
+  --ink: #2C241B;
+  --ink-muted: #5C4F40;
+  --ink-light: #7D6E5D;
+  --surface: #F4EDE0;
+  --navy-tint: #EAEFF5;
+  --teal-tint: #EAF5F2;
+  --amber-tint: #FAF1DB;
+  --border: #D5C8B3;
+  --border-light: #E5DAC7;
+  --code-bg: #EFE7D8;
+}
+
+[data-theme="dark"] {
+  --bg: #0B1120;
+  --paper: #111827;
+  --sidebar-bg: #0F172A;
+  --ink: #E2E8F0;
+  --ink-muted: #CBD5E1;
+  --ink-light: #94A3B8;
+  --navy: #93C5FD;
+  --navy-soft: #60A5FA;
+  --navy-tint: #172554;
+  --teal: #2DD4BF;
+  --teal-tint: #0D2F2E;
+  --amber: #FBBF24;
+  --amber-tint: #2B2110;
+  --surface: #1E293B;
+  --border: #334155;
+  --border-light: #1E293B;
+  --code-bg: #1E293B;
+  --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+}
+
+* { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  font-size: var(--base-font);
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  line-height: 1.78;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+/* Top Progress Bar */
+.progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 0%;
+  background: linear-gradient(90deg, #1E3A5F, #0F766E, #D97706);
+  z-index: 1200;
+  transition: width 0.08s linear;
+}
+
+/* Top Navigation Bar */
+.topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--topbar-h);
+  background: var(--sidebar-bg);
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  z-index: 1000;
+  font-family: var(--font-sans);
+  box-shadow: 0 1px 6px rgba(15, 23, 42, 0.04);
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.menu-btn {
+  display: none;
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  color: var(--navy);
+  font-weight: 800;
+  font-size: 15.5px;
+}
+
+.brand-badge {
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--teal-tint);
+  color: var(--teal);
+  border: 1px solid var(--teal);
+  padding: 1px 7px;
+  border-radius: 99px;
+}
+
+.topbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ctrl-btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s ease;
+}
+
+.ctrl-btn:hover {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+
+.ctrl-btn.primary {
+  background: #1E3A5F;
+  border-color: #1E3A5F;
+  color: #FFFFFF;
+}
+.ctrl-btn.primary:hover {
+  background: #0F766E;
+  border-color: #0F766E;
+  color: #FFFFFF;
+}
+
+/* Sidebar Navigation */
+.sidebar {
+  position: fixed;
+  top: var(--topbar-h);
+  left: 0;
+  bottom: 0;
+  width: var(--sidebar-w);
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border-light);
+  overflow-y: auto;
+  padding: 16px 14px 40px 14px;
+  font-family: var(--font-sans);
+  z-index: 900;
+  transition: transform 0.22s ease;
+}
+
+.search-wrap {
+  position: relative;
+  margin-bottom: 14px;
+}
+
+.search-input {
+  width: 100%;
+  padding: 8px 30px 8px 11px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  outline: none;
+}
+
+.search-input:focus {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.15);
+}
+
+.search-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: var(--ink-light);
+  cursor: pointer;
+  font-size: 14px;
+  display: none;
+}
+
+.search-results {
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--ink-muted);
+  display: none;
+}
+
+.search-hit {
+  display: block;
+  padding: 6px 8px;
+  margin-top: 4px;
+  border-radius: 5px;
+  background: var(--surface);
+  border: 1px solid var(--border-light);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.search-hit:hover { border-color: var(--teal); }
+.search-hit mark {
+  background: #FDE68A;
+  color: #1A202C;
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
+.nav-part {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--teal);
+  letter-spacing: 0.4px;
+  margin: 14px 0 6px 8px;
+  text-transform: uppercase;
+}
+
+.nav-link {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  text-decoration: none;
+  color: var(--ink-muted);
+  font-size: 13px;
+  line-height: 1.4;
+  margin-bottom: 2px;
+  transition: all 0.14s ease;
+}
+
+.nav-link:hover {
+  background: var(--surface);
+  color: var(--navy);
+}
+
+.nav-link.active {
+  background: var(--navy-tint);
+  color: var(--navy);
+  font-weight: 700;
+  border-left: 3px solid var(--teal);
+}
+
+.nav-num {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--teal);
+  min-width: 28px;
+}
+
+/* Main Content Container */
+.main-wrap {
+  margin-left: var(--sidebar-w);
+  padding: calc(var(--topbar-h) + 28px) 28px 64px 28px;
+  display: flex;
+  justify-content: center;
+}
+
+.book-container {
+  width: 100%;
+  max-width: 900px;
+}
+
+/* Book Cards (Each Cover / Preface / Chapter sits on a crisp paper sheet) */
+.cover-page, .front-section, .chapter {
+  background: var(--paper);
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  padding: 38px 46px 40px 46px;
+  margin-bottom: 28px;
+  position: relative;
+  overflow: hidden;
+  scroll-margin-top: calc(var(--topbar-h) + 18px);
+}
+
+/* Cover Styling */
+.cover-top-bar {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 7px;
+  background: linear-gradient(90deg, #1E3A5F 0%, #0F766E 65%, #D97706 100%);
+}
+.cover-side-accent {
+  position: absolute;
+  top: 7px; left: 0; bottom: 0;
+  width: 6px;
+  background: #1E3A5F;
+}
+
+.cover-kicker {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--teal);
+  margin-bottom: 10px;
+}
+
+.cover-title {
+  font-family: var(--font-sans);
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--navy);
+  margin: 0 0 10px 0;
+}
+
+.cover-subtitle-zh {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  margin: 0 0 6px 0;
+}
+
+.cover-subtitle-en {
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  color: var(--ink-light);
+  margin: 0 0 18px 0;
+}
+
+.cover-rule {
+  width: 72px;
+  height: 4px;
+  background: var(--teal);
+  margin-bottom: 20px;
+  border-radius: 2px;
+}
+
+.cover-hero {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #FFFFFF;
+  padding: 14px;
+  margin: 14px 0 22px 0;
+}
+
+.cover-pillars {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 14px 0 24px 0;
+}
+
+.cover-pillar {
+  border-top: 3px solid var(--navy);
+  padding-top: 10px;
+  font-family: var(--font-sans);
+}
+.cover-pillar.teal { border-top-color: var(--teal); }
+.cover-pillar.amber { border-top-color: var(--amber); }
+
+.cover-pillar-num { font-size: 11px; font-weight: 700; color: var(--ink-light); }
+.cover-pillar-title { font-size: 14.5px; font-weight: 700; color: var(--ink); margin: 4px 0; }
+.cover-pillar-desc { font-size: 12.5px; line-height: 1.55; color: var(--ink-muted); }
+
+.cover-footer {
+  border-top: 1px solid var(--border-light);
+  padding-top: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: var(--ink-light);
+}
+
+.cover-badges { display: flex; gap: 8px; flex-wrap: wrap; }
+.cover-badge {
+  background: var(--navy-tint);
+  color: var(--navy);
+  border: 1px solid var(--border);
+  padding: 3px 10px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.cover-edition { font-weight: 600; color: var(--ink-muted); }
+
+/* TOC inside Front Matter */
+.toc-part-title {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--teal);
+  margin: 18px 0 8px 0;
+  padding-bottom: 4px;
+  border-bottom: 1.5px solid var(--teal-tint);
+}
+.toc-list { list-style: none; padding: 0; margin: 0; }
+.toc-item {
+  display: grid;
+  grid-template-columns: 62px 1fr auto;
+  gap: 10px;
+  align-items: baseline;
+  padding: 8px 8px;
+  border-bottom: 1px dotted var(--border);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+.toc-item:hover { background: var(--surface); }
+.toc-ch-num { font-weight: 700; color: var(--navy); }
+.toc-ch-title { font-weight: 600; color: var(--ink); }
+.toc-ch-en { font-size: 12px; color: var(--ink-light); margin-left: 6px; }
+.toc-ch-tags { font-size: 11.5px; color: var(--ink-light); }
+
+/* Chapter Headers & Typography */
+.chapter-header {
+  border-left: 4px solid var(--navy);
+  padding: 4px 0 6px 16px;
+  margin-bottom: 20px;
+  background: linear-gradient(90deg, var(--navy-tint) 0%, transparent 80%);
+  border-radius: 0 6px 6px 0;
+}
+
+.chapter-part-label {
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--teal);
+  letter-spacing: 0.8px;
+  margin-bottom: 4px;
+}
+
+h1.chapter-title {
+  font-family: var(--font-sans);
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--navy);
+  line-height: 1.3;
+  margin: 0 0 4px 0;
+}
+
+.chapter-subtitle-en {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--ink-light);
+  margin: 0;
+}
+
+h2 {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--navy);
+  margin: 26px 0 12px 0;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--border-light);
+}
+h2 .en { font-size: 13px; font-weight: 500; color: var(--ink-light); margin-left: 6px; }
+
+h3 {
+  font-family: var(--font-sans);
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 18px 0 8px 0;
+}
+
+p { margin: 0 0 12px 0; }
+ul, ol { margin: 0 0 14px 0; padding-left: 22px; }
+li { margin-bottom: 6px; }
+strong { font-weight: 700; }
+
+.term { font-family: var(--font-sans); font-weight: 700; color: var(--navy); }
+.term-en { font-family: var(--font-sans); font-size: 0.9em; color: var(--teal); font-weight: 500; }
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  background: var(--code-bg);
+  color: var(--ink);
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border-light);
+}
+
+/* Callouts, Formulas & Summary Boxes */
+.box {
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin: 16px 0;
+}
+.box-title {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 700;
+  margin: 0 0 6px 0;
+}
+.box p:last-child, .box ul:last-child, .box ol:last-child { margin-bottom: 0; }
+
+.box-concept { background: var(--navy-tint); border-left: 4px solid var(--navy); }
+.box-concept .box-title { color: var(--navy); }
+.box-tip { background: var(--teal-tint); border-left: 4px solid var(--teal); }
+.box-tip .box-title { color: var(--teal); }
+.box-warn { background: var(--amber-tint); border-left: 4px solid var(--amber); }
+.box-warn .box-title { color: var(--amber); }
+
+.box-formula {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--navy-soft);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.65;
+  padding: 12px 16px;
+  margin: 14px 0;
+  overflow-x: auto;
+}
+.box-formula .formula-label {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--navy);
+  display: block;
+  margin-bottom: 5px;
+}
+.box-formula .formula-note {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  display: block;
+  margin-top: 6px;
+}
+
+.chapter-summary {
+  background: var(--teal-tint);
+  border: 1px solid var(--teal);
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin-top: 22px;
+}
+.chapter-summary-title {
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--teal);
+  margin-bottom: 8px;
+}
+.chapter-summary ul {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 13.8px;
+  line-height: 1.65;
+}
+
+/* Tables */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 14px 0 18px 0;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.55;
+  margin: 14px 0 18px 0;
+}
+
+thead th {
+  background: #1E3A5F;
+  color: #FFFFFF;
+  font-weight: 600;
+  text-align: left;
+  padding: 9px 11px;
+  border: 1px solid #1E3A5F;
+}
+
+tbody td {
+  padding: 8px 11px;
+  border: 1px solid var(--border-light);
+  vertical-align: top;
+}
+
+tbody tr:nth-child(even) {
+  background: var(--surface);
+}
+
+td.num, th.num {
+  text-align: right;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+/* Figures & Diagrams (Keep crisp light canvas in Dark Mode so SVG colors stay legible!) */
+.figure {
+  margin: 18px 0 22px 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #FFFFFF;
+  padding: 14px 16px 12px 16px;
+  cursor: zoom-in;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.figure:hover {
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.1);
+}
+.figure svg { width: 100%; height: auto; display: block; }
+.figure-caption {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  color: #4A5568;
+  text-align: center;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #E2E8F0;
+}
+.figure-caption strong { color: #1E3A5F; }
+
+/* Video Screenshot Grids */
+.shot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin: 16px 0 20px 0;
+}
+.shot-grid.four {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.shot-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.shot-card img {
+  max-width: 100%;
+  max-height: 290px;
+  height: auto;
+  border-radius: 6px;
+  cursor: zoom-in;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+}
+.shot-grid.four .shot-card img { max-height: 210px; }
+.shot-cap {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+  margin-top: 8px;
+  text-align: center;
+}
+.shot-cap strong { color: var(--navy); }
+
+/* Cards & Grids */
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 14px 0;
+}
+
+.mini-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  background: var(--surface);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.mini-card h4 { font-size: 14.5px; color: var(--navy); margin: 0 0 8px 0; }
+.mini-card ul { margin: 0; padding-left: 18px; }
+
+.kv-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 16px 0 20px 0;
+}
+.kv-card {
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--navy);
+  border-radius: 8px;
+  padding: 12px 10px;
+  background: var(--surface);
+  text-align: center;
+  font-family: var(--font-sans);
+}
+.kv-card.teal { border-top-color: var(--teal); }
+.kv-card.amber { border-top-color: var(--amber); }
+.kv-val { font-family: var(--font-mono); font-size: 18px; font-weight: 800; color: var(--navy); }
+.kv-card.teal .kv-val { color: var(--teal); }
+.kv-card.amber .kv-val { color: var(--amber); }
+.kv-lbl { font-size: 12px; color: var(--ink-muted); margin-top: 4px; }
+
+/* Appendix A Cheat Grid */
+.cheat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 14px 0 20px 0;
+}
+.cheat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--navy-soft);
+  border-radius: 6px;
+  padding: 12px 14px;
+  font-family: var(--font-mono);
+  font-size: 12.8px;
+  line-height: 1.6;
+}
+.cheat-card .formula-label {
+  font-family: var(--font-sans);
+  font-size: 13.2px;
+  font-weight: 700;
+  color: var(--navy);
+  display: block;
+  margin-bottom: 5px;
+}
+.cheat-card .sub-note {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: var(--ink-muted);
+  display: block;
+  margin-top: 5px;
+}
+
+.glossary-table td:first-child { font-weight: 700; color: var(--navy); white-space: nowrap; }
+.glossary-table td:nth-child(2) { color: var(--teal); font-weight: 600; white-space: nowrap; }
+
+/* Interactive Checklist */
+.checklist { list-style: none; padding-left: 2px; }
+.checklist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+.checklist li input[type="checkbox"] {
+  margin-top: 5px;
+  accent-color: #0F766E;
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.checklist li.done-item {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+
+.notes-box {
+  margin-top: 20px;
+  border: 1.5px dashed var(--border);
+  border-radius: 8px;
+  padding: 16px 18px;
+  background: var(--surface);
+}
+.notes-title { font-family: var(--font-sans); font-size: 14px; font-weight: 700; color: var(--navy); margin-bottom: 10px; }
+.desk-textarea {
+  width: 100%;
+  min-height: 120px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.65;
+  resize: vertical;
+}
+.note-line { display: none; }
+
+.colophon {
+  margin-top: 24px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-light);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: var(--ink-light);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+/* Modal (Lightbox & Quick VRAM/Speed Calculator) */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.72);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  padding: 20px;
+}
+.modal-backdrop.open { display: flex; }
+
+.lightbox-content {
+  max-width: 94vw;
+  max-height: 90vh;
+  background: #FFFFFF;
+  border-radius: 10px;
+  padding: 16px;
+  overflow: auto;
+  position: relative;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+}
+.lightbox-content img { max-width: 88vw; max-height: 82vh; display: block; margin: 0 auto; }
+.lightbox-content svg { width: min(1050px, 88vw); height: auto; display: block; }
+
+.calc-modal {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  width: min(500px, 95vw);
+  padding: 22px 24px;
+  font-family: var(--font-sans);
+  box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+}
+.calc-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-light);
+}
+.calc-header h3 { margin: 0; color: var(--navy); font-size: 16px; }
+.calc-close {
+  background: none; border: none; font-size: 20px; color: var(--ink-light); cursor: pointer;
+}
+.calc-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.calc-field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+.calc-field input, .calc-field select {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+}
+.calc-output {
+  background: var(--teal-tint);
+  border: 1px solid var(--teal);
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.75;
+}
+.calc-output strong { color: var(--teal); font-family: var(--font-mono); font-size: 14.5px; }
+
+/* Responsive Mobile Layout */
+@media (max-width: 960px) {
+  .menu-btn { display: inline-flex; }
+  .sidebar { transform: translateX(-100%); box-shadow: 4px 0 20px rgba(0,0,0,0.18); }
+  .sidebar.open { transform: translateX(0); }
+  .main-wrap { margin-left: 0; padding: calc(var(--topbar-h) + 16px) 12px 48px 12px; }
+  .cover-page, .front-section, .chapter { padding: 22px 18px 26px 18px; border-radius: 8px; }
+  .cover-title { font-size: 28px; }
+  .cover-pillars, .two-col, .cheat-grid, .kv-row { grid-template-columns: 1fr; }
+  .shot-grid, .shot-grid.four { grid-template-columns: repeat(2, 1fr); }
+  .toc-item { grid-template-columns: 56px 1fr; }
+  .toc-ch-tags { display: none; }
+  .brand-badge { display: none; }
+}
+
+@media print {
+  .topbar, .sidebar, .progress-bar, .modal-backdrop { display: none !important; }
+  .main-wrap { margin: 0; padding: 0; }
+  .cover-page, .front-section, .chapter { box-shadow: none; border: none; page-break-after: always; padding: 12mm; }
+}
+
+
+.companion-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--teal);
+  background: var(--teal-tint);
+  border: 1px solid var(--teal);
+  border-radius: 6px;
+  padding: 5px 10px;
+  transition: opacity 0.15s ease;
+}
+.companion-pill:hover { opacity: 0.85; }
+.nav-companion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 10px 6px 10px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--navy);
+  background: var(--navy-tint);
+  border: 1px solid var(--border);
+}
+.nav-companion:hover { border-color: var(--navy); }
+
+  </style>
+</head>
+<body>
+  <div class="progress-bar" id="progressBar"></div>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-btn" id="menuBtn" aria-label="目录">☰</button>
+      <a class="brand" href="#cover">
+        <span>🖥️ AI 硬件识卡与避坑指南</span>
+        <span class="brand-badge">姊妹篇 · 互动电子书</span>
+      </a>
+    </div>
+    <div class="topbar-controls">
+      <a class="companion-pill" href="index.html" title="切换到大模型原理学习手册">📘 大模型原理手册</a>
+      <a class="companion-pill" href="transformer.html" title="切换到《图解 Transformer：从数学地基到全流程原理》">⚡ 图解 Transformer</a>
+      <button class="ctrl-btn" id="calcBtn" title="显卡纸面验机速算器">🧮 纸面验机</button>
+      <button class="ctrl-btn" id="fontDec" title="缩小字号">A-</button>
+      <button class="ctrl-btn" id="fontInc" title="放大字号">A+</button>
+      <button class="ctrl-btn" id="themeBtn" title="切换主题">☀️ 纸白</button>
+      <button class="ctrl-btn primary" onclick="window.print()" title="打印或另存 PDF">🖨️ 打印</button>
+    </div>
+  </header>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="search-wrap">
+      <input type="text" class="search-input" id="searchInput" placeholder="搜索显卡/CPU/避坑（按 / 聚焦）...">
+      <button class="search-clear" id="searchClear" aria-label="清空">×</button>
+    </div>
+    <div class="search-results" id="searchResults"></div>
+
+    <a class="nav-companion" href="index.html">📘 切换：《拆开大语言模型》主书 →</a>
+    <a class="nav-companion" href="transformer.html">⚡ 切换：《图解 Transformer》 →</a>
+
+    <a class="nav-link active" href="#cover"><span class="nav-num">封面</span><span>全书总览</span></a>
+    <a class="nav-link" href="#preface"><span class="nav-num">导读</span><span>为什么先治硬件脸盲</span></a>
+
+    <div class="nav-part">Part I · 底层分工与显卡识卡</div>
+    <a class="nav-link" href="#ch01"><span class="nav-num">01</span><span>AI 主机如何协同干活</span></a>
+    <a class="nav-link" href="#ch02"><span class="nav-num">02</span><span>N卡/A卡/I卡/苹果全解</span></a>
+
+    <div class="nav-part">Part II · 整机与纸面验机</div>
+    <a class="nav-link" href="#ch03"><span class="nav-num">03</span><span>CPU/主板/电源/散热避坑</span></a>
+    <a class="nav-link" href="#ch04"><span class="nav-num">04</span><span>5步纸面验机 &amp; P100真单</span></a>
+
+    <div class="nav-part">Part III · 系统差异与速查</div>
+    <a class="nav-link" href="#ch05"><span class="nav-num">05</span><span>Windows vs Linux 差异</span></a>
+    <a class="nav-link" href="#appendix"><span class="nav-num">附录</span><span>一页速查卡 &amp; 验机清单</span></a>
+  </aside>
+
+  <main class="main-wrap">
+    <article class="book-container">
+<!-- ======================================================================
+     COVER PAGE
+     ====================================================================== -->
+<section class="cover-page" id="cover">
+  <div class="cover-top-bar"></div>
+  <div class="cover-side-accent"></div>
+
+  <div>
+    <div class="cover-kicker">AI HARDWARE FIELD GUIDE · 模型部署硬件速查手册</div>
+    <h1 class="cover-title">AI 部署硬件识卡与避坑指南</h1>
+    <p class="cover-subtitle-zh">专治“硬件脸盲”：N 卡 / A 卡 / CPU / 整机装机、纸面验机与 Win/Linux 实战</p>
+    <p class="cover-subtitle-en">The Practical AI Hardware Guide: GPUs, CPUs, DIY Rigs, Paper Benchmarking &amp; OS Differences</p>
+    <div class="cover-rule"></div>
+
+    <div class="cover-hero">
+      <svg viewBox="0 0 760 220" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="arr-hwc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E"/>
+    </marker>
+  </defs>
+
+  <!-- Card 1: GPU -->
+  <rect x="10" y="20" width="164" height="178" rx="8" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="1.6"/>
+  <rect x="10" y="20" width="164" height="30" rx="8" fill="#1E3A5F"/>
+  <rect x="10" y="38" width="164" height="12" fill="#1E3A5F"/>
+  <text x="92" y="40" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">1. 显卡识卡 GPU</text>
+  <rect x="21" y="62" width="142" height="34" rx="4" fill="#EFF4FA" stroke="#93C5FD"/>
+  <text x="92" y="77" text-anchor="middle" fill="#1E3A5F" font-size="9.5" font-weight="700">N 卡 · CUDA 霸主</text>
+  <text x="92" y="90" text-anchor="middle" fill="#475569" font-size="8.0">RTX 消费 / P100·A100 计算卡</text>
+  <rect x="21" y="103" width="142" height="34" rx="4" fill="#FEF2F2" stroke="#FCA5A5"/>
+  <text x="92" y="118" text-anchor="middle" fill="#991B1B" font-size="9.5" font-weight="700">A 卡 · 大显存性价比</text>
+  <text x="92" y="131" text-anchor="middle" fill="#64748B" font-size="8.0">RX / MI300 · ROCm 生态差异</text>
+  <rect x="21" y="144" width="142" height="42" rx="4" fill="#F0FDFA" stroke="#5EEAD4"/>
+  <text x="92" y="160" text-anchor="middle" fill="#0F766E" font-size="9.2" font-weight="700">Apple 统一内存 / I 卡</text>
+  <text x="92" y="175" text-anchor="middle" fill="#475569" font-size="8.0">容量 · 带宽 · 架构精度铁三角</text>
+
+  <line x1="177" y1="109" x2="199" y2="109" stroke="#0F766E" stroke-width="2" marker-end="url(#arr-hwc)"/>
+
+  <!-- Card 2: CPU & Platform -->
+  <rect x="203" y="20" width="164" height="178" rx="8" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.6"/>
+  <rect x="203" y="20" width="164" height="30" rx="8" fill="#0F766E"/>
+  <rect x="203" y="38" width="164" height="12" fill="#0F766E"/>
+  <text x="285" y="40" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">2. CPU 与整机平台</text>
+  <rect x="214" y="62" width="142" height="34" rx="4" fill="#F0FDFA" stroke="#5EEAD4"/>
+  <text x="285" y="77" text-anchor="middle" fill="#0F766E" font-size="9.5" font-weight="700">酷睿/锐龙 vs 至强/霄龙</text>
+  <text x="285" y="90" text-anchor="middle" fill="#475569" font-size="8.0">PCIe 通道数 &amp; 内存通道带宽</text>
+  <rect x="214" y="103" width="142" height="34" rx="4" fill="#EFF4FA" stroke="#93C5FD"/>
+  <text x="285" y="118" text-anchor="middle" fill="#1E3A5F" font-size="9.5" font-weight="700">主板 / DDR3·4·5 / NVMe</text>
+  <text x="285" y="131" text-anchor="middle" fill="#475569" font-size="8.0">X99 魔改 · ECC 条 · 亮机卡</text>
+  <rect x="214" y="144" width="142" height="42" rx="4" fill="#FFFBEB" stroke="#F59E0B"/>
+  <text x="285" y="160" text-anchor="middle" fill="#92400E" font-size="9.2" font-weight="700">电源 &amp; 散热保命红线</text>
+  <text x="285" y="175" text-anchor="middle" fill="#64748B" font-size="8.0">计算卡无风扇改涡轮 · 防炸电源</text>
+
+  <line x1="370" y1="109" x2="392" y2="109" stroke="#0F766E" stroke-width="2" marker-end="url(#arr-hwc)"/>
+
+  <!-- Card 3: Paper Benchmark -->
+  <rect x="396" y="20" width="164" height="178" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.6"/>
+  <rect x="396" y="20" width="164" height="30" rx="8" fill="#B45309"/>
+  <rect x="396" y="38" width="164" height="12" fill="#B45309"/>
+  <text x="478" y="40" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">3. 纸面验机五步法</text>
+  <text x="408" y="72" fill="#1E3A5F" font-size="9.0" font-weight="700">① 显存容量：装不装得下？</text>
+  <text x="408" y="92" fill="#0F766E" font-size="9.0" font-weight="700">② 显存带宽：吐字快不快？</text>
+  <text x="408" y="112" fill="#B45309" font-size="9.0" font-weight="700">③ 架构精度：框架跑不跑？</text>
+  <text x="408" y="132" fill="#334155" font-size="9.0" font-weight="700">④ PCIe 互联：加载卡不卡？</text>
+  <text x="408" y="152" fill="#991B1B" font-size="9.0" font-weight="700">⑤ 木桶短板：电源散热扛得住？</text>
+  <rect x="407" y="162" width="142" height="24" rx="4" fill="#FFFBEB" stroke="#F59E0B"/>
+  <text x="478" y="178" text-anchor="middle" fill="#92400E" font-size="8.4" font-weight="700">附：1200元 P100 真单解剖</text>
+
+  <line x1="563" y1="109" x2="585" y2="109" stroke="#0F766E" stroke-width="2" marker-end="url(#arr-hwc)"/>
+
+  <!-- Card 4: OS & Deployment -->
+  <rect x="589" y="20" width="161" height="178" rx="8" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="1.6"/>
+  <rect x="589" y="20" width="161" height="30" rx="8" fill="#1E3A5F"/>
+  <rect x="589" y="38" width="161" height="12" fill="#1E3A5F"/>
+  <text x="669" y="40" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">4. Win vs Linux 实战</text>
+  <rect x="600" y="62" width="139" height="36" rx="4" fill="#EFF4FA" stroke="#93C5FD"/>
+  <text x="669" y="77" text-anchor="middle" fill="#1E3A5F" font-size="9.2" font-weight="700">Windows / WSL2</text>
+  <text x="669" y="91" text-anchor="middle" fill="#475569" font-size="8.0">WDDM 共享显存 · 日常方便</text>
+  <rect x="600" y="106" width="139" height="36" rx="4" fill="#F0FDFA" stroke="#5EEAD4"/>
+  <text x="669" y="121" text-anchor="middle" fill="#0F766E" font-size="9.2" font-weight="700">Linux (Ubuntu Server)</text>
+  <text x="669" y="135" text-anchor="middle" fill="#475569" font-size="8.0">vLLM · ROCm · 无头卡零折腾</text>
+  <rect x="600" y="150" width="139" height="36" rx="4" fill="#F1F5F9" stroke="#94A3B8"/>
+  <text x="669" y="165" text-anchor="middle" fill="#334155" font-size="8.8" font-weight="700">收货验机 5 条命令</text>
+  <text x="669" y="179" text-anchor="middle" fill="#64748B" font-size="7.8" font-family="'Consolas', 'Courier New', monospace">nvidia-smi · lspci · 烤机</text>
+</svg>
+    </div>
+
+    <div class="cover-pillars">
+      <div class="cover-pillar">
+        <div class="cover-pillar-num">PART I · 第 1–2 章</div>
+        <div class="cover-pillar-title">破除脸盲与显卡谱系</div>
+        <div class="cover-pillar-desc">看懂 AI 主机数据接力赛，先立四大芯片厂商与三大显卡形态全景，再掌握 N/A/I/Apple 命名规律、显存代数与架构精度生死线。</div>
+      </div>
+      <div class="cover-pillar teal">
+        <div class="cover-pillar-num">PART II · 第 3–4 章</div>
+        <div class="cover-pillar-title">CPU 六大件谱系与验机</div>
+        <div class="cover-pillar-desc">从主流厂商、产品线分类到后缀编码，系统拆解 CPU、主板、内存、硬盘、电源、散热怎么区分；用 5 步纸面验机法解剖 1200 元 P100 真单。</div>
+      </div>
+      <div class="cover-pillar amber">
+        <div class="cover-pillar-num">PART III · 第 5 章 &amp; 附录</div>
+        <div class="cover-pillar-title">系统差异与收货验机</div>
+        <div class="cover-pillar-desc">打通 Windows / WSL2 / Linux 在显存机制、驱动、vLLM/ROCm 与无头计算卡上的差异，附一页速查卡与验机命令。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cover-footer">
+    <div class="cover-badges">
+      <span class="cover-badge">专治硬件脸盲</span>
+      <span class="cover-badge">不买卡先算性能</span>
+      <span class="cover-badge">8 张原创图解 + 真单拆解</span>
+      <span class="cover-badge">独立 A4 打印版</span>
+    </div>
+    <div class="cover-edition">2026 实战版 · 《拆开大语言模型》姊妹篇</div>
+  </div>
+</section>
+
+<!-- ======================================================================
+     FRONT MATTER: PREFACE & TABLE OF CONTENTS
+     ====================================================================== -->
+<section class="front-section" id="preface">
+  <div class="chapter-header" style="margin-top:0; margin-bottom:2.6mm;">
+    <div class="chapter-part-label">PREFACE &amp; CONTENTS · 导读与全书目录</div>
+    <h1 class="chapter-title">为什么部署模型必须先治好“硬件脸盲”？</h1>
+    <p class="chapter-subtitle-en">How to Judge Any AI Machine on Paper Before Spending a Penny</p>
+  </div>
+
+  <p style="margin-bottom:2mm;">显卡动辄几千上万元，<strong>买回来试错根本不现实</strong>。但打开闲鱼、装机单或云厂商租卡页面，满屏的 <code>RTX 4060 Ti 16G</code>、<code>P100</code>、<code>RX 7900 XTX</code>、<code>E5-2673 v3</code>、<code>X99D3</code>、<code>PCIe 4.0 ×8</code> 让人瞬间脸盲。本手册不讲晦涩的电路原理，只教你<strong>拿到一张配置单时，如何 3 分钟看穿它的真实 AI 性能、能跑多大模型、每秒吐几个字、哪里会翻车</strong>。</p>
+
+  <div class="two-col" style="margin:2mm 0 2.6mm 0;">
+    <div class="mini-card">
+      <h4>🧠 这本书怎么帮你治“脸盲”？</h4>
+      <ul>
+        <li><strong>用规律代替死记</strong>：显卡和 CPU 型号都有固定编码规则，看懂前缀与数字位就能推算强弱。</li>
+        <li><strong>只抓 AI 关心的指标</strong>：游戏帧率≠AI 速度，记住“容量 × 带宽 × 架构精度”铁三角。</li>
+        <li><strong>真单实战解剖</strong>：直接拆解一张 1200 元 P100+E5 配置单，红绿灯标出亮点与炸机雷区。</li>
+      </ul>
+    </div>
+    <div class="mini-card">
+      <h4>🔗 与《拆开大语言模型》的分工</h4>
+      <ul>
+        <li><strong>《拆开大语言模型》</strong>讲软件与算法：权重、Transformer、KV Cache、量化格式与推理引擎。</li>
+        <li><strong>本手册（硬件姊妹篇）</strong>讲物理承载：N/A/I/Apple 芯片、CPU/主板/电源/散热、纸面验机与 Win/Linux 系统差异。</li>
+        <li>两本独立排版、互不混杂，网页版可一键来回跳转。</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 style="margin:2.6mm 0 1.4mm 0;">全书目录 <span class="en">Table of Contents</span></h2>
+
+  <div class="toc-part-title">第一部分 · 底层分工与显卡识卡（Part I: Rig Anatomy &amp; GPUs）</div>
+  <ul class="toc-list">
+    <li class="toc-item">
+      <span class="toc-ch-num">第 1 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">破除硬件脸盲——AI 主机是如何协同干活的？</span><span class="toc-ch-en">AI Rig Dataflow &amp; Golden Triangle</span></span>
+      <span class="toc-ch-tags">SSD · RAM · PCIe · VRAM · 铁三角</span>
+    </li>
+    <li class="toc-item">
+      <span class="toc-ch-num">第 2 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">显卡（GPU）识卡大全——四大厂商、三大产品线与命名解码体系</span><span class="toc-ch-en">NVIDIA, AMD, Intel &amp; Apple Silicon: Taxonomy &amp; Decoders</span></span>
+      <span class="toc-ch-tags">厂商谱系 · 命名规律 · 显存代数 · 架构天梯</span>
+    </li>
+  </ul>
+
+  <div class="toc-part-title">第二部分 · 整机配件与纸面验机（Part II: CPUs, Parts &amp; Paper Audit）</div>
+  <ul class="toc-list">
+    <li class="toc-item">
+      <span class="toc-ch-num">第 3 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">CPU 与整机核心配件——主流厂商、系列分级与六大件区分指南</span><span class="toc-ch-en">CPUs, Chipsets, ECC RAM, NVMe, PSU &amp; Cooling Taxonomy</span></span>
+      <span class="toc-ch-tags">CPU三大层级 · 逐位解码 · 主板/内存/硬盘/电源区分</span>
+    </li>
+    <li class="toc-item">
+      <span class="toc-ch-num">第 4 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">不买卡也能测！5 步纸面验机法与 1200 元 P100 真单拆解</span><span class="toc-ch-en">5-Step Paper Benchmark &amp; Real Build Teardown</span></span>
+      <span class="toc-ch-tags">纸面算速 · P100 真单解剖 · 四档预算方案</span>
+    </li>
+  </ul>
+
+  <div class="toc-part-title">第三部分 · 操作系统与收货速查（Part III: OS &amp; Cheat Sheet）</div>
+  <ul class="toc-list">
+    <li class="toc-item">
+      <span class="toc-ch-num">第 5 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">Windows vs Linux——AI 模型部署系统差异全解</span><span class="toc-ch-en">Windows Native, WSL2 &amp; Linux Server</span></span>
+      <span class="toc-ch-tags">WDDM · WSL2 暗坑 · 无头计算卡 · vLLM</span>
+    </li>
+    <li class="toc-item">
+      <span class="toc-ch-num">附　录</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">硬件识卡一页速查卡 &amp; 收货验机命令清单</span><span class="toc-ch-en">One-Page Cheat Sheet &amp; Verification Checklist</span></span>
+      <span class="toc-ch-tags">命名口诀 · 5 条验机命令 · 防矿卡自检</span>
+    </li>
+  </ul>
+</section>
+
+<section class="chapter" id="ch01">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART I · 第一部分：底层分工与显卡识卡</div>
+    <h1 class="chapter-title" data-running="第 1 章 · AI 主机如何协同干活">第 1 章：破除“硬件脸盲”——AI 主机是如何协同干活的？</h1>
+    <p class="chapter-subtitle-en">How an AI Machine Works Together: Dataflow, Bottlenecks &amp; The Golden Triangle</p>
+  </div>
+
+  <p>很多人记不住显卡和 CPU 的区别，根本原因不是记性差，而是<strong>把每个配件当成孤立的名词在死记硬背</strong>。只要先看懂一台电脑在运行大模型时，数据是怎么从硬盘一路冲到显卡并吐出文字的，所有硬件参数瞬间就有了物理意义。</p>
+
+  <h2>1.1 模型运行的硬件接力赛 <span class="en">Hardware Dataflow</span></h2>
+  <p>当你敲下回车键，启动一个 10 GB 的大模型（例如 Qwen-14B Q4）并向它提问时，机箱里的配件会按严格顺序完成一场四棒接力赛：</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 250" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="arr-rig" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E3A5F"/>
+    </marker>
+    <marker id="arr-hot" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Title strip -->
+  <text x="380" y="18" text-anchor="middle" fill="#1E3A5F" font-size="11.5" font-weight="700">模型运行时的硬件接力赛：数据从硬盘到吐字经过了哪几道门？</text>
+
+  <!-- Stage 1: SSD -->
+  <rect x="12" y="34" width="132" height="126" rx="7" fill="#F8FAFC" stroke="#64748B" stroke-width="1.4"/>
+  <rect x="12" y="34" width="132" height="26" rx="7" fill="#475569"/>
+  <rect x="12" y="50" width="132" height="10" fill="#475569"/>
+  <text x="78" y="52" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700">① 固态硬盘 SSD</text>
+  <text x="78" y="80" text-anchor="middle" fill="#1E293B" font-size="9.5" font-weight="700">模型仓库</text>
+  <text x="78" y="96" text-anchor="middle" fill="#475569" font-size="8.3">存 .gguf / .safetensors</text>
+  <rect x="22" y="108" width="112" height="22" rx="4" fill="#E2E8F0"/>
+  <text x="78" y="123" text-anchor="middle" fill="#334155" font-size="8.5" font-family="'Consolas', 'Courier New', monospace" font-weight="700">3–7 GB/s (NVMe)</text>
+  <text x="78" y="148" text-anchor="middle" fill="#64748B" font-size="8.0">决定「启动加载」快慢</text>
+
+  <line x1="146" y1="97" x2="174" y2="97" stroke="#1E3A5F" stroke-width="2" marker-end="url(#arr-rig)"/>
+
+  <!-- Stage 2: CPU + System RAM -->
+  <rect x="178" y="34" width="188" height="126" rx="7" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.5"/>
+  <rect x="178" y="34" width="188" height="26" rx="7" fill="#1E3A5F"/>
+  <rect x="178" y="50" width="188" height="10" fill="#1E3A5F"/>
+  <text x="272" y="52" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700">② CPU + 系统内存 RAM</text>
+  <rect x="189" y="68" width="78" height="52" rx="5" fill="#FFFFFF" stroke="#93C5FD"/>
+  <text x="228" y="86" text-anchor="middle" fill="#1E3A5F" font-size="9.2" font-weight="700">CPU 大脑</text>
+  <text x="228" y="100" text-anchor="middle" fill="#475569" font-size="7.8">调度 / 分词</text>
+  <text x="228" y="112" text-anchor="middle" fill="#475569" font-size="7.8">提供 PCIe 通道</text>
+  <rect x="276" y="68" width="80" height="52" rx="5" fill="#FFFFFF" stroke="#93C5FD"/>
+  <text x="316" y="86" text-anchor="middle" fill="#1E3A5F" font-size="9.2" font-weight="700">内存 RAM</text>
+  <text x="316" y="100" text-anchor="middle" fill="#475569" font-size="7.8">中转站 / 兜底</text>
+  <text x="316" y="113" text-anchor="middle" fill="#0F766E" font-size="7.8" font-family="'Consolas', 'Courier New', monospace" font-weight="700">40–90 GB/s</text>
+  <text x="272" y="144" text-anchor="middle" fill="#334155" font-size="8.1">建议容量 ≥ 显存 × 1.5~2（防加载卡死）</text>
+
+  <!-- Stage 3: PCIe Bridge -->
+  <line x1="368" y1="97" x2="438" y2="97" stroke="#B45309" stroke-width="2.5" marker-end="url(#arr-hot)"/>
+  <rect x="372" y="60" width="62" height="30" rx="4" fill="#FFFBEB" stroke="#F59E0B"/>
+  <text x="403" y="73" text-anchor="middle" fill="#92400E" font-size="8.2" font-weight="700">PCIe 通道</text>
+  <text x="403" y="85" text-anchor="middle" fill="#B45309" font-size="7.4" font-family="'Consolas', 'Courier New', monospace">16–64 GB/s</text>
+  <text x="403" y="114" text-anchor="middle" fill="#B45309" font-size="7.8" font-weight="700">最窄咽喉!</text>
+  <text x="403" y="126" text-anchor="middle" fill="#64748B" font-size="7.2">爆显存走这里</text>
+  <text x="403" y="137" text-anchor="middle" fill="#64748B" font-size="7.2">速度瞬间腰斩</text>
+
+  <!-- Stage 4: GPU -->
+  <rect x="442" y="34" width="306" height="126" rx="7" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.8"/>
+  <rect x="442" y="34" width="306" height="26" rx="7" fill="#0F766E"/>
+  <rect x="442" y="50" width="306" height="10" fill="#0F766E"/>
+  <text x="595" y="52" text-anchor="middle" fill="#FFFFFF" font-size="10.2" font-weight="700">③ 显卡 GPU（AI 真正的主战场！）</text>
+
+  <rect x="454" y="68" width="136" height="58" rx="5" fill="#FFFFFF" stroke="#14B8A6"/>
+  <text x="522" y="85" text-anchor="middle" fill="#0F766E" font-size="9.5" font-weight="700">显存 VRAM</text>
+  <text x="522" y="100" text-anchor="middle" fill="#0F172A" font-size="8.4" font-family="'Consolas', 'Courier New', monospace" font-weight="700">300–3,350 GB/s</text>
+  <text x="522" y="115" text-anchor="middle" fill="#475569" font-size="7.8">容量决定装多大 · 带宽决定吐字快</text>
+
+  <rect x="600" y="68" width="136" height="58" rx="5" fill="#FFFFFF" stroke="#14B8A6"/>
+  <text x="668" y="85" text-anchor="middle" fill="#1E3A5F" font-size="9.5" font-weight="700">计算核心 Tensor Core</text>
+  <text x="668" y="100" text-anchor="middle" fill="#0F172A" font-size="8.4" font-family="'Consolas', 'Courier New', monospace" font-weight="700">FP16 / BF16 / FP8</text>
+  <text x="668" y="115" text-anchor="middle" fill="#475569" font-size="7.8">算力决定读题(Prefill)快慢与兼容</text>
+
+  <text x="595" y="146" text-anchor="middle" fill="#0F766E" font-size="8.3" font-weight="700">理想状态：模型权重 + KV Cache 100% 装进 VRAM，全程不跨 PCIe！</text>
+
+  <!-- Bottom foundation bar: Motherboard + PSU + Cooling -->
+  <rect x="12" y="176" width="736" height="62" rx="7" fill="#FFFBEB" stroke="#D97706" stroke-width="1.3"/>
+  <text x="380" y="195" text-anchor="middle" fill="#92400E" font-size="10" font-weight="700">④ 地基三件套（平时不起眼，一翻车就点不亮或烧机器）</text>
+  <rect x="26" y="204" width="224" height="24" rx="4" fill="#FFFFFF" stroke="#FCD34D"/>
+  <text x="138" y="220" text-anchor="middle" fill="#334155" font-size="8.4"><tspan font-weight="700" fill="#1E3A5F">主板</tspan>：决定插几张卡、BIOS 4G解码</text>
+  <rect x="264" y="204" width="228" height="24" rx="4" fill="#FFFFFF" stroke="#FCD34D"/>
+  <text x="378" y="220" text-anchor="middle" fill="#334155" font-size="8.4"><tspan font-weight="700" fill="#991B1B">电源 PSU</tspan>：瞬时峰值供电，绝不省这笔钱</text>
+  <rect x="506" y="204" width="228" height="24" rx="4" fill="#FFFFFF" stroke="#FCD34D"/>
+  <text x="620" y="220" text-anchor="middle" fill="#334155" font-size="8.4"><tspan font-weight="700" fill="#0F766E">散热</tspan>：计算卡无风扇必须配涡轮导风罩</text>
+</svg>
+    <div class="figure-caption"><strong>图 1-1</strong>　大模型加载与推理时的全机数据链路：SSD 决定启动加载，RAM 做中转，PCIe 是最窄咽喉，GPU 显存与核心才是主战场。</div>
+  </div>
+
+  <ul>
+    <li><strong>第一棒 · 固态硬盘（SSD）</strong>：模型平时以 <code>.gguf</code> 或 <code>.safetensors</code> 文件躺在硬盘里。普通机械硬盘（0.15 GB/s）加载 20 GB 模型要等 2 分钟；NVMe 固态（3–7 GB/s）只要 3–6 秒。<strong>一旦加载完成，推理吐字时硬盘几乎不参与工作</strong>（除非内存爆了被迫用 <code>mmap</code> 读盘）。</li>
+    <li><strong>第二棒 · CPU 与系统内存（RAM）</strong>：CPU 像项目经理，负责把模型文件从硬盘读进内存、把你的文字切成 Token、指挥任务调度。如果显卡显存装得下整个模型，<strong>CPU 平时其实很闲</strong>——这就是为什么一块 40 元的洋垃圾 E5 CPU 也能带动计算卡。</li>
+    <li><strong>第三棒 · PCIe 插槽（主板高速公路）</strong>：数据从内存搬进显卡显存必须走 PCIe 通道（16–64 GB/s）。<strong>模型完全装进显存时，PCIe 只在启动加载那几秒忙一下</strong>；但一旦显存装不下，权重被迫一部分留内存、一部分放显存，每吐一个字都要跨 PCIe 反复搬运，速度会瞬间暴跌 5–10 倍。</li>
+    <li><strong>第四棒 · 显卡（GPU = 显存 VRAM + 计算核心）</strong>：真正的主战场。所有矩阵乘法都在这里发生。</li>
+  </ul>
+
+  <h2>1.2 判断 AI 机器强弱的“黄金铁三角” <span class="en">The Golden Triangle</span></h2>
+  <p>普通人买电脑看“CPU 主频、游戏帧率、跑分”；但部署 AI 模型时，那些指标大多会误导你。评估一台 AI 机器，<strong>只需要死盯显卡的三个硬指标</strong>：</p>
+
+  <table>
+    <thead>
+      <tr><th>核心指标</th><th>通俗比喻</th><th>在模型部署里决定什么？</th><th>新手最常踩的认知误区</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>① 显存容量<br>(VRAM, GB)</strong></td><td>工作台桌面面积</td><td><strong>能不能装得下模型 + 长上下文</strong>。8GB 只能跑 7B–8B Q4；16GB 稳跑 14B Q4；24GB 稳跑 32B Q4；80GB 跑 70B+。</td><td>以为“4070 (12G) 一定比 3090 (24G) 强”——在 AI 里，<strong>大显存就是绝对正义</strong>，装不下算力再强也白搭。</td></tr>
+      <tr><td><strong>② 显存带宽<br>(Bandwidth, GB/s)</strong></td><td>厨房端菜通道宽度</td><td><strong>决定吐字速度（Decode tok/s）</strong>。每吐一个字都要把激活权重从显存读一遍：<code>理论速度 ≈ 带宽 ÷ 激活权重(GB)</code>。</td><td>只看“16GB”不看带宽：RTX 4060 Ti 16G 带宽仅 288 GB/s，而 400 元的二手 P100 16G 带宽高达 <strong>732 GB/s</strong>，纯吐字快一倍多！</td></tr>
+      <tr><td><strong>③ 架构代际与精度<br>(Arch / Compute Cap)</strong></td><td>厨师会不会用现代厨具</td><td><strong>决定读题速度（Prefill）和软件能不能跑起来</strong>。现代框架依赖 Tensor Core、BF16、FlashAttention-2、FP8。</td><td>只看便宜买老卡（P40/P100/K80），到手发现 vLLM、PyTorch 新版、ComfyUI 各种报错不支持。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="box box-tip">
+    <div class="box-title">💡 一句话治好“游戏卡 vs AI 性能”混淆</div>
+    <p>打游戏看<strong>“核心算力 + 光追 + 帧生成”</strong>，所以 RTX 4070 打游戏比 RTX 3090 舒服省电；跑大模型看<strong>“显存容量 + 显存带宽”</strong>，所以 24GB / 936 GB/s 的二手 <strong>RTX 3090</strong> 在大模型部署上能把 12GB / 504 GB/s 的 4070 按在地上摩擦。</p>
+  </div>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记</div>
+    <ul>
+      <li><strong>全机分工</strong>：SSD 管加载速度，CPU+RAM 管调度和兜底，<strong>GPU 显存容量 + 带宽 + 架构</strong>决定 90% 的 AI 体验。</li>
+      <li><strong>最怕爆显存</strong>：一旦权重溢出到系统内存走 PCIe 通道，再贵的显卡速度也会断崖式腰斩。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="chapter" id="ch02">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART I · 第一部分：底层分工与显卡识卡</div>
+    <h1 class="chapter-title" data-running="第 2 章 · 显卡识卡大全：厂商、谱系与命名解码">第 2 章：显卡（GPU）识卡大全——四大厂商、三大产品线与命名解码体系</h1>
+    <p class="chapter-subtitle-en">Curing GPU Face-Blindness: Major Vendors, Product Tiers, Naming Decoders &amp; Architecture Lifelines</p>
+  </div>
+
+  <p>为什么普通人一看到显卡型号就头晕？因为大家直接跳进了零散的型号数字，却没先搞清楚<strong>“市面上总共就哪几家公司造显卡？每家公司把显卡分成哪几条产品线？不同品牌商贴牌又是怎么回事？”</strong>。先建立这套分类坐标系，以后哪怕出了 RTX 6090、RX 10000 或 Apple M5，你也能 3 秒对号入座。</p>
+
+  <h2>2.1 先认门派：四大 GPU 芯片原厂与“板卡贴牌商”怎么区分？ <span class="en">4 Chip Vendors &amp; AIB Partners</span></h2>
+  <p>拿到任何一张显卡（或一台 AI 主机），第一步先区分<strong>“芯片原厂（造 GPU 核心的）”</strong>和<strong>“板卡品牌商（造散热器与电路板的 AIB/AIC 厂商）”</strong>：</p>
+
+  <table>
+    <thead>
+      <tr><th>芯片原厂（全球仅 4 大主流）</th><th>俗称</th><th>核心技术生态</th><th>常见板卡品牌商（贴牌做散热外壳的）</th><th>怎么一眼区分原厂与板卡商？</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>NVIDIA（英伟达）</strong></td><td><strong>N 卡</strong><br>（绿厂）</td><td><strong>CUDA + Tensor Core</strong><br>AI 界 90%+ 绝对统治地位</td><td>华硕(ASUS)、微星(MSI)、技嘉、七彩虹、影驰、索泰、耕升、PNY（公版叫 FE）</td><td>“七彩虹 RTX 4090”和“华硕 RTX 4090”里的芯片完全一样！<strong>AI 性能 99% 由 NVIDIA 芯片型号决定</strong>，板卡品牌只影响风扇噪音、厚度和保修。</td></tr>
+      <tr><td><strong>AMD（超威半导体）</strong></td><td><strong>A 卡</strong><br>（红厂）</td><td><strong>ROCm / Vulkan</strong><br>同价位显存大、性价比高</td><td>蓝宝石(Sapphire)、讯景(XFX)、撼讯(PowerColor)、华硕、华擎</td><td>型号一律以 <code>Radeon RX</code>（游戏卡）、<code>Radeon PRO</code>（工作站）或 <code>Instinct MI</code>（数据中心）开头。</td></tr>
+      <tr><td><strong>Apple（苹果自研）</strong></td><td><strong>M 系</strong></td><td><strong>Metal + MLX 统一内存</strong><br>CPU 与 GPU 共享超大内存</td><td>仅 Apple 自家整机（Mac mini / MacBook Pro / Mac Studio / Mac Pro）</td><td>不单卖独立显卡！买 Mac 时选配的 32G/64G/128G/512G 内存，直接可划拨约 75%–80% 当大显存用。</td></tr>
+      <tr><td><strong>Intel（英特尔）</strong></td><td><strong>I 卡</strong><br>（蓝厂）</td><td><strong>OneAPI / SYCL / IPEX</strong><br>入门甜点卡与专用加速卡</td><td>蓝戟(GUNNIR)、华擎、宏碁、Intel 公版</td><td>消费级独显叫 <code>Intel Arc（锐炫）A/B 系列</code>；企业数据中心专用 AI 卡叫 <code>Intel Gaudi 2 / 3</code>。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2.2 同一家公司的显卡，为什么长相完全不同？三大产品线区分法 <span class="en">3 GPU Product Lines</span></h2>
+  <p>以最重要的 NVIDIA 和 AMD 为例，每家公司都会把同一个代际的 GPU 芯片包装成<strong>三条截然不同的产品线</strong>。买卡前必须先分清它属于哪一类，否则买回家连显示器都插不上、或者开机 2 分钟就过热关机：</p>
+
+  <table>
+    <thead>
+      <tr><th>产品线层级</th><th>代表系列（NVIDIA / AMD）</th><th>物理外观与接口特征（一眼认出）</th><th>散热与供电方式</th><th>AI 部署优缺点与目标人群</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>① 消费级游戏卡<br>(Consumer / Gaming)</strong></td><td>N 卡：<code>GeForce GTX / RTX</code><br>A 卡：<code>Radeon RX</code><br>I 卡：<code>Intel Arc A/B</code></td><td>• 自带 2–3 个大风扇，造型花哨<br>• 挡板有 <strong>HDMI + DP 视频接口</strong><br>• 厚度常达 2.5–3.5 槽（很胖）</td><td><strong>主动散热</strong>（买来直接插家用机箱就能用）；普通显卡 PCIe 8-pin 或 16-pin 供电</td><td><strong>个人首选</strong>：好买好卖、插上就能接显示器；缺点是单卡显存被厂商人为卡在 8G–24G（5090 为 32G），多卡并联易挡风道。</td></tr>
+      <tr><td><strong>② 专业工作站卡<br>(Workstation / Pro)</strong></td><td>N 卡：<code>Quadro</code>（老）→ <code>RTX A4000/A6000</code> → <code>RTX 6000 Ada / Pro 6000</code><br>A 卡：<code>Radeon PRO W7900</code></td><td>• 规整的<strong>双槽扁平机身 + 尾部单个涡轮风扇</strong>（向机箱外排风）<br>• 带 4 个 DP 视频接口</td><td><strong>主动涡轮散热</strong>（可紧挨着插 2–4 张不闷罐）；支持 ECC 显存纠错</td><td><strong>工作室终极形态</strong>：既有视频口能当普通台式机用，又有 <strong>48GB–96GB 超大显存</strong>；唯一缺点是全新价格极贵（3–6 万元/张）。</td></tr>
+      <tr><td><strong>③ 数据中心计算卡<br>(Datacenter / Server)</strong></td><td>N 卡：<code>Tesla P100/P40/V100</code> → <code>T4/A10/A100/L40S/H100/B200</code><br>A 卡：<code>Instinct MI100/250/300X</code></td><td>• <strong>挡板上没有任何 HDMI/DP 视频接口！</strong>（俗称“无头卡 Headless”）<br>• <strong>卡身上没有任何风扇！</strong>全是贯穿式金属散热片</td><td><strong>纯被动散热</strong>（机房靠万转风扇吹，家用<strong>必须自己加装 3D 打印导风罩+涡轮扇</strong>）；供电多为 <strong>CPU EPS 8-pin 线序</strong>！</td><td><strong>两个极端</strong>：退役老计算卡（P100/P40/V100）是百元~千元<strong>垃圾佬捡漏神器</strong>；现代计算卡（A100/H100 80G）则是几十万元的企业集群主力。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="box box-warn">
+    <div class="box-title">🚨 计算卡物理接口防踩坑：PCIe 金手指版 vs SXM 刀片底座版</div>
+    <p>买二手计算卡（如 P100 / V100 / A100）时，闲鱼上常看到极其便宜的 <code>SXM2 / SXM4 版</code>——<strong>千万别直接买！</strong>标准主板插槽只能插带一排金手指的 <strong>PCIe 版本</strong>；而 SXM 版底部像一块大邮票，必须插在几十万元的 NVIDIA HGX 专用服务器底板上。虽然淘宝有“SXM 转 PCIe 转接板”，但改造成本高、供电散热极易翻车，新手一律认准<strong>原生 PCIe 版</strong>。</p>
+  </div>
+
+  <h2>2.3 显卡命名万能解码器：前缀、代际数字与后缀全字典 <span class="en">Universal GPU Naming Decoder</span></h2>
+  <p>显卡型号看起来像乱码，其实严格遵循<strong>“品牌系列 + 代际数字 + 档次定位 + 尾缀衍生 + 显存容量”</strong>五段式编码。掌握下面这张图和后缀表，所有新老显卡都能瞬间拆解：</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 264" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <!-- Section A: NVIDIA Consumer -->
+  <rect x="10" y="10" width="740" height="82" rx="7" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.4"/>
+  <text x="24" y="30" fill="#1E3A5F" font-size="10.2" font-weight="700">A. NVIDIA 消费级显卡命名解码（例：RTX 4060 Ti 16GB）</text>
+
+  <rect x="24" y="40" width="112" height="40" rx="5" fill="#1E3A5F"/>
+  <text x="80" y="57" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700" font-family="'Consolas', 'Courier New', monospace">RTX</text>
+  <text x="80" y="72" text-anchor="middle" fill="#BFDBFE" font-size="8.0">带 Tensor/光追核</text>
+
+  <rect x="148" y="40" width="112" height="40" rx="5" fill="#0F766E"/>
+  <text x="204" y="57" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700" font-family="'Consolas', 'Courier New', monospace">40</text>
+  <text x="204" y="72" text-anchor="middle" fill="#CCFBF1" font-size="8.0">代际 (20/30/40/50)</text>
+
+  <rect x="272" y="40" width="142" height="40" rx="5" fill="#B45309"/>
+  <text x="343" y="57" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700" font-family="'Consolas', 'Courier New', monospace">60</text>
+  <text x="343" y="72" text-anchor="middle" fill="#FEF3C7" font-size="8.0">定位：60入门 · 70中端 · 90旗舰</text>
+
+  <rect x="426" y="40" width="142" height="40" rx="5" fill="#475569"/>
+  <text x="497" y="57" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700" font-family="'Consolas', 'Courier New', monospace">Ti / SUPER</text>
+  <text x="497" y="72" text-anchor="middle" fill="#E2E8F0" font-size="8.0">加强版（Ti≈半档，SUPER≈小改）</text>
+
+  <rect x="580" y="40" width="156" height="40" rx="5" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.4"/>
+  <text x="658" y="57" text-anchor="middle" fill="#0F766E" font-size="12" font-weight="700" font-family="'Consolas', 'Courier New', monospace">16GB</text>
+  <text x="658" y="72" text-anchor="middle" fill="#475569" font-size="8.0">AI 最关键！同型号必看显存</text>
+
+  <!-- Section B: NVIDIA Datacenter -->
+  <rect x="10" y="104" width="740" height="76" rx="7" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.4"/>
+  <text x="24" y="124" fill="#0F766E" font-size="10.2" font-weight="700">B. NVIDIA 计算卡/数据中心卡（无显示接口！首字母 = 架构代际，数字越大定位越高）</text>
+
+  <rect x="24" y="134" width="128" height="36" rx="5" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="88" y="149" text-anchor="middle" fill="#475569" font-size="10" font-weight="700" font-family="'Consolas', 'Courier New', monospace">P100 / P40</text>
+  <text x="88" y="163" text-anchor="middle" fill="#64748B" font-size="7.8">Pascal (2016·捡漏老卡)</text>
+
+  <rect x="164" y="134" width="128" height="36" rx="5" fill="#FFFFFF" stroke="#64748B"/>
+  <text x="228" y="149" text-anchor="middle" fill="#334155" font-size="10" font-weight="700" font-family="'Consolas', 'Courier New', monospace">V100 / T4</text>
+  <text x="228" y="163" text-anchor="middle" fill="#64748B" font-size="7.8">Volta/Turing (2017-18)</text>
+
+  <rect x="304" y="134" width="136" height="36" rx="5" fill="#EFF4FA" stroke="#1E3A5F"/>
+  <text x="372" y="149" text-anchor="middle" fill="#1E3A5F" font-size="10" font-weight="700" font-family="'Consolas', 'Courier New', monospace">A10 / A100</text>
+  <text x="372" y="163" text-anchor="middle" fill="#1E3A5F" font-size="7.8">Ampere (2020·现代基线)</text>
+
+  <rect x="452" y="134" width="144" height="36" rx="5" fill="#CCFBF1" stroke="#0F766E"/>
+  <text x="524" y="149" text-anchor="middle" fill="#0F766E" font-size="10" font-weight="700" font-family="'Consolas', 'Courier New', monospace">L40S / H100·H200</text>
+  <text x="524" y="163" text-anchor="middle" fill="#0F766E" font-size="7.8">Ada/Hopper (原生 FP8)</text>
+
+  <rect x="608" y="134" width="128" height="36" rx="5" fill="#FFFBEB" stroke="#B45309"/>
+  <text x="672" y="149" text-anchor="middle" fill="#B45309" font-size="10" font-weight="700" font-family="'Consolas', 'Courier New', monospace">B200 / GB200</text>
+  <text x="672" y="163" text-anchor="middle" fill="#92400E" font-size="7.8">Blackwell (原生 FP4)</text>
+
+  <!-- Section C: AMD -->
+  <rect x="10" y="192" width="740" height="62" rx="7" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.2"/>
+  <text x="24" y="212" fill="#991B1B" font-size="10.2" font-weight="700">C. AMD A 卡命名对照（消费级看后三位对标 N 卡；数据中心看 MI 系列）</text>
+  <text x="24" y="232" fill="#334155" font-size="9.0"><tspan font-weight="700" fill="#991B1B">消费级 Radeon RX</tspan>：<tspan font-family="'Consolas', 'Courier New', monospace" font-weight="700">RX 7900 XTX (24GB)</tspan> — 首数字 7=代际，900=旗舰定位，XTX&gt;XT&gt;无后缀（9000系改名 RX 9070 XT 对标 5070）</text>
+  <text x="24" y="246" fill="#475569" font-size="8.6"><tspan font-weight="700" fill="#991B1B">数据中心 Instinct</tspan>：<tspan font-family="'Consolas', 'Courier New', monospace" font-weight="700">MI250X / MI300X (192GB HBM3)</tspan> — 云厂商大模型推理利器，依赖 Linux ROCm 栈，个人极少接触</text>
+</svg>
+    <div class="figure-caption"><strong>图 2-1</strong>　NVIDIA 消费级 / 数据中心计算卡与 AMD 显卡命名解码规则：先看品牌系列，再看代际数字，最后看定位后缀与显存容量。</div>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>常见前缀 / 后缀 / 标识</th><th>代表型号举例</th><th>真实含义与怎么区分？</th><th>AI 模型部署选购铁律</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>GTX vs RTX</strong>（前缀）</td><td><code>GTX 1080 Ti</code> vs <code>RTX 3060</code></td><td><code>GTX</code> 是 2018 年以前的纯光栅老架构（<strong>无 Tensor Core</strong>）；<code>RTX</code> 是带 Tensor Core 矩阵加速核的现代架构。</td><td>跑现代 AI 框架（PyTorch 2 / vLLM / FlashAttention），<strong>一律认准 RTX（且 30 系起步）</strong>，告别 GTX。</td></tr>
+      <tr><td><strong>第 1–2 位数字</strong>（代数）<br><strong>后 2 位数字</strong>（档次）</td><td><code>RTX 3090</code> / <code>4070</code> / <code>5080</code></td><td>前两位 <code>20→30→40→50</code> 代表每两年更新一代架构；后两位 <code>50/60</code>=入门甜点，<code>70</code>=中端，<code>80</code>=次旗舰，<code>90</code>=满血旗舰。</td><td><strong>跨代对比看显存！</strong>在 AI 里，上一代旗舰 <code>3090 (24G)</code> 远强于新一代中端 <code>4070 (12G)</code>，切勿被“买新不买旧”误导。</td></tr>
+      <tr><td><strong>Ti / SUPER / Ti SUPER</strong></td><td><code>4060 Ti 16G</code> / <code>4070 Ti SUPER</code></td><td><code>Ti</code>（Titanium）表示比原版高半档；<code>SUPER</code> 是中期小改款加量版；<code>Ti SUPER</code> 则是叠加升级（如 4070 Ti SUPER 从 12G 升级到 16G 显存）。</td><td>尾缀本身不重要，<strong>尾缀带来的“显存容量或位宽升级”才重要</strong>（例如 4070 Ti 仅 12G，而 4070 Ti SUPER 升到 16G/256-bit，AI 价值跃升）。</td></tr>
+      <tr><td><strong>D / DD</strong>（特供后缀）</td><td><code>RTX 4090 D</code> / <code>RTX 5090 D</code></td><td>NVIDIA 针对中国市场合规推出的特供版：<strong>显存容量与带宽 100% 保留</strong>，仅小幅削减约 5%–15% 的 AI Tensor 峰值算力并锁超频。</td><td>对本地大模型推理（受限于显存带宽）<strong>体验几乎等同于原版（差距 &lt;5%）</strong>，价格合适完全可买。</td></tr>
+      <tr><td><strong>Laptop / Mobile / Max-Q</strong></td><td>笔记本上的 <code>RTX 4090 Laptop</code></td><td><strong>最大同名陷阱！</strong>笔记本上的“RTX 4090 Laptop”用的其实是桌面版 4080 的残血核心，显存只有 <strong>16GB</strong>（带宽减半、功耗仅 150–175W），根本不是桌面 24GB 450W 的真 4090！</td><td>看笔记本跑 AI，<strong>绝对不要信显卡型号名，直接查它的独立显存是 8G、12G 还是 16G</strong>。</td></tr>
+      <tr><td><strong>AMD RX 后缀：<br>XTX &gt; XT &gt; GRE &gt; 无后缀</strong></td><td><code>RX 7900 XTX (24G)</code> vs <code>7900 XT (20G)</code> vs <code>7900 GRE (16G)</code></td><td>AMD 消费级前一位代表代际（6000/7000/9000），后三位代表档次；同一档次里 <code>XTX（满血旗舰）&gt; XT（主力）&gt; GRE（金兔特供版）&gt; 无后缀</code>。</td><td>A 卡同为 7900，三个后缀对应的显存分别是 <strong>24G / 20G / 16G</strong>，差两个字母显存少 8GB，下单前务必看清后缀！</td></tr>
+      <tr><td><strong>Apple M 系列后缀：<br>基础 &lt; Pro &lt; Max &lt; Ultra</strong></td><td><code>M4</code> &lt; <code>M4 Pro</code> &lt; <code>M4 Max</code> &lt; <code>M3/M4 Ultra</code></td><td>在苹果芯片里，<strong>看后缀比看代数（M2/M3/M4）重要十倍！</strong>因为后缀直接决定了<strong>内存通道宽度（即显存带宽）</strong>：基础版 ~120–150 GB/s，Pro ~200–273 GB/s，Max ~400–546 GB/s，Ultra ~800+ GB/s。</td><td>跑 32B–70B 大模型，<strong>老款 M2 Max / M2 Ultra 的吐字速度远快于新款 M4 基础版</strong>！买 Mac 跑 AI 优先上 Max 或 Ultra 后缀。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2.4 显存（VRAM）自己也有代数：GDDR vs HBM vs 统一内存怎么区分？ <span class="en">VRAM Types Explained</span></h2>
+  <p>为什么同样是 16GB 显存，400 元的旧计算卡 <strong>P100 带宽高达 732 GB/s</strong>，而 3000 元的新游戏卡 <strong>RTX 4060 Ti 16G 带宽只有 288 GB/s</strong>？因为它们用的显存颗粒根本不是一个物种！看懂配置单上的显存后缀：</p>
+
+  <table>
+    <thead>
+      <tr><th>显存技术家族</th><th>常见代际演进</th><th>物理结构与位宽特征</th><th>典型带宽范围</th><th>代表显卡与 AI 推理表现</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>GDDR 系列<br>（消费级主力）</strong></td><td><code>GDDR5</code> → <code>GDDR6</code> → <code>GDDR6X</code> → <code>GDDR7</code></td><td>颗粒围着 GPU 核心平铺在电路板上；位宽一般为 <strong>128-bit（窄） / 256-bit（中） / 384-bit（宽）</strong>。<br><code>带宽 = 等效频率 × 位宽 ÷ 8</code></td><td>128-bit: ~250–360 GB/s<br>256-bit: ~500–890 GB/s<br>384-bit: ~936–1,792 GB/s</td><td>• <code>P40 (GDDR5 384-bit)</code> = 346 GB/s<br>• <code>4060 Ti 16G (GDDR6 128-bit)</code> = 288 GB/s（位宽砍半导致带宽窄）<br>• <code>3090/4090 (GDDR6X 384-bit)</code> = 936–1008 GB/s<br>• <code>5090 (GDDR7 512-bit)</code> = 1,792 GB/s</td></tr>
+      <tr><td><strong>HBM 系列<br>（计算卡贵族）</strong></td><td><code>HBM2</code> → <code>HBM2e</code> → <code>HBM3</code> → <code>HBM3e</code></td><td>把多层显存像摩天大楼一样<strong>3D 堆叠封装在 GPU 核心旁边</strong>，位宽高达惊人的 <strong>4096-bit ~ 8192-bit</strong>！造价极贵。</td><td>HBM2: 732–900 GB/s<br>HBM2e/3: 1.5–3.35 TB/s<br>HBM3e: 4.8–8.0 TB/s</td><td>• <code>P100 (16G HBM2)</code> = 732 GB/s（百元级唯一能摸到的 HBM 神卡）<br>• <code>V100 (16/32G HBM2)</code> = 900 GB/s<br>• <code>A100 / H100 / H200 / MI300X</code> = 2.0–5.3 TB/s</td></tr>
+      <tr><td><strong>LPDDR 统一内存<br>（苹果 / AI 迷你主机）</strong></td><td><code>LPDDR5</code> → <code>LPDDR5X</code></td><td>直接焊在 SoC 芯片封装上，CPU 与 GPU 共享同一池内存，省去了跨 PCIe 拷贝。</td><td>120–819 GB/s<br>（取决于通道数）</td><td>• <code>Apple M1~M4 Max/Ultra</code>（546–819 GB/s，能装百G模型）<br>• <code>AMD Ryzen AI Max+ 395</code>（256-bit LPDDR5X，约 256 GB/s，最高 128G 共享内存）</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2.5 NVIDIA 架构代际与精度生死线 <span class="en">Architecture &amp; Precision Lifeline</span></h2>
+  <p>既然 16GB HBM2 的 <strong>P100 只卖 400 多元</strong>且带宽高达 732 GB/s，为什么它没把 3000 元的新卡淘汰掉？核心秘密全在<strong>架构代际（Compute Capability，简称 CC 计算能力版本号）</strong>里：</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 226" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <text x="380" y="18" text-anchor="middle" fill="#1E3A5F" font-size="11.5" font-weight="700">NVIDIA 架构演进与 AI 精度/算子生死线（二手捡漏前必查此表！）</text>
+
+  <!-- Header row -->
+  <rect x="10" y="28" width="740" height="26" rx="4" fill="#1E3A5F"/>
+  <text x="72" y="45" text-anchor="middle" fill="#FFFFFF" font-size="9.2" font-weight="700">架构 / 计算能力</text>
+  <text x="200" y="45" text-anchor="middle" fill="#FFFFFF" font-size="9.2" font-weight="700">代表显卡</text>
+  <text x="315" y="45" text-anchor="middle" fill="#FFFFFF" font-size="9.2" font-weight="700">Tensor Core</text>
+  <text x="405" y="45" text-anchor="middle" fill="#FFFFFF" font-size="9.2" font-weight="700">原生 BF16</text>
+  <text x="495" y="45" text-anchor="middle" fill="#FFFFFF" font-size="9.2" font-weight="700">FlashAttn-2</text>
+  <text x="580" y="45" text-anchor="middle" fill="#FFFFFF" font-size="9.2" font-weight="700">原生 FP8</text>
+  <text x="682" y="45" text-anchor="middle" fill="#FFFFFF" font-size="9.2" font-weight="700">2026 部署定性</text>
+
+  <!-- Row 1: Pascal -->
+  <rect x="10" y="56" width="740" height="30" fill="#FEF2F2" stroke="#FECACA"/>
+  <text x="72" y="75" text-anchor="middle" fill="#991B1B" font-size="8.8" font-weight="700">Pascal (CC 6.0/6.1)</text>
+  <text x="200" y="75" text-anchor="middle" fill="#334155" font-size="8.5">GTX 10系 · P100 · P40</text>
+  <text x="315" y="75" text-anchor="middle" fill="#DC2626" font-size="9" font-weight="700">✗ 无</text>
+  <text x="405" y="75" text-anchor="middle" fill="#DC2626" font-size="9" font-weight="700">✗ 不支持</text>
+  <text x="495" y="75" text-anchor="middle" fill="#DC2626" font-size="9" font-weight="700">✗ 不支持</text>
+  <text x="580" y="75" text-anchor="middle" fill="#DC2626" font-size="9" font-weight="700">✗ 无</text>
+  <text x="682" y="75" text-anchor="middle" fill="#991B1B" font-size="8.4" font-weight="700">仅限 llama.cpp 捡漏</text>
+
+  <!-- Row 2: Volta / Turing -->
+  <rect x="10" y="88" width="740" height="30" fill="#FFFBEB" stroke="#FDE68A"/>
+  <text x="72" y="107" text-anchor="middle" fill="#92400E" font-size="8.8" font-weight="700">Volta/Turing (7.0/7.5)</text>
+  <text x="200" y="107" text-anchor="middle" fill="#334155" font-size="8.5">V100 · T4 · RTX 20系</text>
+  <text x="315" y="107" text-anchor="middle" fill="#0F766E" font-size="9" font-weight="700">✓ 1–2代</text>
+  <text x="405" y="107" text-anchor="middle" fill="#DC2626" font-size="9" font-weight="700">✗ 仅 FP16</text>
+  <text x="495" y="107" text-anchor="middle" fill="#B45309" font-size="8.6" font-weight="700">△ 需回退旧核</text>
+  <text x="580" y="107" text-anchor="middle" fill="#DC2626" font-size="9" font-weight="700">✗ 无</text>
+  <text x="682" y="107" text-anchor="middle" fill="#92400E" font-size="8.4" font-weight="700">过渡老卡，微调受限</text>
+
+  <!-- Row 3: Ampere -->
+  <rect x="10" y="120" width="740" height="32" fill="#EFF4FA" stroke="#93C5FD"/>
+  <text x="72" y="140" text-anchor="middle" fill="#1E3A5F" font-size="8.8" font-weight="700">Ampere (CC 8.0/8.6)</text>
+  <text x="200" y="140" text-anchor="middle" fill="#1E3A5F" font-size="8.5" font-weight="700">RTX 3090 · A10 · A100</text>
+  <text x="315" y="140" text-anchor="middle" fill="#0F766E" font-size="9" font-weight="700">✓ 3代</text>
+  <text x="405" y="140" text-anchor="middle" fill="#0F766E" font-size="9" font-weight="700">✓ 支持</text>
+  <text x="495" y="140" text-anchor="middle" fill="#0F766E" font-size="9" font-weight="700">✓ 完整支持</text>
+  <text x="580" y="140" text-anchor="middle" fill="#64748B" font-size="8.6">✗ 软件模拟</text>
+  <text x="682" y="140" text-anchor="middle" fill="#1E3A5F" font-size="8.4" font-weight="700">★ 二手性价比底线</text>
+
+  <!-- Row 4: Ada / Hopper -->
+  <rect x="10" y="154" width="740" height="32" fill="#F0FDFA" stroke="#5EEAD4"/>
+  <text x="72" y="174" text-anchor="middle" fill="#0F766E" font-size="8.8" font-weight="700">Ada/Hopper (8.9/9.0)</text>
+  <text x="200" y="174" text-anchor="middle" fill="#0F766E" font-size="8.5" font-weight="700">RTX 4090 · L40S · H100</text>
+  <text x="315" y="174" text-anchor="middle" fill="#0F766E" font-size="9" font-weight="700">✓ 4代</text>
+  <text x="405" y="174" text-anchor="middle" fill="#0F766E" font-size="9" font-weight="700">✓ 支持</text>
+  <text x="495" y="174" text-anchor="middle" fill="#0F766E" font-size="9" font-weight="700">✓ FA2 / FA3</text>
+  <text x="580" y="174" text-anchor="middle" fill="#0F766E" font-size="9" font-weight="700">✓ 硬件加速</text>
+  <text x="682" y="174" text-anchor="middle" fill="#0F766E" font-size="8.4" font-weight="700">★ 现代生产主力</text>
+
+  <!-- Row 5: Blackwell -->
+  <rect x="10" y="188" width="740" height="30" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="72" y="207" text-anchor="middle" fill="#1E3A5F" font-size="8.8" font-weight="700">Blackwell (CC 10/12)</text>
+  <text x="200" y="207" text-anchor="middle" fill="#334155" font-size="8.5">RTX 5090 (32G) · B200</text>
+  <text x="315" y="207" text-anchor="middle" fill="#0F766E" font-size="9" font-weight="700">✓ 5代</text>
+  <text x="405" y="207" text-anchor="middle" fill="#0F766E" font-size="9" font-weight="700">✓ 支持</text>
+  <text x="495" y="207" text-anchor="middle" fill="#0F766E" font-size="9" font-weight="700">✓ 完整支持</text>
+  <text x="580" y="207" text-anchor="middle" fill="#0F766E" font-size="8.8" font-weight="700">✓ FP8 + FP4</text>
+  <text x="682" y="207" text-anchor="middle" fill="#1E3A5F" font-size="8.4" font-weight="700">前沿旗舰（需新驱动）</text>
+</svg>
+    <div class="figure-caption"><strong>图 2-2</strong>　NVIDIA 六代架构（Pascal → Blackwell）对 Tensor Core、BF16、FlashAttention-2 与 FP8 的硬件支持分界线。</div>
+  </div>
+
+  <div class="box box-warn">
+    <div class="box-title">⚠️ 二手捡漏“老卡”前必须知道的残酷真相</div>
+    <p><strong>Pascal 老卡（P100 / P40 / GTX 1080 Ti，CC 6.0/6.1）</strong>诞生于 2016 年，<strong>没有 Tensor Core 矩阵加速核、不支持 BF16、不支持 FlashAttention-2</strong>。这意味着：用 <code>llama.cpp / Ollama</code> 跑 GGUF 量化模型纯对话很香；但一旦你想用 <code>vLLM</code>、<code>PyTorch 2.x</code> 做现代微调或跑最新开源多模态模型，会因缺失底层算子而报错。此外注意区分：<strong>P100 有满血 FP16 算力（读题尚可），而 P40 的 FP16 算力被阉割到只有 FP32 的 1/64（跑 INT8 凑合，跑 FP16/Q4 长文本读题慢如蜗牛）！</strong><br>
+    <strong>结论：想要完整现代 AI 生态不折腾，Ampere（RTX 30 系 / A10 / A100，CC ≥ 8.0）是硬底线！</strong></p>
+  </div>
+
+  <h2>2.6 四大硬件阵营横评与热门显卡天梯速查表 <span class="en">4-Camp Comparison &amp; Tier Table</span></h2>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 198" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <!-- Camp 1: NVIDIA -->
+  <rect x="10" y="10" width="176" height="178" rx="7" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.6"/>
+  <rect x="10" y="10" width="176" height="28" rx="7" fill="#0F766E"/>
+  <rect x="10" y="28" width="176" height="10" fill="#0F766E"/>
+  <text x="98" y="29" text-anchor="middle" fill="#FFFFFF" font-size="10.2" font-weight="700">NVIDIA（N 卡）</text>
+  <text x="20" y="56" fill="#0F766E" font-size="8.8" font-weight="700">生态：★★★★★ 绝对统治</text>
+  <text x="20" y="74" fill="#334155" font-size="8.3">• CUDA 几乎所有项目首发支持</text>
+  <text x="20" y="90" fill="#334155" font-size="8.3">• 训练 / 微调 / ComfyUI 无脑选</text>
+  <text x="20" y="106" fill="#334155" font-size="8.3">• Prefill 读题算力全宇宙最强</text>
+  <rect x="20" y="122" width="156" height="54" rx="4" fill="#FFFFFF" stroke="#99F6E4"/>
+  <text x="28" y="138" fill="#B45309" font-size="8.2" font-weight="700">短板与避坑：</text>
+  <text x="28" y="153" fill="#475569" font-size="8.0">老黄刀法精准，大显存溢价极高；</text>
+  <text x="28" y="167" fill="#475569" font-size="8.0">二手 3090/4090 谨防矿卡/改显存。</text>
+
+  <!-- Camp 2: AMD -->
+  <rect x="198" y="10" width="176" height="178" rx="7" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.4"/>
+  <rect x="198" y="10" width="176" height="28" rx="7" fill="#B91C1C"/>
+  <rect x="198" y="28" width="176" height="10" fill="#B91C1C"/>
+  <text x="286" y="29" text-anchor="middle" fill="#FFFFFF" font-size="10.2" font-weight="700">AMD（A 卡）</text>
+  <text x="208" y="56" fill="#991B1B" font-size="8.8" font-weight="700">生态：★★★☆☆ 挑框架与系统</text>
+  <text x="208" y="74" fill="#334155" font-size="8.3">• 同价位显存更大（7900 XTX 24G）</text>
+  <text x="208" y="90" fill="#334155" font-size="8.3">• llama.cpp (Vulkan/ROCm) 可流畅跑</text>
+  <text x="208" y="106" fill="#334155" font-size="8.3">• Linux 下 ROCm 体验远好于 Win</text>
+  <rect x="208" y="122" width="156" height="54" rx="4" fill="#FFFFFF" stroke="#FECACA"/>
+  <text x="216" y="138" fill="#B45309" font-size="8.2" font-weight="700">短板与避坑：</text>
+  <text x="216" y="153" fill="#475569" font-size="8.0">新开源项目常默认写死 CUDA；</text>
+  <text x="216" y="167" fill="#475569" font-size="8.0">新手若想折腾微调/生图易踩环境坑。</text>
+
+  <!-- Camp 3: Apple Silicon -->
+  <rect x="386" y="10" width="176" height="178" rx="7" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.5"/>
+  <rect x="386" y="10" width="176" height="28" rx="7" fill="#1E3A5F"/>
+  <rect x="386" y="28" width="176" height="10" fill="#1E3A5F"/>
+  <text x="474" y="29" text-anchor="middle" fill="#FFFFFF" font-size="10.2" font-weight="700">Apple Silicon (M 系列)</text>
+  <text x="396" y="56" fill="#1E3A5F" font-size="8.8" font-weight="700">生态：★★★★☆ 本地推理神机</text>
+  <text x="396" y="74" fill="#334155" font-size="8.3">• 统一内存：最高 512 GB 大“显存”</text>
+  <text x="396" y="90" fill="#334155" font-size="8.3">• 极低功耗静音，MLX 生态极顺手</text>
+  <text x="396" y="106" fill="#334155" font-size="8.3">• 单人跑 70B–200B+ MoE 性价比王</text>
+  <rect x="396" y="122" width="156" height="54" rx="4" fill="#FFFFFF" stroke="#BFDBFE"/>
+  <text x="404" y="138" fill="#B45309" font-size="8.2" font-weight="700">短板与避坑：</text>
+  <text x="404" y="153" fill="#475569" font-size="8.0">长文本 Prefill 算力弱于 N 卡；</text>
+  <text x="404" y="167" fill="#475569" font-size="8.0">内存焊死不可升级，不适合高并发。</text>
+
+  <!-- Camp 4: Intel Arc -->
+  <rect x="574" y="10" width="176" height="178" rx="7" fill="#F8FAFC" stroke="#64748B" stroke-width="1.3"/>
+  <rect x="574" y="10" width="176" height="28" rx="7" fill="#475569"/>
+  <rect x="574" y="28" width="176" height="10" fill="#475569"/>
+  <text x="662" y="29" text-anchor="middle" fill="#FFFFFF" font-size="10.2" font-weight="700">Intel Arc（I 卡）</text>
+  <text x="584" y="56" fill="#475569" font-size="8.8" font-weight="700">生态：★★☆☆☆ 小众探索</text>
+  <text x="584" y="74" fill="#334155" font-size="8.3">• A770 16G / B580 12G 价格亲民</text>
+  <text x="584" y="90" fill="#334155" font-size="8.3">• 支持 SYCL / IPEX-LLM / Vulkan</text>
+  <text x="584" y="106" fill="#334155" font-size="8.3">• 视频编解码极强，兼职轻推理</text>
+  <rect x="584" y="122" width="156" height="54" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="592" y="138" fill="#B45309" font-size="8.2" font-weight="700">短板与避坑：</text>
+  <text x="592" y="153" fill="#475569" font-size="8.0">必须主板开启 Resizable BAR；</text>
+  <text x="592" y="167" fill="#475569" font-size="8.0">社区教程最少，仅推荐老手尝鲜。</text>
+</svg>
+    <div class="figure-caption"><strong>图 2-3</strong>　NVIDIA、AMD、Apple Silicon 与 Intel Arc 四大 AI 硬件阵营的生态、性价比与避坑定位对比。</div>
+  </div>
+
+  <p>下表按 2026 年常见入手渠道整理，拿到配置单直接查表就能估出它能跑多大、跑多快：</p>
+
+  <table>
+    <thead>
+      <tr><th>显卡型号</th><th>阵营 / 架构 (CC)</th><th>显存容量与类型</th><th>显存带宽</th><th>典型功耗</th><th>14B-Q4 吐字*</th><th>一句话选购定性</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Tesla P100</strong> (二手计算卡)</td><td>N · Pascal (6.0)</td><td>16 GB HBM2</td><td><strong>732 GB/s</strong></td><td>250W</td><td>~45–55 tok/s</td><td>400元神卡！纯 llama.cpp 推理极香，需改散热、无 FA2</td></tr>
+      <tr><td><strong>Tesla P40</strong> (二手计算卡)</td><td>N · Pascal (6.1)</td><td>24 GB GDDR5</td><td>346 GB/s</td><td>250W</td><td>~22–28 tok/s</td><td>便宜 24G 显存，但 FP16 算力被砍 1/64（读长文极慢）</td></tr>
+      <tr><td><strong>Tesla V100</strong> (二手计算卡)</td><td>N · Volta (7.0)</td><td>16 / 32 GB HBM2</td><td><strong>900 GB/s</strong></td><td>250–300W</td><td>~55–65 tok/s</td><td>有初代 Tensor Core 与极高带宽，但无原生 BF16</td></tr>
+      <tr><td><strong>RTX 3060 12G</strong></td><td>N · Ampere (8.6)</td><td>12 GB GDDR6</td><td>360 GB/s</td><td>170W</td><td>~25–32 tok/s (8B)</td><td>千元级现代生态入门卡，完整支持 BF16/FA2（注意避开 8G 版）</td></tr>
+      <tr><td><strong>RTX 4060 Ti 16G</strong></td><td>N · Ada (8.9)</td><td>16 GB GDDR6</td><td>288 GB/s</td><td>165W</td><td>~18–24 tok/s</td><td>省电静音新卡，128-bit 带宽偏窄但有 16G+FP8，适合稳妥入门</td></tr>
+      <tr><td><strong>RTX 3090 / 3090 Ti</strong> (二手)</td><td>N · Ampere (8.6)</td><td><strong>24 GB GDDR6X</strong></td><td><strong>936–1008 GB/s</strong></td><td>350–450W</td><td>~60–75 tok/s</td><td><strong>个人 AI 性价比之王</strong>，24G+近1TB/s带宽，谨防矿卡显存暗病</td></tr>
+      <tr><td><strong>RTX 4090 / 4090 D</strong></td><td>N · Ada (8.9)</td><td>24 GB GDDR6X</td><td>1,008 GB/s</td><td>425–450W</td><td>~65–80 tok/s</td><td>消费级全能霸主，Prefill 读题与生图速度极快，价格较贵</td></tr>
+      <tr><td><strong>RTX 5090 / 5090 D</strong></td><td>N · Blackwell</td><td><strong>32 GB GDDR7</strong></td><td><strong>1,792 GB/s</strong></td><td>575W</td><td>~110+ tok/s</td><td>消费级天花板，32G 稳装 32B Q4 + 长上下文，对电源要求极高</td></tr>
+      <tr><td><strong>RX 7900 XTX</strong></td><td>A · RDNA3</td><td>24 GB GDDR6</td><td>960 GB/s</td><td>355W</td><td>~55–68 tok/s</td><td>A 卡消费级旗舰，Linux + ROCm 跑推理性价比高，微调慎选</td></tr>
+      <tr><td><strong>Intel Arc A770 16G / B580</strong></td><td>I · Xe-HPG/Xe2</td><td>16 GB / 12 GB GDDR6</td><td>560 / 456 GB/s</td><td>190–225W</td><td>~30–38 tok/s</td><td>千元级高带宽尝鲜卡，可用 IPEX-LLM/Vulkan，必须主板开 ReBAR</td></tr>
+      <tr><td><strong>Apple M4 Max / M3 Ultra</strong></td><td>Apple 统一内存</td><td>64–512 GB LPDDR5X</td><td>546–819 GB/s</td><td>~80–150W</td><td>~35–55 tok/s</td><td>能静音装下 70B–671B 巨型模型，但长文 Prefill 算力弱于 4090</td></tr>
+      <tr><td><strong>A100 80G / H100 / H200</strong></td><td>N · 数据中心</td><td>80–141 GB HBM2e/3e</td><td>2.0–4.8 TB/s</td><td>400–700W</td><td>高并发主力</td><td>企业集群核心，个人实验按小时租云卡比自己买划算百倍</td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:8.4pt; color:var(--ink-light); margin-top:-1mm;">* 注：14B-Q4 权重约 9 GB，实测吐字速度按 <code>(带宽 ÷ 9) × 0.7</code> 经验系数估算，不同推理引擎与上下文长度会有 ±15% 浮动。</p>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记</div>
+    <ul>
+      <li><strong>识卡四步法</strong>：① 先认四大原厂（N/A/Apple/I，板卡贴牌商不影响核心算力）→ ② 分清三大形态（有风扇有显示口的游戏卡 vs 涡轮大显存工作站卡 vs 无风扇无显示口的计算卡）→ ③ 拆解代际数字与后缀 → ④ 查<strong>显存容量 × 带宽（HBM &gt; GDDR 宽位宽 &gt; 窄位宽）× 架构代际（CC ≥ 8.0 为现代生态底线）</strong>。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="chapter" id="ch03">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART II · 第二部分：整机配件与纸面验机</div>
+    <h1 class="chapter-title" data-running="第 3 章 · CPU 与整机六大件全景与区分指南">第 3 章：CPU 与整机核心配件——主流厂商、系列分级与六大件区分指南</h1>
+    <p class="chapter-subtitle-en">Complete Taxonomy &amp; Decoders for CPUs, Motherboards, RAM, SSDs, PSUs &amp; Cooling</p>
+  </div>
+
+  <p>很多人装 AI 主机时，要么看到满屏的 <code>i7-14700KF</code>、<code>Ultra 7 265K</code>、<code>R7 9800X3D</code>、<code>E5-2673 v3</code>、<code>EPYC 9654</code> 一头雾水，要么买回来的内存插不进主板、买来的电源线把显卡烧冒烟。本章采用<strong>“先看主流公司与产品谱系 → 再学命名解码与区分方法 → 最后讲 AI 装机避坑”</strong>的结构，把除显卡外的整机六大件一次讲透。</p>
+
+  <h2>3.1 CPU 识卡第一步：主流厂商与三大产品层级全景 <span class="en">CPU Vendors &amp; 3 Tiers</span></h2>
+  <p>在 PC 和服务器世界里，CPU 市场由两大 x86 巨头 <strong>Intel（英特尔，蓝厂）</strong> 和 <strong>AMD（超威，红厂）</strong> 统治（外加自成一体的 <strong>Apple M 系列 / ARM 服务器芯片</strong>）。无论 Intel 还是 AMD，都严格把自家 CPU 划分为<strong>三个互不越界的产品层级</strong>——买 CPU 前，必须先看懂它属于哪一层：</p>
+
+  <table>
+    <thead>
+      <tr><th>产品层级</th><th>Intel（英特尔）产品线</th><th>AMD（超威）产品线</th><th>核心物理特征（怎么一眼区分？）</th><th>在 AI 部署里的真实角色</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>① 家用消费级<br>(Consumer Desktop/Mobile)</strong></td><td><strong>酷睿 Core 系列</strong><br>• 传统：<code>Core i3 / i5 / i7 / i9</code>（1~14代）<br>• 全新：<code>Core Ultra 5 / 7 / 9</code>（200系起）</td><td><strong>锐龙 Ryzen 系列</strong><br>• 桌面：<code>Ryzen 3 / 5 / 7 / 9</code>（1000~9000系）<br>• 移动AI：<code>Ryzen AI 300 / Max+</code></td><td>• 单核频率极高（5.0–6.0 GHz），日常响应飞快<br>• 多带核显（除 F 后缀）<br>• <strong>硬上限：仅 2 通道内存 + 20~28 条 PCIe 通道</strong></td><td><strong>单卡/双卡个人主力机首选</strong>。日常办公写代码极爽；但插 2 张以上显卡通道就不够分，内存带宽也限制在 ~80–100 GB/s。</td></tr>
+      <tr><td><strong>② 发烧工作站级<br>(HEDT / Workstation)</strong></td><td><strong>至强 W 系列</strong><br><code>Xeon W-2400 / W-3400 / W-2500 / W-3500</code></td><td><strong>线程撕裂者 Threadripper</strong><br><code>Threadripper 7000 / PRO 7000 WX</code></td><td>• 巴掌大的巨型 CPU 外壳<br>• 兼顾 5.0GHz 高主频与海量通道：<strong>4~8 通道内存 + 64~128 条 PCIe 5.0</strong></td><td><strong>土豪工作室 4 卡静音桌机</strong>。既能满速插 4 张 4090/5090，又能放办公室当开发机，但 CPU+主板动辄数万元。</td></tr>
+      <tr><td><strong>③ 服务器数据中心级<br>(Server / Datacenter)</strong></td><td><strong>至强 Xeon 服务器系列</strong><br>• 老洋垃圾：<code>Xeon E5-26xx v1~v4</code><br>• 现代：<code>Xeon 铜/银/金/铂金 (Scalable 1~5代)</code> → <code>Xeon 6</code></td><td><strong>霄龙 EPYC 系列</strong><br><code>EPYC 7001 / 7002 / 7003</code>（DDR4）<br><code>EPYC 9004 / 9005</code>（DDR5）</td><td>• 单核频率偏低（2.0–3.8 GHz），<strong>全部无核显</strong><br>• 核心数极多（12~192核），支持双路（1块主板装2颗CPU）<br>• <strong>4~12 通道 ECC 服务器内存 + 40~128 条 PCIe</strong></td><td><strong>两极分化神物</strong>：① 40元的退役老 <code>E5 v3/v4</code> 是千元捡漏机带计算卡的神U；② 现代二手 <code>EPYC</code> 是插 4–8 卡或靠 460GB/s 内存带宽硬跑 671B 大模型的终极武器。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>3.2 CPU 型号逐位拆解器：看懂数字与后缀字母字典 <span class="en">CPU Naming &amp; Suffix Decoder</span></h2>
+  <p>为什么同样叫 i5 或 R7，有的卖 800 元、有的卖 3000 元？有的插上主板亮不了屏？因为秘密全在<strong>代际数字</strong>和<strong>末尾字母后缀</strong>里：</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 286" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <!-- Top Part: Token-by-token CPU Naming Decoder -->
+  <rect x="10" y="8" width="740" height="86" rx="7" fill="#F8FAFC" stroke="#1E3A5F" stroke-width="1.4"/>
+  <text x="22" y="26" fill="#1E3A5F" font-size="10.2" font-weight="700">A. CPU 型号逐位拆解器（掌握这套编码规律，未来出新代际也能一眼认出辈分）</text>
+
+  <!-- Intel Consumer Decoder -->
+  <rect x="20" y="34" width="352" height="50" rx="5" fill="#EFF4FA" stroke="#93C5FD"/>
+  <text x="30" y="49" fill="#1E3A5F" font-size="8.6" font-weight="700">Intel 酷睿例：<tspan font-family="'Consolas', 'Courier New', monospace" font-size="9.5">Core i7 - 14 700 K F</tspan> （新命名：<tspan font-family="'Consolas', 'Courier New', monospace">Core Ultra 7 265K</tspan>）</text>
+  <text x="30" y="64" fill="#334155" font-size="8.0">• <tspan font-weight="700" fill="#1E3A5F">i3/i5/i7/i9</tspan>=档次 · <tspan font-weight="700" fill="#0F766E">14</tspan>=第14代(Ultra 200=第2代) · <tspan font-weight="700" fill="#B45309">700</tspan>=同代定位</text>
+  <text x="30" y="77" fill="#475569" font-size="7.8">• 后缀：<tspan font-weight="700">K</tspan>=解锁高频 · <tspan font-weight="700" fill="#DC2626">F</tspan>=无核显(必插独显) · <tspan font-weight="700">T</tspan>=低功耗 · <tspan font-weight="700">HX/H/U</tspan>=笔记本</text>
+
+  <!-- AMD & Server Decoder -->
+  <rect x="386" y="34" width="352" height="50" rx="5" fill="#FEF2F2" stroke="#FCA5A5"/>
+  <text x="396" y="49" fill="#991B1B" font-size="8.6" font-weight="700">AMD 锐龙例：<tspan font-family="'Consolas', 'Courier New', monospace" font-size="9.5">Ryzen 7 9 700 X3D</tspan>  |  至强/霄龙：<tspan font-family="'Consolas', 'Courier New', monospace">E5-2673 v3 / EPYC 9654</tspan></text>
+  <text x="396" y="64" fill="#334155" font-size="8.0">• 锐龙：<tspan font-weight="700" fill="#991B1B">9</tspan>=代际(7000/9000系为Zen4/5) · <tspan font-weight="700">X</tspan>=高频 · <tspan font-weight="700">X3D</tspan>=游戏大缓存 · <tspan font-weight="700">G</tspan>=强核显</text>
+  <text x="396" y="77" fill="#475569" font-size="7.8">• 服务器：<tspan font-weight="700">E5-26xx v3/v4</tspan> (2=双路, v3=DDR3/4) · <tspan font-weight="700">EPYC 9xx4/9xx5</tspan> (末位4/5=Zen4/5代)</text>
+
+  <!-- Bottom Part: 3 Tiers Comparison -->
+  <!-- Tier 1: Consumer -->
+  <rect x="10" y="104" width="238" height="174" rx="7" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.4"/>
+  <rect x="10" y="104" width="238" height="26" rx="7" fill="#1E3A5F"/>
+  <rect x="10" y="120" width="238" height="10" fill="#1E3A5F"/>
+  <text x="129" y="122" text-anchor="middle" fill="#FFFFFF" font-size="9.6" font-weight="700">① 家用消费级（酷睿 / 锐龙）</text>
+  <text x="20" y="146" fill="#1E3A5F" font-size="8.4" font-weight="700">代表：i5-14600K / Ultra 7 / R7 7700</text>
+  <text x="20" y="162" fill="#334155" font-size="8.0">• <tspan font-weight="700">优势</tspan>：单核主频极高(5.0GHz+)，日常办公</text>
+  <text x="26" y="175" fill="#334155" font-size="8.0">写代码、打游戏、单卡 AI 响应最快</text>
+  <text x="20" y="193" fill="#991B1B" font-size="8.0">• <tspan font-weight="700">硬上限</tspan>：仅 <tspan font-weight="700">2 通道内存</tspan> (~80 GB/s)</text>
+  <text x="26" y="206" fill="#991B1B" font-size="8.0">+ <tspan font-weight="700">20~28 条 PCIe</tspan>（最多插 1~2 张显卡）</text>
+  <rect x="20" y="220" width="218" height="48" rx="4" fill="#FFFFFF" stroke="#93C5FD"/>
+  <text x="129" y="236" text-anchor="middle" fill="#1E3A5F" font-size="8.2" font-weight="700">AI 定位：单卡/双卡个人主力机首选</text>
+  <text x="129" y="250" text-anchor="middle" fill="#64748B" font-size="7.7">买中端 i5/R5 即可，省钱全加到显卡上</text>
+  <text x="129" y="262" text-anchor="middle" fill="#64748B" font-size="7.7">配普通台式机 DDR4/DDR5 (UDIMM) 内存</text>
+
+  <!-- Tier 2: HEDT / Workstation -->
+  <rect x="261" y="104" width="238" height="174" rx="7" fill="#FFFBEB" stroke="#B45309" stroke-width="1.4"/>
+  <rect x="261" y="104" width="238" height="26" rx="7" fill="#B45309"/>
+  <rect x="261" y="120" width="238" height="10" fill="#B45309"/>
+  <text x="380" y="122" text-anchor="middle" fill="#FFFFFF" font-size="9.6" font-weight="700">② 工作站级（至强 W / 线程撕裂者）</text>
+  <text x="271" y="146" fill="#92400E" font-size="8.4" font-weight="700">代表：Xeon W-2400/3400 · Threadripper</text>
+  <text x="271" y="162" fill="#334155" font-size="8.0">• <tspan font-weight="700">优势</tspan>：兼顾高主频与多通道，单颗提供</text>
+  <text x="277" y="175" fill="#334155" font-size="8.0"><tspan font-weight="700">4~8 通道内存 + 64~128 条 PCIe 5.0</tspan></text>
+  <text x="271" y="193" fill="#92400E" font-size="8.0">• <tspan font-weight="700">局限</tspan>：全新CPU与主板(TRX50/WRX90)</text>
+  <text x="277" y="206" fill="#92400E" font-size="8.0">价格极昂贵，仅适合不差钱工作室</text>
+  <rect x="271" y="220" width="218" height="48" rx="4" fill="#FFFFFF" stroke="#FCD34D"/>
+  <text x="380" y="236" text-anchor="middle" fill="#92400E" font-size="8.2" font-weight="700">AI 定位：桌面静音 4 卡 4090/5090 工作站</text>
+  <text x="380" y="250" text-anchor="middle" fill="#64748B" font-size="7.7">既要插 2~4 张满速显卡，又要放在办公室</text>
+  <text x="380" y="262" text-anchor="middle" fill="#64748B" font-size="7.7">当主力开发机，避免机架式服务器噪音</text>
+
+  <!-- Tier 3: Server -->
+  <rect x="512" y="104" width="238" height="174" rx="7" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5"/>
+  <rect x="512" y="104" width="238" height="26" rx="7" fill="#0F766E"/>
+  <rect x="512" y="120" width="238" height="10" fill="#0F766E"/>
+  <text x="631" y="122" text-anchor="middle" fill="#FFFFFF" font-size="9.6" font-weight="700">③ 服务器级（至强 Xeon / 霄龙 EPYC）</text>
+  <text x="522" y="146" fill="#0F766E" font-size="8.4" font-weight="700">代表：老 E5 v3/v4 · 至强金/铂金 · EPYC</text>
+  <text x="522" y="162" fill="#334155" font-size="8.0">• <tspan font-weight="700">老洋垃圾 E5</tspan>：40元买12核+40条PCIe+4通道</text>
+  <text x="522" y="177" fill="#334155" font-size="8.0">• <tspan font-weight="700">现代 EPYC</tspan>：128条PCIe + <tspan font-weight="700">8~12通道 DDR5</tspan></text>
+  <text x="528" y="190" fill="#0F766E" font-size="8.0" font-weight="700">内存带宽飙至 460+ GB/s，可纯CPU跑671B</text>
+  <text x="522" y="206" fill="#475569" font-size="7.9">• <tspan font-weight="700">注意</tspan>：单核主频偏低，无核显，用 ECC REG 内存</text>
+  <rect x="522" y="220" width="218" height="48" rx="4" fill="#FFFFFF" stroke="#5EEAD4"/>
+  <text x="631" y="236" text-anchor="middle" fill="#0F766E" font-size="8.2" font-weight="700">AI 定位：千元捡漏神U 或 4~8卡/大MoE主机</text>
+  <text x="631" y="250" text-anchor="middle" fill="#64748B" font-size="7.7">预算低用 E5+X99 带计算卡；跑超大 MoE</text>
+  <text x="631" y="262" text-anchor="middle" fill="#64748B" font-size="7.7">或多卡并行必选二手 EPYC 7002/7003/9004</text>
+</svg>
+    <div class="figure-caption"><strong>图 3-1</strong>　Intel 与 AMD 全系 CPU 型号逐位拆解器，以及消费级、工作站级与服务器级三大平台在内存通道与 PCIe 通道上的结构差异。</div>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>阵营与系列</th><th>命名公式与典型拆解案例</th><th>末尾后缀字母全字典（买错一个字母就踩坑！）</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Intel 消费级<br>酷睿 Core</strong></td><td>• <strong>旧命名（1~14代）</strong>：<code>i7 - 14 700 K F</code> → <code>i7</code>=高端档次，<code>14</code>=第14代（2024），<code>700</code>=同代定位（400/500中端，600中高，700高，900旗舰）。<br>• <strong>新命名（2024底起）</strong>：取消“i”，改叫 <code>Core Ultra 7 265K</code>（<code>2</code>=Ultra 第2代，<code>65</code>=定位）。</td><td>• <strong>无后缀</strong>（如 <code>i5-13400</code>）：锁倍频标准版，<strong>自带核显</strong>（拔掉独显也能接显示器）。<br>• <strong><code>K</code></strong>（如 <code>14600K</code>）：解锁功耗与超频，默频更高，自带核显。<br>• <strong><code>F</code> / <code>KF</code></strong>（如 <code>14600KF</code>）：<strong>砍掉核显版！</strong>比带核显便宜 100–200 元，但<strong>主板上的 HDMI 口完全作废</strong>，必须插带显示口的独显才能亮机！<br>• <strong><code>T</code></strong>：35W 节能降频版（性能缩水）；<strong><code>U / P / H / HX</code></strong>：焊在笔记本或迷你主机上的移动版 CPU。</td></tr>
+      <tr><td><strong>AMD 消费级<br>锐龙 Ryzen</strong></td><td>• <strong>命名公式</strong>：<code>Ryzen 7 9 700 X</code> → <code>Ryzen 7</code>=高端档次（R3/R5/R7/R9），首位数字 <code>9</code>=代际（<code>5000系</code>=Zen3 DDR4；<code>7000/9000系</code>=Zen4/Zen5 DDR5；<code>8000G系</code>=移动APU桌面版）。</td><td>• <strong><code>X</code></strong>：高频满血版；<strong>无后缀</strong>（如 <code>R7 7700</code>）：功耗更低、性价比极高。<br>• <strong><code>X3D</code></strong>（如 <code>7800X3D / 9800X3D</code>）：叠加大容量 3D 缓存，<strong>网游帧率神U，但对 GPU 跑大模型几乎零加成</strong>，AI 装机不必多花一两千元买 X3D。<br>• <strong><code>F</code></strong>（如 <code>7500F</code>）：无核显高性价比神U（注意：7000/9000 系非 F 型号均自带基础亮机核显，而老 5000 系除非带 G 否则全系无核显！）。<br>• <strong><code>G / GT</code></strong>（如 <code>8700G</code>）：自带超强核显，但<strong>代价是被砍掉一半 PCIe 通道（仅剩 PCIe 4.0 ×8）</strong>，插独显跑 AI 慎买！</td></tr>
+      <tr><td><strong>Intel 服务器<br>至强 Xeon</strong></td><td>• <strong>老 E5（洋垃圾主力）</strong>：<code>E5 - 2 6 73 v3</code> → <code>2</code>=最高支持双路（两颗CPU），<code>6</code>=LGA2011插槽级别，<code>73</code>=核心/频率编号，<strong><code>v3</code>=第3代 Haswell（支持 DDR3/DDR4），<code>v4</code>=第4代 Broadwell（仅 DDR4）</strong>。<br>• <strong>现代至强 Scalable</strong>：分铜(3)/银(4)/金(5,6)/铂金(8)四档，如 <code>Xeon Gold 6430</code>（第2位数字 <code>4</code>=第4代至强，支持 DDR5 + PCIe 5.0 + AMX 矩阵指令）。</td><td>• <strong><code>L</code></strong>：低功耗版（频率偏低）。<br>• <strong><code>C / OEM 定制型号</code></strong>（如 <code>E5-2673 v3</code>、<code>2680 v4</code>）：微软/阿里等云大厂机房退役下来的海量拆机U，所以才卖 <strong>30–80 元一颗</strong>！<br>• <strong>购买铁律</strong>：认准 <strong>正式版（正显）</strong>，避开早期不稳定的 <code>ES（工程测试版，CPU-Z 不显示完整型号）</code>。</td></tr>
+      <tr><td><strong>AMD 服务器<br>霄龙 EPYC</strong></td><td>• <strong>命名公式</strong>：4 位数字 <code>EPYC 7 5 4 3</code> 或 <code>EPYC 9 6 5 4</code> → 第1位 <code>7</code>=DDR4平台(SP3)，<code>9</code>=DDR5平台(SP5)；第2~3位越大核心越多；<strong>最后1位数字代表 Zen 架构代数</strong>（<code>2</code>=Zen2 罗马，<code>3</code>=Zen3 米兰，<code>4</code>=Zen4 热那亚，<code>5</code>=Zen5 都灵）。</td><td>• <strong><code>P</code></strong>（如 <code>9654P</code>）：<strong>仅限单路主板使用</strong>（比双路版便宜很多，单机装 AI 服务器极具性价比）。<br>• <strong><code>F</code></strong>：高频版；<strong><code>X</code></strong>：超大缓存版；<strong><code>V / K</code></strong>（如 <code>7V13 / 7K62</code>）：云厂商定制退役神U，二手性价比极高。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="box box-tip">
+    <div class="box-title">💡 CPU 包装术语秒懂：盒装 vs 散片 vs 正式版 vs ES 测试版</div>
+    <p>• <strong>盒装（Boxed）</strong>：带原厂彩盒（部分带散热器），享官方 3 年个人送保，价格最贵。<br>
+    • <strong>散片（Tray）</strong>：无彩盒、装在塑料托盘里流出的全新正品的芯片，<strong>性能与盒装 100% 相同</strong>（CPU 极难坏，店保 1~3 年），比盒装便宜 10%–20%，DIY 装机首选！<br>
+    • <strong>正式版（正显） vs ES/QS（工程测试版）</strong>：二手老至强/霄龙必看！<strong>正式版</strong>稳定可靠；<strong>ES 版（Engineering Sample）</strong>是芯片流片早期的测试品，常有 PCIe 掉通道、内存挑条、锁低频等暗病，新手绝对别碰 ES 版。</p>
+  </div>
+
+  <h2>3.3 主板（Motherboard）识卡：主流品牌、芯片组等级与插槽区分 <span class="en">Motherboards &amp; Chipsets</span></h2>
+  <p>CPU 选好后，不能随便买块主板往上按——<strong>Intel 和 AMD 的插槽完全不通，同一家不同代际的插槽也经常换！</strong>学会看主板的<strong>“品牌梯队 + 芯片组字母 + 物理版型”</strong>：</p>
+
+  <table>
+    <thead>
+      <tr><th>区分维度</th><th>分类与命名编码规则</th><th>怎么一眼区分与 AI 装机避坑要点</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>① 主流主板品牌<br>（三大阵营）</strong></td><td>• <strong>消费级御三家+1</strong>：<strong>华硕 (ASUS)</strong>、<strong>微星 (MSI)</strong>、<strong>技嘉 (GIGABYTE)</strong> + <strong>华擎 (ASRock)</strong>（BIOS 最成熟，Above 4G/多卡拆分支持最好）。<br>• <strong>专业服务器大厂</strong>：<strong>超微 (Supermicro)</strong>、<strong>泰安 (TYAN)</strong>、<strong>永擎 (ASRock Rack)</strong>（自带 BMC 远程管理与 AST2400 板载亮机显卡，多卡首选）。<br>• <strong>国产 X99“魔改寨板”</strong>：<strong>华南金牌 (Huananzhi)</strong>、<strong>精粤 (Jginyue)</strong> 等。</td><td>为什么 1200 元 P100 配置单里一块 <code>X99D3</code> 主板只要 130 元？因为它是国内小厂用退役服务器芯片改出来的“寨板”（支持极便宜的 DDR3 服务器内存）。<strong>买这类板子必问卖家一句话：“BIOS 里有没有 Above 4G Decoding 开关？”</strong>——没有这个开关，插 16G/24G 计算卡直接黑屏点不亮！</td></tr>
+      <tr><td><strong>② 芯片组前缀字母<br>（决定扩展能力）</strong></td><td>• <strong>Intel 消费级</strong>：<code>H610/H810</code>（入门丐版） &lt; <strong><code>B760/B860</code>（主流甜点，单卡首选）</strong> &lt; <strong><code>Z790/Z890</code>（旗舰，支持超频与双卡 ×8+×8 拆分）</strong>。<br>• <strong>AMD 消费级</strong>：<code>A620</code>（入门） &lt; <strong><code>B650/B850</code>（主流性价比之王）</strong> &lt; <strong><code>X670E/X870E</code>（旗舰多通道）</strong>。<br>• <strong>服务器/工作站级</strong>：老 E5 用 <code>X99 / C612</code>；至强 W 用 <code>W790</code>；霄龙/撕裂者用 <code>TRX50 / WRX90 / SP3 / SP5</code>。</td><td><strong>单卡 AI 主机</strong>买 <code>B760</code> 或 <code>B650/B850</code> 完全够用，没必要多花两千元买 Z/X 旗舰板。<br><strong>打算插双卡（如双 3090/4090）</strong>：普通 B 系列主板的第二条长插槽往往只有 <code>PCIe ×4</code>（走南桥绕路，带宽慢 4 倍）！双卡必须选支持 <strong>CPU 直连 PCIe ×8 + ×8 拆分</strong> 的 Z790/X670E/服务器主板，且两条插槽之间<strong>物理间距至少隔 3 个槽位</strong>！</td></tr>
+      <tr><td><strong>③ 版型大小与亮机卡<br>(ATX vs MATX)</strong></td><td>• <code>E-ATX</code>（加宽服务器大板） &gt; <code>ATX</code>（标准大板，7个扩展槽） &gt; <code>M-ATX</code>（紧凑中板，4个槽） &gt; <code>ITX</code>（巴掌迷你板，仅1条显卡槽）。</td><td>• 厚重的 3090/4090 或双卡配置，优先选 <strong>ATX 大板 + 大机箱</strong>，M-ATX 小板插完厚显卡会把底部的电源开关跳线孔全挡死！<br>• <strong>亮机卡原理</strong>：当 CPU 无核显（如 E5 或 F 后缀）+ 显卡无视频口（如 P100）同时出现时，机器无法接显示器进 BIOS。此时需花 30–80 元买张二手亮机卡（如 GT610/GTX960，或买自带 <code>AST2400</code> 板载显存的服务器主板）过渡装完 Ubuntu + SSH。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>3.4 内存（RAM）与硬盘（SSD）：代际、颗粒与服务器专用条怎么区分？ <span class="en">RAM &amp; SSD Guide</span></h2>
+  <p>内存和硬盘是新手买二手配件最容易“买回来插不上”的重灾区。记住以下核心分类与防呆铁律：</p>
+
+  <div class="two-col">
+    <div class="mini-card">
+      <h4>🧩 内存（RAM）：普通条 vs 服务器 ECC 条</h4>
+      <ul>
+        <li><strong>主流品牌</strong>：上游原厂颗粒仅三巨头——<strong>海力士 (SK Hynix)、三星 (Samsung)、美光 (Micron)</strong>。消费级常见品牌有金士顿、威刚、宏碁、金百达、光威等。</li>
+        <li><strong>代际防呆（绝对不可混插！）</strong>：<code>DDR3</code>（老 E5+X99D3 用）→ <code>DDR4</code>（2133–3600MHz，12~14代酷睿 / 锐龙5000 / E5 v4 用）→ <code>DDR5</code>（4800–6400MHz+，锐龙7000/9000 / Ultra / EPYC 9004 用）。金手指防呆缺口位置不同，<strong>主板写 DDR4 就绝对插不进 DDR3 或 DDR5</strong>！</li>
+        <li><strong>怎么区分 3 种内存形态？（最关键避坑！）</strong><br>
+          ① <strong>普通台式机条（UDIMM Non-ECC）</strong>：所有家用酷睿/锐龙主板通用。<br>
+          ② <strong>服务器寄存器纠错条（ECC REG / RDIMM）</strong>：条子正中间多一颗寄存器芯片，二手极便宜（32G DDR3/DDR4 仅百元），但<strong>只能在 X99 / 至强 / 霄龙服务器主板上点亮！插普通家用主板 100% 黑屏开机不了</strong>，且严禁与普通条混插！<br>
+          ③ <strong>笔记本短条（SO-DIMM）</strong>：长度只有台式机一半，专供笔记本与迷你主机。</li>
+        <li><strong>AI 容量法则</strong>：系统内存容量应 <strong>≥ 总显存的 1.5–2 倍</strong>（如 16G 显存配 32G 内存，24G 显存配 32–64G），且务必成对插满双通道/四通道。</li>
+      </ul>
+    </div>
+    <div class="mini-card">
+      <h4>💾 硬盘（SSD）：接口协议与颗粒寿命区分</h4>
+      <ul>
+        <li><strong>主流品牌</strong>：三星(Samsung)、西数(WD)、<strong>致态(Zhitai，长江存储原厂颗粒口碑极佳)</strong>、铠侠(Kioxia)、Solidigm（原 Intel 企业级）。</li>
+        <li><strong>怎么区分 3 种接口形态与速度？</strong><br>
+          ① <strong>3.5寸机械硬盘 (HDD)</strong>：仅 0.15 GB/s，加载 20G 模型要等 2 分钟，<strong>严禁放活跃大模型权重</strong>（仅做冷备份）。<br>
+          ② <strong>2.5寸 SATA 固态或 M.2 SATA 协议</strong>：上限被锁死在 <strong>0.55 GB/s</strong>。<br>
+          ③ <strong>M.2 NVMe 固态（AI 标配，口香糖大小直接拧在主板上）</strong>：走 PCIe 通道！<code>PCIe 3.0 ×4 ≈ 3.5 GB/s</code>，<code>PCIe 4.0 ×4 ≈ 7.0 GB/s</code>，加载几十 GB 模型仅需几秒。（企业级还有形似 2.5 寸盘但走 PCIe 通道的高耐久 <strong>U.2 / U.3 固态</strong>，需转接卡）。</li>
+        <li><strong>怎么区分颗粒好坏（TLC vs QLC）？</strong><br>
+          认准 <strong>原厂 TLC 颗粒</strong>（擦写寿命长、掉速慢）；<strong>避开廉价 QLC 颗粒与杂牌拆机颗粒</strong>——大模型动辄几十 GB 连续写入，劣质 QLC 缓外速度会暴跌到比 U 盘还慢（50 MB/s），且极易掉盘丢数据！容量建议 <strong>512GB–1TB NVMe 起步</strong>。</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>3.5 电源（PSU）与散热器：认识正规标准与保命红线 <span class="en">PSU &amp; Cooling Lifelines</span></h2>
+  <p>前面所有配件选错顶多点不亮或跑得慢，唯有<strong>电源（PSU）和计算卡散热选错会物理烧毁硬件</strong>。教你 1 分钟看懂电源与散热分类：</p>
+
+  <table>
+    <thead>
+      <tr><th>配件类别</th><th>主流靠谱品牌与分类标准</th><th>怎么区分接口与 AI 装机保命铁律</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>⚡ 电源 (PSU)<br>（全机心脏）</strong></td><td>• <strong>一线大厂/代工</strong>：海韵(Seasonic)、振华(Super Flower)、长城(Great Wall)、台达(Delta，服务器霸主)、航嘉、酷冷至尊、追风者、海盗船。<br>• <strong>转换效率认证</strong>：<code>80Plus 白牌 &lt; 铜牌 &lt; 金牌 &lt; 白金 &lt; 钛金</code>（认证越高，发热越小、用料越扎实）。<br>• <strong>规范代际</strong>：<strong>ATX 3.0 / 3.1 规范</strong>专为现代高功耗显卡设计，能承受高达 200% 的毫秒级瞬时峰值功耗而不跳电，并原生带 <code>12V-2x6 (16-pin)</code> 4090/5090 新接口。</td><td><strong>三大保命红线</strong>：<br>1. <strong>功率计算公式</strong>：<code>额定瓦数 ≥ (所有显卡 TDP + CPU TDP + 100W) × 1.3</code>（单卡 P100/3060 用正规 550–650W；单卡 3090/4090 用正规 850W–1000W；双卡用 1300W–1600W 或服务器冗余电源）。<br>2. <strong>绝不买百元内虚标杂牌电源！</strong>预算只有 150 元时，宁可买<strong>二手台达/长城服务器拆机电源或二手正规铜牌</strong>，也绝不碰 78 元全新杂牌“700W”！<br>3. <strong>致命线序区分（CPU 8-pin vs 显卡 PCIe 8-pin）</strong>：普通显卡插的是 <code>6+2 pin PCIe 供电线</code>；而 <strong>Tesla P100 / P40 / V100 计算卡尾部的 8-pin 口是 CPU EPS-12V 线序（+12V 与地线位置和普通显卡正好相反）！</strong>硬插普通显卡线通电瞬间必烧，必须用<strong>双 PCIe 8-pin 转 CPU EPS 8-pin 专用转接线</strong>！</td></tr>
+      <tr><td><strong>❄️ 散热系统<br>（CPU 与计算卡）</strong></td><td>• <strong>CPU 散热</strong>：风冷看热管数（<strong>4热管单塔</strong>约50–80元，可压 150W 内的 i5/R5/老E5；<strong>6热管双塔</strong>如利民 PA120 约150元，可压 250W 内的 i7/R9）；360 水冷仅高功耗旗舰或挡显卡风道时才需考虑。<br>• <strong>显卡散热三形态</strong>：消费级开放式三风扇（向机箱内散风，需机箱风道好）vs 工作站涡轮扇（向机箱外排风，适合多卡）vs <strong>数据中心纯被动散热片（无风扇！）</strong>。</td><td><strong>计算卡改装铁律</strong>：<br>所有机房拆机计算卡（<strong>P100 / P40 / V100 / T4 / A10 / A100 PCIe</strong>）出厂都是<strong>没有风扇的纯金属砖头</strong>！直接插家用主板开机跑模型，2 分钟内核心飙破 95°C 触发过热保护掉卡黑屏。<br><strong>解决方法</strong>：淘宝搜对应型号（如“P100 散热风扇”），花 <strong>30–50 元买一套 3D 打印导风罩 + 9733 暴力涡轮风扇（带调速器）</strong>卡在显卡尾部，满载温度可稳稳压在 65–75°C。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记</div>
+    <ul>
+      <li><strong>CPU 先分层级再看后缀</strong>：单卡买消费级中端 <code>i5 / R5</code>（注意 <code>F</code> 无核显、<code>G</code> 砍通道、<code>X3D</code> 无需为 AI 溢价）；千元捡漏用 <code>老 E5 v3/v4 + X99</code>；多卡或大内存跑巨型 MoE 上 <code>EPYC / Xeon Scalable</code>。</li>
+      <li><strong>整机防呆四查</strong>：① 主板芯片组与插槽匹配 CPU，且 BIOS 开 <code>Above 4G Decoding</code>；② 服务器 <code>ECC REG 内存</code>不能插家用主板；③ 权重盘选 <code>NVMe TLC 固态 (≥512G)</code>；④ 电源认准正规品牌足额功率，计算卡必配<strong>涡轮导风罩 + EPS 8-pin 正确转接线</strong>。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="chapter" id="ch04">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART II · 第二部分：整机配件与纸面验机</div>
+    <h1 class="chapter-title" data-running="第 4 章 · 5 步纸面验机与真单拆解">第 4 章：不买卡也能测！5 步“纸面验机法”与 1200 元 P100 真单拆解</h1>
+    <p class="chapter-subtitle-en">How to Benchmark Any Machine on Paper Before Buying + Real Build Teardown</p>
+  </div>
+
+  <p>显卡太贵，不可能买回来一个个试。好消息是：<strong>大语言模型的推理速度高度受物理带宽和显存容量支配，几乎没有玄学</strong>。只要拿到一份配置单（哪怕是二手捡漏单或 20 万服务器报价），按下面 5 步在纸上算 3 分钟，就能把这台机器的性能猜中八九不离十。</p>
+
+  <h2>4.1 不花一分钱：5 步纸面验机流程 <span class="en">5-Step Paper Audit</span></h2>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 156" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="arr-5s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E"/>
+    </marker>
+  </defs>
+
+  <!-- Step 1 -->
+  <rect x="8" y="16" width="134" height="124" rx="7" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.5"/>
+  <circle cx="75" cy="36" r="13" fill="#1E3A5F"/>
+  <text x="75" y="40" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">1</text>
+  <text x="75" y="64" text-anchor="middle" fill="#1E3A5F" font-size="9.6" font-weight="700">查显存容量</text>
+  <text x="75" y="81" text-anchor="middle" fill="#475569" font-size="8.1">装不装得下？</text>
+  <text x="75" y="98" text-anchor="middle" fill="#0F766E" font-size="7.8" font-family="'Consolas', 'Courier New', monospace" font-weight="700">Q4≈参数×0.6GB</text>
+  <text x="75" y="114" text-anchor="middle" fill="#64748B" font-size="7.7">再留 20% 给</text>
+  <text x="75" y="127" text-anchor="middle" fill="#64748B" font-size="7.7">KV Cache 上下文</text>
+
+  <line x1="144" y1="78" x2="158" y2="78" stroke="#0F766E" stroke-width="2" marker-end="url(#arr-5s)"/>
+
+  <!-- Step 2 -->
+  <rect x="162" y="16" width="134" height="124" rx="7" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5"/>
+  <circle cx="229" cy="36" r="13" fill="#0F766E"/>
+  <text x="229" y="40" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">2</text>
+  <text x="229" y="64" text-anchor="middle" fill="#0F766E" font-size="9.6" font-weight="700">算显存带宽</text>
+  <text x="229" y="81" text-anchor="middle" fill="#475569" font-size="8.1">吐字快不快？</text>
+  <text x="229" y="98" text-anchor="middle" fill="#1E3A5F" font-size="7.8" font-family="'Consolas', 'Courier New', monospace" font-weight="700">带宽 ÷ 激活GB</text>
+  <text x="229" y="114" text-anchor="middle" fill="#64748B" font-size="7.7">×0.75 ≈ 实测 tok/s</text>
+  <text x="229" y="127" text-anchor="middle" fill="#64748B" font-size="7.7">&gt;20流畅 / &lt;8卡顿</text>
+
+  <line x1="298" y1="78" x2="312" y2="78" stroke="#0F766E" stroke-width="2" marker-end="url(#arr-5s)"/>
+
+  <!-- Step 3 -->
+  <rect x="316" y="16" width="134" height="124" rx="7" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
+  <circle cx="383" cy="36" r="13" fill="#B45309"/>
+  <text x="383" y="40" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">3</text>
+  <text x="383" y="64" text-anchor="middle" fill="#92400E" font-size="9.6" font-weight="700">查架构与精度</text>
+  <text x="383" y="81" text-anchor="middle" fill="#475569" font-size="8.1">框架兼不兼容？</text>
+  <text x="383" y="98" text-anchor="middle" fill="#B45309" font-size="7.8" font-family="'Consolas', 'Courier New', monospace" font-weight="700">Compute Cap ≥8.0?</text>
+  <text x="383" y="114" text-anchor="middle" fill="#64748B" font-size="7.7">老卡(P100/P40)无</text>
+  <text x="383" y="127" text-anchor="middle" fill="#64748B" font-size="7.7">BF16/FA2，避开vLLM</text>
+
+  <line x1="452" y1="78" x2="466" y2="78" stroke="#0F766E" stroke-width="2" marker-end="url(#arr-5s)"/>
+
+  <!-- Step 4 -->
+  <rect x="470" y="16" width="134" height="124" rx="7" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.5"/>
+  <circle cx="537" cy="36" r="13" fill="#1E3A5F"/>
+  <text x="537" y="40" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">4</text>
+  <text x="537" y="64" text-anchor="middle" fill="#1E3A5F" font-size="9.6" font-weight="700">看 PCIe 与互联</text>
+  <text x="537" y="81" text-anchor="middle" fill="#475569" font-size="8.1">多卡拖不拖后腿？</text>
+  <text x="537" y="98" text-anchor="middle" fill="#1E3A5F" font-size="7.8" font-family="'Consolas', 'Courier New', monospace" font-weight="700">单卡≥3.0×8即可</text>
+  <text x="537" y="114" text-anchor="middle" fill="#64748B" font-size="7.7">多卡张量并行优先</text>
+  <text x="537" y="127" text-anchor="middle" fill="#64748B" font-size="7.7">4.0×8+/NVLink</text>
+
+  <line x1="606" y1="78" x2="620" y2="78" stroke="#0F766E" stroke-width="2" marker-end="url(#arr-5s)"/>
+
+  <!-- Step 5 -->
+  <rect x="624" y="16" width="128" height="124" rx="7" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+  <circle cx="688" cy="36" r="13" fill="#DC2626"/>
+  <text x="688" y="40" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">5</text>
+  <text x="688" y="64" text-anchor="middle" fill="#991B1B" font-size="9.6" font-weight="700">排木桶短板</text>
+  <text x="688" y="81" text-anchor="middle" fill="#475569" font-size="8.1">能稳定点亮吗？</text>
+  <text x="688" y="98" text-anchor="middle" fill="#991B1B" font-size="7.8" font-weight="700">电源 · 散热 · 硬盘</text>
+  <text x="688" y="114" text-anchor="middle" fill="#64748B" font-size="7.7">杂牌电源=定时炸弹</text>
+  <text x="688" y="127" text-anchor="middle" fill="#64748B" font-size="7.7">计算卡必加散热风扇</text>
+</svg>
+    <div class="figure-caption"><strong>图 4-1</strong>　拿到任何电脑/服务器配置单时的 5 步纸面验机流水线：从容量、速度、兼容、互联到整机雷区逐层排雷。</div>
+  </div>
+
+  <div class="box-formula">
+    <span class="formula-label">📐 纸面验机 3 条核心速算公式（对着配置单直接套）</span>
+    <strong>① 能不能装下？</strong> 所需显存 (GB) ≈ 模型参数(B) × 量化字节(Q4取0.6 / Q8取1.1 / FP16取2.1) + 上下文 KV 预留(2–6 GB)<br>
+    <strong>② 吐字有多快？</strong> 实测吐字速度 (tokens/s) ≈ <code>(显存带宽 GB/s ÷ 激活权重 GB) × 0.70 ~ 0.80</code><br>
+    <strong>③ 体验怎么分级？</strong> &lt; 8 tok/s（明显卡顿像挤牙膏） · 15–30 tok/s（跟上人眼阅读） · 50+ tok/s（飞一般顺滑）
+    <span class="formula-note">注：若为 MoE 模型（如 Qwen3-30B-A3B），容量看“总参数 30B”，速度看“激活参数 3B”！</span>
+  </div>
+
+  <h2>4.2 真单实战解剖：1,200 元 X99D3 + E5-2673 v3 + P100 配置单 <span class="en">Real Build Teardown</span></h2>
+  <p>下面这张在极客圈广为流传的“千元 AI 捡漏配置单”，是检验硬件知识的绝佳教科书。我们用刚学的 5 步法对它做一次彻底体检：</p>
+
+  <div class="two-col" style="align-items:start;">
+    <div class="shot-card" style="text-align:center;">
+      <img src="assets/hardware/fig_p100_build.png" alt="1200元 X99D3 + E5-2673 V3 + P100 装机配置单" style="max-width:100%; border-radius:6px; border:1px solid var(--border);">
+      <div style="font-size:8.2pt; color:var(--ink-light); margin-top:4px;"><strong>图 4-2</strong>　待体检实单：约 1,200 元组装 P100 AI 练手机清单</div>
+    </div>
+    <div class="mini-card">
+      <h4>🧮 3 分钟纸面算账结果</h4>
+      <ul>
+        <li><strong>① 显存容量</strong>：P100 为 <strong>16 GB HBM2</strong>。稳装 <code>Qwen2.5-14B Q4</code>（~9 GB + 留 7 GB 给长上下文），或 <code>30B-A3B MoE Q4</code> 极限装下。</li>
+        <li><strong>② 吐字速度</strong>：P100 带宽高达 <strong>732 GB/s</strong>！跑 14B-Q4 理论上限 <code>732 ÷ 9 ≈ 81 tok/s</code>，实测约 <strong>45–55 tok/s</strong>——竟然比 3000 元的 RTX 4060 Ti 16G (288 GB/s) 还快一倍！</li>
+        <li><strong>③ 架构兼容</strong>：Pascal (CC 6.0)，<strong>无 Tensor Core、无 BF16、无 FlashAttention-2</strong>。结论：老实用 <code>llama.cpp / Ollama</code> 跑推理极爽，别指望用它跑最新 vLLM 或现代微调框架。</li>
+        <li><strong>④⑤ 整机隐患</strong>：<strong>78 元 700W 电源</strong>和<strong>漏写 P100 散热风扇</strong>是两颗致命雷！</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 212" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <text x="380" y="18" text-anchor="middle" fill="#1E3A5F" font-size="11.2" font-weight="700">实战拆单：约 1,200 元「X99D3 + E5-2673 v3 + P100」垃圾佬 AI 机红绿灯诊断</text>
+
+  <!-- Green: Highlights -->
+  <rect x="10" y="30" width="238" height="172" rx="7" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5"/>
+  <rect x="10" y="30" width="238" height="26" rx="7" fill="#0F766E"/>
+  <rect x="10" y="46" width="238" height="10" fill="#0F766E"/>
+  <text x="129" y="48" text-anchor="middle" fill="#FFFFFF" font-size="9.8" font-weight="700">🟢 亮点：性价比炸裂之处</text>
+  <text x="20" y="74" fill="#0F766E" font-size="8.8" font-weight="700">• P100 16GB HBM2 (400+元)</text>
+  <text x="26" y="89" fill="#334155" font-size="8.1">显存带宽高达 <tspan font-weight="700">732 GB/s</tspan>！跑 14B-Q4</text>
+  <text x="26" y="102" fill="#334155" font-size="8.1">理论吐字 ~80 tok/s，实测 45–55 tok/s。</text>
+  <text x="20" y="122" fill="#0F766E" font-size="8.8" font-weight="700">• E5-2673 v3 (40元) + 64G 内存</text>
+  <text x="26" y="137" fill="#334155" font-size="8.1">12核24线程 + 40条 PCIe 3.0，带单卡</text>
+  <text x="26" y="150" fill="#334155" font-size="8.1">绰绰有余，64G 内存加载大模型不卡。</text>
+  <text x="20" y="170" fill="#0F766E" font-size="8.8" font-weight="700">• 亮机卡思路正确</text>
+  <text x="26" y="185" fill="#334155" font-size="8.1">P100/E5 均无核显，装机调 BIOS 刚需。</text>
+
+  <!-- Yellow: Caveats -->
+  <rect x="261" y="30" width="238" height="172" rx="7" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+  <rect x="261" y="30" width="238" height="26" rx="7" fill="#D97706"/>
+  <rect x="261" y="46" width="238" height="10" fill="#D97706"/>
+  <text x="380" y="48" text-anchor="middle" fill="#FFFFFF" font-size="9.8" font-weight="700">🟡 局限：买前必须接受的短板</text>
+  <text x="271" y="74" fill="#92400E" font-size="8.8" font-weight="700">• Pascal 架构太老 (CC 6.0)</text>
+  <text x="277" y="89" fill="#334155" font-size="8.1">无 Tensor Core、不支持 BF16 / FA2，</text>
+  <text x="277" y="102" fill="#334155" font-size="8.1">新版 vLLM/PyTorch 易报错；老实用</text>
+  <text x="277" y="115" fill="#334155" font-size="8.1"><tspan font-weight="700">llama.cpp / Ollama</tspan> 最省心。</text>
+  <text x="271" y="135" fill="#92400E" font-size="8.8" font-weight="700">• M.2 256G 固态捉襟见肘</text>
+  <text x="277" y="150" fill="#334155" font-size="8.1">装完系统+CUDA+3个大模型权重就满，</text>
+  <text x="277" y="163" fill="#334155" font-size="8.1">建议加 100 元换 512G 或 1TB。</text>
+  <text x="271" y="183" fill="#92400E" font-size="8.8" font-weight="700">• X99D3 魔改板品控看脸</text>
+  <text x="277" y="196" fill="#334155" font-size="8.1">确认 BIOS 支持 Above 4G Decoding。</text>
+
+  <!-- Red: Must-Fix Risks -->
+  <rect x="512" y="30" width="238" height="172" rx="7" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.6"/>
+  <rect x="512" y="30" width="238" height="26" rx="7" fill="#DC2626"/>
+  <rect x="512" y="46" width="238" height="10" fill="#DC2626"/>
+  <text x="631" y="48" text-anchor="middle" fill="#FFFFFF" font-size="9.8" font-weight="700">🔴 致命雷区：必须先改再通电！</text>
+  <text x="522" y="74" fill="#991B1B" font-size="8.8" font-weight="700">1. 约 78 元 700W 电源 = 定时炸弹</text>
+  <text x="528" y="89" fill="#334155" font-size="8.1">P100 满载 250W + CPU 105W，78元</text>
+  <text x="528" y="102" fill="#334155" font-size="8.1">虚标电源波纹极大，极易重启或烧卡！</text>
+  <text x="528" y="115" fill="#991B1B" font-size="8.1" font-weight="700">→ 必换 150-200元二手大厂 650W+电源</text>
+  <text x="522" y="138" fill="#991B1B" font-size="8.8" font-weight="700">2. P100 无风扇！裸插 2 分钟撞墙</text>
+  <text x="528" y="153" fill="#334155" font-size="8.1">原单漏了计算卡散热！机箱无服务器</text>
+  <text x="528" y="166" fill="#334155" font-size="8.1">暴力风道，P100 瞬间 95°C 降频黑屏。</text>
+  <text x="528" y="179" fill="#991B1B" font-size="8.1" font-weight="700">→ 必加 30元 3D打印导风罩 + 涡轮扇</text>
+</svg>
+    <div class="figure-caption"><strong>图 4-3</strong>　1,200 元 P100 配置单红绿灯诊断报告：花 200 元修补电源和散热两个致命雷，就能变成极佳的入门练手服务器。</div>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>原单部件</th><th>原单型号与价格</th><th>诊断结论</th><th>实操改造建议（防翻车）</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>计算卡</strong></td><td>Tesla P100 (~400+元)</td><td>🟢 <strong>核心神物</strong></td><td>确认买的是 <strong>PCIe 16GB 版</strong>（不是 SXM2 专用底座版！），到手必测显存和温度。</td></tr>
+      <tr><td><strong>CPU + 主板</strong></td><td>E5-2673 v3 (40元) + X99D3 (130元)</td><td>🟡 够用但挑板</td><td>下单前问清卖家：BIOS 是否带 <code>Above 4G Decoding</code>，且支持 DDR3 ECC 服务器条。</td></tr>
+      <tr><td><strong>内存</strong></td><td>DDR3 服务器条 32G×2 (~440元)</td><td>🟢 宽裕</td><td>64GB 足够装 16GB 显存 4 倍余量，加载大权重和跑 Linux 容器非常舒适。</td></tr>
+      <tr><td><strong>亮机卡</strong></td><td>GTX960 / AST2400 (80元)</td><td>🟢 必要过渡</td><td>纯装系统用 30 元的 GT210/亮机卡就行；Ubuntu + SSH 配通后可拆下省电省槽位。</td></tr>
+      <tr><td><strong>固态硬盘</strong></td><td>M.2 256G (~156元)</td><td>🟡 偏小</td><td>装完系统+CUDA+2个模型就红盘，强烈建议加 ~100 元换 <strong>512G 或 1TB NVMe</strong>。</td></tr>
+      <tr><td><strong>散热</strong></td><td>双铜管风扇 (9元)</td><td>🔴 <strong>漏算显卡!</strong></td><td>9 元风扇只能压 CPU；<strong>必须额外花 30–50 元买 P100 专用 3D 打印导风罩 + 涡轮扇</strong>。</td></tr>
+      <tr><td><strong>电源</strong></td><td>700W 以上 (~78元)</td><td>🔴 <strong>高危炸弹!</strong></td><td>绝对不要用 78 元杂牌电源带 250W 计算卡！换 <strong>150–200 元二手正规大厂 650–750W</strong>，并配 <strong>PCIe 转 CPU 8-pin 专用线</strong>。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>4.3 四档真实预算装机方案对比（什么时候不如租云卡？） <span class="en">4 Budget Tiers</span></h2>
+  <table>
+    <thead>
+      <tr><th>预算档位</th><th>典型硬件方案</th><th>能稳跑的模型量级</th><th>核心优缺点与适用人群</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>1,500–2,000 元<br>极客捡漏练手</strong></td><td>X99 + E5 + 64G + <strong>P100 16G</strong>（改正规电源+涡轮扇）</td><td>7B–14B Q4 满速<br>(45–55 tok/s)</td><td><strong>优点</strong>：花极少钱体验真实 Linux+CUDA 部署与 732GB/s 带宽。<br><strong>缺点</strong>：老架构不兼容新框架、风扇吵、折腾门槛高。</td></tr>
+      <tr><td><strong>6,000–12,000 元<br>个人 AI 主力机</strong></td><td>i5/R5 + 32–64G + <strong>二手 RTX 3090 24G</strong>（或 4060 Ti 16G / Mac mini 64G）</td><td>14B Q8 / 32B Q4<br>(3090 达 40–70 tok/s)</td><td><strong>优点</strong>：Ampere 架构全生态兼容（vLLM/LoRA/ComfyUI 全通），进可攻退可守。<br><strong>缺点</strong>：二手 3090 需仔细验卡防矿卡显存暗病。</td></tr>
+      <tr><td><strong>3–5 万元<br>工作室/重度研发</strong></td><td><strong>双卡 3090/4090 (48G)</strong> 或 <strong>Mac Studio 128G/256G</strong></td><td>70B Q4 / 235B MoE Q4<br>长上下文本地私有化</td><td><strong>双 N 卡</strong>：高并发、长文档 Prefill 极快、可微调，但功耗噪音大。<br><strong>Mac Studio</strong>：静音省电、单机装超大模型最省心，适合单人重度使用。</td></tr>
+      <tr><td><strong>按小时租云卡<br>(AutoDL / RunPod)</strong></td><td>按需租 A100 80G / H100 / 4090（约 2–15 元/小时）</td><td>任意 70B–671B 满血模型与全量微调</td><td><strong>最容易被忽略的真相</strong>：如果每周只跑几小时实验或偶尔微调一次，<strong>买万元显卡的折旧费 + 电费够租好几年云卡！</strong>先租卡验证需求，确认天天满载再买硬件。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记</div>
+    <ul>
+      <li><strong>纸面验机五步</strong>：查显存容量 → 算带宽吐字 → 查架构兼容 → 看 PCIe 互联 → 排电源散热短板。</li>
+      <li><strong>捡漏不踩雷原则</strong>：老计算卡（P100）性能很香，但省什么都别省<strong>正规电源</strong>和<strong>主动涡轮散热</strong>；低频使用优先按小时租云卡。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="chapter" id="ch05">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART III · 第三部分：操作系统与收货速查</div>
+    <h1 class="chapter-title" data-running="第 5 章 · Windows vs Linux 部署差异">第 5 章：Windows vs Linux——AI 模型部署系统差异全解</h1>
+    <p class="chapter-subtitle-en">OS Differences in AI Deployment: WDDM, WSL2 Pitfalls, Headless GPUs &amp; vLLM</p>
+  </div>
+
+  <p>同样一张显卡、同一台主机，装 <strong>Windows</strong> 还是装 <strong>Linux</strong>，在 AI 模型部署里的体验差距可能大到让你怀疑买到了假卡。本章把两个系统（以及折中的 WSL2）在底层机制和工程实战中的核心差异一次说透。</p>
+
+  <h2>5.1 三种系统架构路线对比 <span class="en">Windows Native vs. WSL2 vs. Linux</span></h2>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 218" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <!-- Col 1: Windows Native -->
+  <rect x="10" y="10" width="236" height="198" rx="7" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.4"/>
+  <rect x="10" y="10" width="236" height="28" rx="7" fill="#1E3A5F"/>
+  <rect x="10" y="28" width="236" height="10" fill="#1E3A5F"/>
+  <text x="128" y="29" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700">方案 A：Windows 原生</text>
+  <rect x="22" y="48" width="212" height="28" rx="4" fill="#FFFFFF" stroke="#93C5FD"/>
+  <text x="128" y="66" text-anchor="middle" fill="#1E3A5F" font-size="8.8" font-weight="700">Ollama / LM Studio / ComfyUI</text>
+  <rect x="22" y="84" width="212" height="28" rx="4" fill="#FEF2F2" stroke="#FCA5A5"/>
+  <text x="128" y="102" text-anchor="middle" fill="#991B1B" font-size="8.5">vLLM / SGLang / FlashAttn 编译极痛苦</text>
+  <rect x="22" y="120" width="212" height="32" rx="4" fill="#FFFBEB" stroke="#FCD34D"/>
+  <text x="128" y="134" text-anchor="middle" fill="#92400E" font-size="8.2" font-weight="700">WDDM 驱动（桌面占 1–2GB 显存）</text>
+  <text x="128" y="147" text-anchor="middle" fill="#64748B" font-size="7.7">爆显存自动借内存：不崩溃但速度暴跌</text>
+  <text x="128" y="176" text-anchor="middle" fill="#1E3A5F" font-size="8.5" font-weight="700">适合：日常主力机轻度尝鲜 / 生图</text>
+  <text x="128" y="193" text-anchor="middle" fill="#64748B" font-size="7.9">不适合：无头计算卡(P100) / 高并发生产</text>
+
+  <!-- Col 2: Windows + WSL2 -->
+  <rect x="262" y="10" width="236" height="198" rx="7" fill="#FFFBEB" stroke="#D97706" stroke-width="1.4"/>
+  <rect x="262" y="10" width="236" height="28" rx="7" fill="#B45309"/>
+  <rect x="262" y="28" width="236" height="10" fill="#B45309"/>
+  <text x="380" y="29" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700">方案 B：Windows + WSL2</text>
+  <rect x="274" y="48" width="212" height="28" rx="4" fill="#FFFFFF" stroke="#FCD34D"/>
+  <text x="380" y="66" text-anchor="middle" fill="#92400E" font-size="8.8" font-weight="700">可跑 vLLM / Docker / PyTorch</text>
+  <rect x="274" y="84" width="212" height="28" rx="4" fill="#FFFFFF" stroke="#FCD34D"/>
+  <text x="380" y="102" text-anchor="middle" fill="#334155" font-size="8.4">GPU 虚拟直通：算力损耗仅约 2%–5%</text>
+  <rect x="274" y="120" width="212" height="32" rx="4" fill="#FEF2F2" stroke="#FCA5A5"/>
+  <text x="380" y="134" text-anchor="middle" fill="#991B1B" font-size="8.2" font-weight="700">两大暗坑：默认限 50% 内存 + I/O 坑</text>
+  <text x="380" y="147" text-anchor="middle" fill="#64748B" font-size="7.7">权重放 /mnt/c 读取极慢，须放 ext4 ~/</text>
+  <text x="380" y="176" text-anchor="middle" fill="#92400E" font-size="8.5" font-weight="700">适合：不想重装系统的 Win 开发者</text>
+  <text x="380" y="193" text-anchor="middle" fill="#64748B" font-size="7.9">注意：需改 .wslconfig 放开内存上限</text>
+
+  <!-- Col 3: Linux Native -->
+  <rect x="514" y="10" width="236" height="198" rx="7" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.8"/>
+  <rect x="514" y="10" width="236" height="28" rx="7" fill="#0F766E"/>
+  <rect x="514" y="28" width="236" height="10" fill="#0F766E"/>
+  <text x="632" y="29" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700">方案 C：Linux 原生（首选！）</text>
+  <rect x="526" y="48" width="212" height="28" rx="4" fill="#FFFFFF" stroke="#14B8A6"/>
+  <text x="632" y="66" text-anchor="middle" fill="#0F766E" font-size="8.8" font-weight="700">全生态原生：vLLM · SGLang · ROCm</text>
+  <rect x="526" y="84" width="212" height="28" rx="4" fill="#FFFFFF" stroke="#14B8A6"/>
+  <text x="632" y="102" text-anchor="middle" fill="#0F766E" font-size="8.4">无桌面省 1–2GB 显存 · 多卡 NCCL 满血</text>
+  <rect x="526" y="120" width="212" height="32" rx="4" fill="#CCFBF1" stroke="#14B8A6"/>
+  <text x="632" y="134" text-anchor="middle" fill="#0F766E" font-size="8.2" font-weight="700">计算卡零折腾：P100/P40 装驱动即用</text>
+  <text x="632" y="147" text-anchor="middle" fill="#334155" font-size="7.7">SSH 远程管理，拔掉亮机卡/显示器稳定跑</text>
+  <text x="632" y="176" text-anchor="middle" fill="#0F766E" font-size="8.5" font-weight="700">适合：所有专用 AI 机 / 捡漏机 / 服务器</text>
+  <text x="632" y="193" text-anchor="middle" fill="#334155" font-size="7.9">推荐：Ubuntu 22.04 / 24.04 LTS Server</text>
+</svg>
+    <div class="figure-caption"><strong>图 5-1</strong>　Windows 原生、Windows + WSL2 与 Linux 原生三种 AI 部署路线的生态、显存机制与适用场景对比。</div>
+  </div>
+
+  <h2>5.2 六大核心维度逐项对比表 <span class="en">6 Key Differences</span></h2>
+  <table>
+    <thead>
+      <tr><th>对比维度</th><th>Windows 原生</th><th>Windows + WSL2</th><th>Linux 原生 (Ubuntu Server)</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>① 高性能推理框架<br>(vLLM / SGLang)</strong></td><td><strong>极不友好</strong>。vLLM、SGLang、Triton、FlashAttention 均原生面向 Linux，Win 原生编译经常报错。仅推荐 <code>Ollama / LM Studio / llama.cpp</code>。</td><td><strong>基本可用</strong>。可在 WSL2 Ubuntu 内直接跑 Docker 和 vLLM，GPU 算力直通损耗仅约 2%–5%。</td><td><strong>100% 一等公民</strong>。所有官方 Docker 镜像、pip wheel、最新开源项目全部开箱即用。</td></tr>
+      <tr><td><strong>② 显存管理机制<br>(防爆 vs 纯净)</strong></td><td><strong>WDDM 驱动机制</strong>：桌面图形界面先吃掉 1–2 GB 显存；爆显存时系统会自动借用内存（“共享 GPU 内存”），<strong>不报错崩溃但吐字速度暴跌 10 倍</strong>，新手极难察觉！</td><td>受 Windows 宿主 WDDM 显存机制影响，依然会损失 1–2 GB 桌面显存，但容器内隔离更好。</td><td><strong>无桌面纯命令行</strong>：省出整整 1–2 GB 宝贵显存；显存不够直接干净报错 <code>CUDA OOM</code>，一眼定位问题。</td></tr>
+      <tr><td><strong>③ 无头计算卡驱动<br>(P100 / P40 / V100)</strong></td><td><strong>折腾噩梦</strong>。老计算卡需改注册表或切换 <code>TCC 模式</code>，且常与亮机卡（如 GTX960）产生驱动版本冲突，更新一次系统就蓝屏。</td><td>依赖 Windows 宿主显卡驱动，宿主没搞定则 WSL2 也无法识别。</td><td><strong>零折腾</strong>。装好对应版 <code>nvidia-driver</code> 后，无论亮机卡拔不拔，<code>nvidia-smi</code> 直接识别满血运行。</td></tr>
+      <tr><td><strong>④ AMD A 卡 (ROCm)</strong></td><td>ROCm 官方支持残缺，多数消费级 A 卡只能退而求其次走 Vulkan 或 DirectML，性能与兼容性打折。</td><td>早期受限严重，配置链路复杂，不如原生 Linux 稳。</td><td><strong>A 卡唯一正统主场</strong>。Ubuntu 下 ROCm 对 RX 7900 XTX / MI 系列支持最完整，vLLM/PyTorch 可直接跑。</td></tr>
+      <tr><td><strong>⑤ 多卡互联与通信<br>(NCCL / P2P)</strong></td><td>Windows 原生不支持 <code>NCCL</code> 分布式通信库，多卡张量并行和微调几乎残废。</td><td>WSL2 多卡 P2P 通信效率受虚拟化层限制。</td><td>原生支持 <code>NCCL</code>、多卡张量并行（<code>--tensor-parallel-size</code>）及消费级 4090/3090 开源 P2P 补丁。</td></tr>
+      <tr><td><strong>⑥ 内存与硬盘暗坑</strong></td><td>原生 NTFS 读写无额外开销。</td><td><strong>两大暗坑</strong>：① 默认只给 WSL2 分 <strong>50% 系统内存</strong>（32G 机只给 16G，加载大模型直接 OOM！）；② 权重放 <code>/mnt/c/</code> 跨盘读取慢如蜗牛。</td><td>100% 系统内存可用，原生 ext4/XFS 文件系统加载大模型权重最快。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="box box-tip">
+    <div class="box-title">🛠️ Windows 党用 WSL2 避坑两步必做</div>
+    <p>如果你必须用日常 Windows 电脑跑 vLLM 或 Linux 开源项目，请务必做这两件事：<br>
+    <strong>1. 解锁 WSL2 内存上限</strong>：在 <code>C:\Users\&lt;你的用户名&gt;\.wslconfig</code> 中写入 <code>[wsl2]</code> 与 <code>memory=24GB</code>（按你机器总内存的 75% 填），然后执行 <code>wsl --shutdown</code> 重启。<br>
+    <strong>2. 模型权重绝不放 Windows 盘</strong>：把 <code>.gguf</code> / HuggingFace 缓存放在 WSL2 内部的 <code>~/models</code>（ext4 分区），而不要放在 <code>/mnt/c/...</code> 或 <code>/mnt/d/...</code>，加载速度能快 5–10 倍！</p>
+  </div>
+
+  <h2>5.3 终极系统选型决策树 <span class="en">Which OS Should You Choose?</span></h2>
+  <ul>
+    <li><strong>场景 1：日常办公/游戏主力 PC（单卡 N 卡）</strong> → 保留 <strong>Windows</strong>，轻度对话直接装 <code>Ollama / LM Studio</code>；需要跑 vLLM、Docker 或 Python 开源代码时开 <strong>WSL2 (Ubuntu)</strong>。</li>
+    <li><strong>场景 2：专门组装的 AI 主机（包括 1200 元 P100 捡漏机、二手双 3090、A 卡 7900 XTX）</strong> → <strong>毫不犹豫直接装 Ubuntu 22.04 / 24.04 LTS Server（无桌面版）</strong>！配好 SSH 后，把机箱塞到角落或阳台，用你的笔记本 / 台式机远程连接使用，既省显存、又免去亮机卡和 WDDM 驱动噩梦。</li>
+    <li><strong>场景 3：Apple Silicon (Mac mini / MacBook / Mac Studio)</strong> → 原生 <strong>macOS</strong> + <code>MLX / MLX Serve / Ollama</code>，底层 Metal 统一内存零拷贝体验已臻完美，切勿给 Mac 折腾装 Linux 跑 AI。</li>
+  </ul>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记</div>
+    <ul>
+      <li><strong>Windows 胜在日常顺手</strong>，但 WDDM 占显存且原生不支持 vLLM/NCCL；<strong>专用 AI 机和老计算卡一律首选原生 Ubuntu Server</strong>。</li>
+      <li><strong>用 WSL2 必改两处</strong>：<code>.wslconfig</code> 放开内存上限 + 模型文件放 Linux 内部 <code>~/</code> 目录防 I/O 降速。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="chapter" id="appendix">
+  <div class="chapter-header">
+    <div class="chapter-part-label">APPENDIX · 案头一页速查与收货验机</div>
+    <h1 class="chapter-title" data-running="附录 · 识卡速查卡与验机清单">附录：硬件识卡一页速查卡 &amp; 收货验机命令清单</h1>
+    <p class="chapter-subtitle-en">One-Page Anti-Face-Blindness Cheat Sheet &amp; Used Hardware Verification Commands</p>
+  </div>
+
+  <h2>A.1 30 秒治好“硬件脸盲”全景口诀卡 <span class="en">Quick Decoder Cheat Sheet</span></h2>
+  <div class="two-col">
+    <div class="mini-card">
+      <h4>🎮 显卡（GPU）三大维度一眼定性</h4>
+      <ul>
+        <li><strong>认原厂与三大形态</strong>：全球仅四大芯片厂（<strong>N卡 / A卡 / Apple / I卡</strong>，华硕七彩虹等只是散热贴牌商）。分清<strong>消费级游戏卡</strong>（有风扇+有HDMI）、<strong>工作站专业卡</strong>（单涡轮+48G大显存）、<strong>数据中心计算卡</strong>（无风扇+无显示口+PCIe或SXM底座）。</li>
+        <li><strong>N 卡命名与架构底线</strong>：消费级 <code>RTX + 代数(30/40/50) + 档次(60/70/80/90) + 后缀(Ti/SUPER/D)</code>（警惕笔记本 <code>Laptop</code> 同名缩水卡！）；计算卡首字母定架构 <code>P(Pascal老) &lt; V/T &lt; A(Ampere现代底线) &lt; L/H(FP8主力) &lt; B(最新)</code>。</li>
+        <li><strong>A 卡与 Apple 区分</strong>：A 卡看 <code>RX 7900 XTX(24G) &gt; XT(20G) &gt; GRE(16G)</code> 及 <code>MI300X</code>（Linux ROCm 可用，微调慎选）；Apple 看<strong>后缀带宽</strong>（<code>基础版 ~150 &lt; Pro ~270 &lt; Max ~546 &lt; Ultra ~800+ GB/s</code>）。</li>
+        <li><strong>显存物种等级</strong>：<strong>HBM2/3</strong>（计算卡 732–4800 GB/s） &gt; <strong>384-bit GDDR6X/7</strong>（3090/4090/5090 936–1792 GB/s） &gt; <strong>128-bit GDDR6</strong>（4060Ti 16G 仅 288 GB/s）。</li>
+      </ul>
+    </div>
+    <div class="mini-card">
+      <h4>🧠 CPU 与整机六大件防呆铁律</h4>
+      <ul>
+        <li><strong>CPU 三大层级</strong>：① <strong>家用消费级</strong>（酷睿 <code>i3~i9 / Ultra 5~9</code>、锐龙 <code>Ryzen 3~9</code>，单核快，仅 2 通道内存 + 20~28 条 PCIe，适合单/双卡）；② <strong>工作站级</strong>（<code>Xeon W / Threadripper</code>）；③ <strong>服务器级</strong>（老 <code>E5-26xx v3/v4</code> 40元白菜价带单卡；现代 <code>EPYC 7002~9005 / Xeon Scalable</code> 8~12通道内存跑多卡与 671B MoE）。</li>
+        <li><strong>CPU 后缀避坑</strong>：Intel <code>K</code>=高频，<strong><code>F</code>=无核显</strong>（主板视频口作废）；AMD <strong><code>X3D</code>=游戏缓存</strong>（AI 无需买），<strong><code>G</code>=强核显但砍半 PCIe 通道</strong>；二手服务器 U 买<strong>正式版</strong>，绝不碰 <code>ES 测试版</code>。</li>
+        <li><strong>主板/内存/硬盘防呆</strong>：主板看芯片组（<code>H/A 入门 &lt; B 主流 &lt; Z/X 双卡拆分 &lt; X99/服务器板</code>），插计算卡必开 <code>Above 4G Decoding</code>；<strong>服务器 ECC REG 内存</strong>插普通家用主板 100% 点不亮；模型盘必选 <strong>M.2 NVMe TLC 固态 (≥512G)</strong>，避开 QLC 与机械盘。</li>
+        <li><strong>电源与散热保命线</strong>：认准一线大厂 80Plus/ATX3.0 电源（绝不买百元杂牌！）；<strong>计算卡无风扇必加 3D 打印涡轮导风罩，且 8-pin 为 CPU EPS 线序（与普通显卡 PCIe 8-pin 相反）</strong>！</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>A.2 拿到新机器 / 二手显卡必跑的 5 条验机命令 <span class="en">5 Must-Run Verification Commands</span></h2>
+  <p>买二手卡（3090 / P100 / 4090）或自己装好机后，签收前按顺序跑完这 5 步，<strong>10 分钟查出假卡、缩水 PCIe 通道、散热翻车和显存暗病</strong>：</p>
+
+  <table>
+    <thead>
+      <tr><th>验机步骤</th><th>Linux / 终端命令（Windows 可用 GPU-Z + PowerShell）</th><th>正常标准与翻车警报</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>1. 核对型号、显存与待机温度</strong></td><td><code>nvidia-smi</code></td><td>核对显存容量（如 P100 应显示 <code>16384MiB</code>，3090 显示 <code>24576MiB</code>），待机温度应 &lt; 45°C。</td></tr>
+      <tr><td><strong>2. 检查 PCIe 真实通道与速率</strong></td><td><code>nvidia-smi --query-gpu=pcie.link.gen.current,pcie.link.width.current --format=csv</code></td><td>应看到 <code>3, 16</code> 或 <code>4, 16</code>（双卡 <code>8</code>）。若显示 <code>x1</code> 或 <code>x4</code>，说明插错副槽或金手指接触不良！</td></tr>
+      <tr><td><strong>3. 查主板识别与驱动状态</strong></td><td><code>lspci -nn | grep -iE "nvidia|amd|vga"</code></td><td>确认系统硬件层已看到所有插上的显卡；若 <code>lspci</code> 看不到，优先排查供电线与 BIOS <code>Above 4G</code>。</td></tr>
+      <tr><td><strong>4. 实测真实 AI 吐字与读题速度</strong></td><td><code>llama-bench -m model.gguf -p 512 -n 128</code></td><td>直接输出 <code>pp512</code>（Prefill 读题速度）与 <code>tg128</code>（Decode 吐字速度），对照第 2 章天梯表验明正身！</td></tr>
+      <tr><td><strong>5. 满载烤机测温度与显存稳定性</strong></td><td>连续跑 10 分钟大模型并发或 <code>gpu-burn 600</code>（Win 用 FurMark + OCCT 显存测试）</td><td>核心温度稳在 <strong>82°C 以下不降频</strong>、电源无啸叫/重启、无 CUDA ECC 报错或花屏才算过关。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>A.3 装机与买二手卡防坑自检清单 <span class="en">Pre-Purchase &amp; Delivery Checklist</span></h2>
+  <ul class="checklist">
+    <li><strong>需求核对</strong>：先算好目标模型参数量与量化精度（如 14B-Q4 需 ~10GB 显存），确认显卡显存留有 ≥ 20% 余量给 KV Cache。</li>
+    <li><strong>带宽核对</strong>：套用 <code>(显存带宽 ÷ 激活权重GB) × 0.75</code>，确认理论吐字速度满足预期（日常 ≥ 20 tok/s）。</li>
+    <li><strong>架构核对</strong>：若要用 vLLM / LoRA 微调 / ComfyUI，确认显卡为 NVIDIA Ampere (RTX 30 系 / A10) 及以上，避开老 Pascal 卡。</li>
+    <li><strong>整机排雷</strong>：系统内存 ≥ 总显存 1.5 倍；固态 ≥ 512GB；电源为正规 80Plus 品牌足额功率；无风扇计算卡已配导风罩与涡轮扇。</li>
+    <li><strong>系统选定</strong>：专用 AI 主机 / 计算卡 / A 卡已规划安装 Ubuntu LTS Server + SSH，避免 Windows WDDM 与驱动冲突。</li>
+    <li><strong>收货验机</strong>：二手卡收货当天拍开箱视频，跑通 <code>nvidia-smi</code>、PCIe 通道检查、<code>llama-bench</code> 测速与 10 分钟满载烤机再确认收货。</li>
+  </ul>
+
+  <div class="notes-box">
+    <div style="font-size:9pt; font-weight:700; color:var(--navy); margin-bottom:2mm;">📝 我的配置单与实测笔记（My Rig Notes）</div>
+  </div>
+</section>
+
+    </article>
+  </main>
+
+  <!-- Image & SVG Zoom Lightbox -->
+  <div class="modal-backdrop" id="lightbox">
+    <div class="lightbox-content" id="lightboxBody"></div>
+  </div>
+
+  <!-- Interactive Hardware Paper-Audit Calculator -->
+  <div class="modal-backdrop" id="calcModal">
+    <div class="calc-modal">
+      <div class="calc-header">
+        <h3>🧮 显卡纸面验机速算器（不买卡先算性能）</h3>
+        <button class="calc-close" id="calcClose" aria-label="关闭">×</button>
+      </div>
+      <div class="calc-grid">
+        <div class="calc-field">
+          <label>选择显卡 / 硬件平台</label>
+          <select id="hwGpu">
+            <option value="p100" selected>Tesla P100 16G (732 GB/s · 二手约400元)</option>
+            <option value="p40">Tesla P40 24G (346 GB/s · 二手便宜大显存)</option>
+            <option value="r3060">RTX 3060 12G (360 GB/s)</option>
+            <option value="r4060t">RTX 4060 Ti 16G (288 GB/s)</option>
+            <option value="r3090">RTX 3090 24G (936 GB/s · 二手神卡)</option>
+            <option value="r4090">RTX 4090 24G (1008 GB/s)</option>
+            <option value="r5090">RTX 5090 32G (1792 GB/s)</option>
+            <option value="rx7900">AMD RX 7900 XTX 24G (960 GB/s)</option>
+            <option value="m4max">Apple M4 Max 128G (546 GB/s 统一内存)</option>
+            <option value="a100">NVIDIA A100 80G (2039 GB/s 云卡)</option>
+          </select>
+        </div>
+        <div class="calc-field">
+          <label>显卡数量</label>
+          <select id="hwCount">
+            <option value="1" selected>单卡 (1×)</option>
+            <option value="2">双卡 (2×)</option>
+            <option value="4">四卡 (4×)</option>
+          </select>
+        </div>
+        <div class="calc-field">
+          <label>模型总参数量 Total (B)</label>
+          <input type="number" id="hwParams" value="14" min="1" max="700" step="1">
+        </div>
+        <div class="calc-field">
+          <label>激活参数 Active (MoE填小值)</label>
+          <input type="number" id="hwActive" value="14" min="1" max="700" step="1">
+        </div>
+        <div class="calc-field">
+          <label>权重精度 / 量化格式</label>
+          <select id="hwQuant">
+            <option value="0.6" selected>Q4_K_M / INT4 (~0.6 GB/B)</option>
+            <option value="1.1">Q8_0 / FP8 (~1.1 GB/B)</option>
+            <option value="2.1">BF16 / FP16 满血 (~2.1 GB/B)</option>
+          </select>
+        </div>
+      </div>
+      <div class="calc-output" id="calcOut"></div>
+    </div>
+  </div>
+
+  <script>
+
+(function() {
+  // 1. Theme switcher (light -> sepia -> dark)
+  const themes = ['light', 'sepia', 'dark'];
+  const themeLabels = { light: '☀️ 纸白', sepia: '📜 护眼', dark: '🌙 夜间' };
+  const themeBtn = document.getElementById('themeBtn');
+  let curTheme = localStorage.getItem('llm_book_theme') || 'light';
+  function applyTheme(t) {
+    curTheme = t;
+    document.documentElement.setAttribute('data-theme', t === 'light' ? '' : t);
+    themeBtn.textContent = themeLabels[t];
+    localStorage.setItem('llm_book_theme', t);
+  }
+  applyTheme(curTheme);
+  themeBtn.addEventListener('click', () => {
+    const next = themes[(themes.indexOf(curTheme) + 1) % themes.length];
+    applyTheme(next);
+  });
+
+  // 2. Font size controls
+  let fontSize = parseInt(localStorage.getItem('llm_book_fs') || '16', 10);
+  function applyFont(sz) {
+    fontSize = Math.min(20, Math.max(13, sz));
+    document.documentElement.style.setProperty('--base-font', fontSize + 'px');
+    localStorage.setItem('llm_book_fs', String(fontSize));
+  }
+  applyFont(fontSize);
+  document.getElementById('fontDec').addEventListener('click', () => applyFont(fontSize - 1));
+  document.getElementById('fontInc').addEventListener('click', () => applyFont(fontSize + 1));
+
+  // 3. Mobile sidebar toggle
+  const sidebar = document.getElementById('sidebar');
+  const menuBtn = document.getElementById('menuBtn');
+  menuBtn.addEventListener('click', () => sidebar.classList.toggle('open'));
+  document.querySelectorAll('.nav-link').forEach(a => {
+    a.addEventListener('click', () => sidebar.classList.remove('open'));
+  });
+
+  // 4. Make front-matter TOC rows clickable
+  const tocIds = ['ch01','ch02','ch03','ch04','ch05','appendix'];
+  document.querySelectorAll('.front-section .toc-item').forEach((item, idx) => {
+    if (tocIds[idx]) {
+      item.addEventListener('click', () => {
+        const el = document.getElementById(tocIds[idx]);
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      });
+    }
+  });
+
+  // 5. Scrollspy & reading progress bar
+  const progressBar = document.getElementById('progressBar');
+  const sections = Array.from(document.querySelectorAll('section[id]'));
+  const navLinks = Array.from(document.querySelectorAll('.nav-link'));
+  function onScroll() {
+    const scrollTop = window.scrollY;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    progressBar.style.width = (docHeight > 0 ? Math.min(100, (scrollTop / docHeight) * 100) : 0) + '%';
+
+    let currentId = sections[0] ? sections[0].id : '';
+    for (const sec of sections) {
+      if (sec.getBoundingClientRect().top <= 130) currentId = sec.id;
+    }
+    navLinks.forEach(a => {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + currentId);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  // 6. Instant full-text search
+  const searchInput = document.getElementById('searchInput');
+  const searchClear = document.getElementById('searchClear');
+  const searchResults = document.getElementById('searchResults');
+  const searchableBlocks = Array.from(document.querySelectorAll('section[id] h1, section[id] h2, section[id] p, section[id] li, section[id] td'));
+
+  function doSearch() {
+    const q = searchInput.value.trim();
+    searchClear.style.display = q ? 'block' : 'none';
+    if (!q) {
+      searchResults.style.display = 'none';
+      searchResults.innerHTML = '';
+      return;
+    }
+    const lower = q.toLowerCase();
+    const hits = [];
+    for (const el of searchableBlocks) {
+      const txt = el.textContent.trim();
+      const idx = txt.toLowerCase().indexOf(lower);
+      if (idx !== -1) {
+        const sec = el.closest('section[id]');
+        const secTitle = sec.querySelector('h1') ? sec.querySelector('h1').textContent.slice(0, 18) : sec.id;
+        const start = Math.max(0, idx - 18);
+        const snippet = txt.slice(start, start + 60).replace(/</g, '&lt;');
+        hits.push({ el, secTitle, snippet, q });
+        if (hits.length >= 12) break;
+      }
+    }
+    searchResults.style.display = 'block';
+    if (!hits.length) {
+      searchResults.innerHTML = '<div>未找到包含 “' + q.replace(/</g, '&lt;') + '” 的内容</div>';
+      return;
+    }
+    searchResults.innerHTML = '<div>找到 ' + hits.length + ' 处匹配（点击跳转）：</div>';
+    hits.forEach(h => {
+      const a = document.createElement('a');
+      a.className = 'search-hit';
+      a.href = '#';
+      const re = new RegExp('(' + h.q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig');
+      a.innerHTML = '<strong>' + h.secTitle + '</strong><br>' + h.snippet.replace(re, '<mark>$1</mark>') + '…';
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        h.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        sidebar.classList.remove('open');
+      });
+      searchResults.appendChild(a);
+    });
+  }
+  searchInput.addEventListener('input', doSearch);
+  searchClear.addEventListener('click', () => { searchInput.value = ''; doSearch(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && document.activeElement !== searchInput && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'INPUT') {
+      e.preventDefault();
+      searchInput.focus();
+    }
+  });
+
+  // 7. Click-to-zoom lightbox
+  const lightbox = document.getElementById('lightbox');
+  const lightboxBody = document.getElementById('lightboxBody');
+  document.querySelectorAll('.figure, .shot-card img').forEach(el => {
+    el.addEventListener('click', () => {
+      lightboxBody.innerHTML = '';
+      if (el.tagName === 'IMG') {
+        const img = document.createElement('img');
+        img.src = el.src;
+        img.alt = el.alt;
+        lightboxBody.appendChild(img);
+      } else {
+        const svg = el.querySelector('svg');
+        if (svg) lightboxBody.appendChild(svg.cloneNode(true));
+      }
+      lightbox.classList.add('open');
+    });
+  });
+  lightbox.addEventListener('click', (e) => {
+    if (e.target === lightbox) lightbox.classList.remove('open');
+  });
+
+  // 8. Interactive Checklist + Notes persistence (separate keys from LLM book)
+  const savedChecks = JSON.parse(localStorage.getItem('hw_book_checks') || '{}');
+  document.querySelectorAll('.checklist li').forEach((li, i) => {
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = !!savedChecks[i];
+    if (cb.checked) li.classList.add('done-item');
+    const span = document.createElement('span');
+    span.innerHTML = li.innerHTML;
+    li.innerHTML = '';
+    li.appendChild(cb);
+    li.appendChild(span);
+    cb.addEventListener('change', () => {
+      savedChecks[i] = cb.checked;
+      li.classList.toggle('done-item', cb.checked);
+      localStorage.setItem('hw_book_checks', JSON.stringify(savedChecks));
+    });
+  });
+
+  const notesBox = document.querySelector('.notes-box');
+  if (notesBox) {
+    const ta = document.createElement('textarea');
+    ta.className = 'desk-textarea';
+    ta.placeholder = '记录你的装机配置单、二手验机结果或实测 llama-bench 速度（自动保存在当前浏览器）...';
+    ta.value = localStorage.getItem('hw_book_notes') || '';
+    ta.addEventListener('input', () => localStorage.setItem('hw_book_notes', ta.value));
+    notesBox.appendChild(ta);
+  }
+
+  // 9. Interactive Hardware Paper-Audit Calculator Modal
+  const calcModal = document.getElementById('calcModal');
+  document.getElementById('calcBtn').addEventListener('click', () => calcModal.classList.add('open'));
+  document.getElementById('calcClose').addEventListener('click', () => calcModal.classList.remove('open'));
+  calcModal.addEventListener('click', (e) => { if (e.target === calcModal) calcModal.classList.remove('open'); });
+
+  const GPU_PRESETS = {
+    p100:   { name: 'Tesla P100 16G (二手计算卡)', vram: 16, bw: 732, arch: 'Pascal (CC 6.0)', warn: '⚠️ 无 Tensor Core/BF16/FA2，建议 Linux + llama.cpp/Ollama，且必须加装涡轮散热与正规电源！' },
+    p40:    { name: 'Tesla P40 24G (二手计算卡)',  vram: 24, bw: 346, arch: 'Pascal (CC 6.1)', warn: '⚠️ FP16 极弱（长文本 Prefill 慢），无 FA2，需改主动散热，仅适合低预算大显存练手。' },
+    r3060:  { name: 'RTX 3060 12G',               vram: 12, bw: 360, arch: 'Ampere (CC 8.6)', warn: '✅ 完整支持 BF16 / FlashAttention-2 / vLLM，千元级入门稳妥。' },
+    r4060t: { name: 'RTX 4060 Ti 16G',            vram: 16, bw: 288, arch: 'Ada (CC 8.9)',    warn: '✅ 支持原生 FP8 / FA2、省电静音；注意带宽仅 288 GB/s，吐字中等。' },
+    r3090:  { name: 'RTX 3090 24G (二手主力)',     vram: 24, bw: 936, arch: 'Ampere (CC 8.6)', warn: '✅ 个人 AI 性价比之王，全生态通吃；二手收货必烤机查显存温度，配 ≥750W 正规电源。' },
+    r4090:  { name: 'RTX 4090 24G',               vram: 24, bw: 1008, arch: 'Ada (CC 8.9)',   warn: '✅ 消费级全能旗舰，Prefill 与生图无敌；配 ≥850W ATX 3.0 电源。' },
+    r5090:  { name: 'RTX 5090 32G',               vram: 32, bw: 1792, arch: 'Blackwell',      warn: '✅ 32G + 1.79 TB/s 顶级体验；满载 575W 需 ≥1000W 优质电源。' },
+    rx7900: { name: 'AMD RX 7900 XTX 24G',        vram: 24, bw: 960, arch: 'RDNA3 (A卡)',     warn: '🟡 强烈推荐原生 Linux + ROCm 跑推理；Windows 下生态弱于 N 卡，微调慎选。' },
+    m4max:  { name: 'Apple M4 Max 128G 统一内存',  vram: 96, bw: 546, arch: 'Apple Silicon',  warn: '✅ 默认可划 ~96GB 给 GPU，单机跑 70B–120B 极静音；长文本 Prefill 弱于 4090。' },
+    a100:   { name: 'NVIDIA A100 80G (云卡/服务器)', vram: 80, bw: 2039, arch: 'Ampere (CC 8.0)', warn: '✅ 企业级高并发主力，按小时租用通常比自购更划算。' }
+  };
+
+  function updateHwCalc() {
+    const gpu = GPU_PRESETS[document.getElementById('hwGpu').value] || GPU_PRESETS.p100;
+    const count = parseInt(document.getElementById('hwCount').value, 10) || 1;
+    const paramsB = parseFloat(document.getElementById('hwParams').value) || 14;
+    const activeB = parseFloat(document.getElementById('hwActive').value) || paramsB;
+    const qBytes = parseFloat(document.getElementById('hwQuant').value) || 0.6;
+
+    const totalVram = gpu.vram * count;
+    const effBw = gpu.bw * (count === 1 ? 1 : count * 0.85);
+    const weightGB = paramsB * qBytes;
+    const activeGB = Math.min(activeB, paramsB) * qBytes;
+    const needGB = weightGB + Math.max(2, weightGB * 0.18);
+    const fits = totalVram >= needGB;
+    const estLow = (effBw / Math.max(1, activeGB)) * 0.65;
+    const estHigh = (effBw / Math.max(1, activeGB)) * 0.80;
+
+    let verdict = fits
+      ? '<span style="color:#0F766E;font-weight:700;">✅ 装得下！</span>（剩余约 ' + (totalVram - weightGB).toFixed(1) + ' GB 可供长上下文 KV Cache）'
+      : '<span style="color:#DC2626;font-weight:700;">❌ 显存爆了（OOM）！</span>需换更小量化/更小参数，否则溢出到内存速度暴跌。';
+
+    let speedLabel = !fits
+      ? '溢出到内存后预计 &lt; 5 tok/s（极慢）'
+      : '<strong>' + estLow.toFixed(0) + ' – ' + estHigh.toFixed(0) + ' tokens/s</strong>' + (estLow >= 25 ? '（非常流畅）' : estLow >= 12 ? '（跟手可读）' : '（略偏慢）');
+
+    document.getElementById('calcOut').innerHTML =
+      '<div>🖥️ 所选硬件：<strong>' + count + ' × ' + gpu.name + '</strong>（总可用显存 ' + totalVram + ' GB · 架构 ' + gpu.arch + '）</div>' +
+      '<div>📦 模型体积：<strong>' + weightGB.toFixed(1) + ' GB</strong>（建议显存 ≥ ' + needGB.toFixed(1) + ' GB） → ' + verdict + '</div>' +
+      '<div>⚡ 纸面预估吐字速度：' + speedLabel + '</div>' +
+      '<div style="margin-top:4px;font-size:12.5px;">' + gpu.warn + '</div>';
+  }
+  ['hwGpu','hwCount','hwParams','hwActive','hwQuant'].forEach(id => {
+    document.getElementById(id).addEventListener('input', updateHwCalc);
+    document.getElementById(id).addEventListener('change', updateHwCalc);
+  });
+  updateHwCalc();
+})();
+
+  </script>
+</body>
+</html>

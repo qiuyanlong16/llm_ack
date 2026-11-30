@@ -288,6 +288,37 @@ def build_web() -> Path:
   <meta name="description" content="一本轻量的、由浅入深的 LLM 学习书籍：从 Llama 2 7B 权重拆解到架构、训练、评测、量化部署与 Agent/MCP 前瞻趋势。">
   <style>
 {css_text}
+.companion-pill {{
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--teal);
+  background: var(--teal-tint);
+  border: 1px solid var(--teal);
+  border-radius: 6px;
+  padding: 5px 10px;
+  transition: opacity 0.15s ease;
+}}
+.companion-pill:hover {{ opacity: 0.85; }}
+.nav-companion {{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 10px 6px 10px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--teal);
+  background: var(--teal-tint);
+  border: 1px solid var(--border);
+}}
+.nav-companion:hover {{ border-color: var(--teal); }}
   </style>
 </head>
 <body>
@@ -302,6 +333,8 @@ def build_web() -> Path:
       </a>
     </div>
     <div class="topbar-controls">
+      <a class="companion-pill" href="transformer.html" title="打开《图解 Transformer：从数学地基到全流程原理》">⚡ 图解 Transformer</a>
+      <a class="companion-pill" href="hardware.html" title="打开硬件识卡与避坑指南姊妹篇">🖥️ 硬件识卡指南</a>
       <button class="ctrl-btn" id="calcBtn" title="显存与吐字速度速算器">🧮 显存速算</button>
       <button class="ctrl-btn" id="fontDec" title="缩小字号">A-</button>
       <button class="ctrl-btn" id="fontInc" title="放大字号">A+</button>
@@ -316,6 +349,9 @@ def build_web() -> Path:
       <button class="search-clear" id="searchClear" aria-label="清空">×</button>
     </div>
     <div class="search-results" id="searchResults"></div>
+
+    <a class="nav-companion" href="transformer.html">⚡ 姊妹篇：图解 Transformer 原理 →</a>
+    <a class="nav-companion" href="hardware.html">🖥️ 姊妹篇：AI 硬件识卡与避坑指南 →</a>
 
     <a class="nav-link active" href="#cover"><span class="nav-num">封面</span><span>全书总览</span></a>
     <a class="nav-link" href="#preface"><span class="nav-num">导读</span><span>阅读指南与目录</span></a>

@@ -1,0 +1,131 @@
+<section class="chapter" id="ch02">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART I · 第一部分：底层分工与显卡识卡</div>
+    <h1 class="chapter-title" data-running="第 2 章 · 显卡识卡大全：厂商、谱系与命名解码">第 2 章：显卡（GPU）识卡大全——四大厂商、三大产品线与命名解码体系</h1>
+    <p class="chapter-subtitle-en">Curing GPU Face-Blindness: Major Vendors, Product Tiers, Naming Decoders &amp; Architecture Lifelines</p>
+  </div>
+
+  <p>为什么普通人一看到显卡型号就头晕？因为大家直接跳进了零散的型号数字，却没先搞清楚<strong>“市面上总共就哪几家公司造显卡？每家公司把显卡分成哪几条产品线？不同品牌商贴牌又是怎么回事？”</strong>。先建立这套分类坐标系，以后哪怕出了 RTX 6090、RX 10000 或 Apple M5，你也能 3 秒对号入座。</p>
+
+  <h2>2.1 先认门派：四大 GPU 芯片原厂与“板卡贴牌商”怎么区分？ <span class="en">4 Chip Vendors &amp; AIB Partners</span></h2>
+  <p>拿到任何一张显卡（或一台 AI 主机），第一步先区分<strong>“芯片原厂（造 GPU 核心的）”</strong>和<strong>“板卡品牌商（造散热器与电路板的 AIB/AIC 厂商）”</strong>：</p>
+
+  <table>
+    <thead>
+      <tr><th>芯片原厂（全球仅 4 大主流）</th><th>俗称</th><th>核心技术生态</th><th>常见板卡品牌商（贴牌做散热外壳的）</th><th>怎么一眼区分原厂与板卡商？</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>NVIDIA（英伟达）</strong></td><td><strong>N 卡</strong><br>（绿厂）</td><td><strong>CUDA + Tensor Core</strong><br>AI 界 90%+ 绝对统治地位</td><td>华硕(ASUS)、微星(MSI)、技嘉、七彩虹、影驰、索泰、耕升、PNY（公版叫 FE）</td><td>“七彩虹 RTX 4090”和“华硕 RTX 4090”里的芯片完全一样！<strong>AI 性能 99% 由 NVIDIA 芯片型号决定</strong>，板卡品牌只影响风扇噪音、厚度和保修。</td></tr>
+      <tr><td><strong>AMD（超威半导体）</strong></td><td><strong>A 卡</strong><br>（红厂）</td><td><strong>ROCm / Vulkan</strong><br>同价位显存大、性价比高</td><td>蓝宝石(Sapphire)、讯景(XFX)、撼讯(PowerColor)、华硕、华擎</td><td>型号一律以 <code>Radeon RX</code>（游戏卡）、<code>Radeon PRO</code>（工作站）或 <code>Instinct MI</code>（数据中心）开头。</td></tr>
+      <tr><td><strong>Apple（苹果自研）</strong></td><td><strong>M 系</strong></td><td><strong>Metal + MLX 统一内存</strong><br>CPU 与 GPU 共享超大内存</td><td>仅 Apple 自家整机（Mac mini / MacBook Pro / Mac Studio / Mac Pro）</td><td>不单卖独立显卡！买 Mac 时选配的 32G/64G/128G/512G 内存，直接可划拨约 75%–80% 当大显存用。</td></tr>
+      <tr><td><strong>Intel（英特尔）</strong></td><td><strong>I 卡</strong><br>（蓝厂）</td><td><strong>OneAPI / SYCL / IPEX</strong><br>入门甜点卡与专用加速卡</td><td>蓝戟(GUNNIR)、华擎、宏碁、Intel 公版</td><td>消费级独显叫 <code>Intel Arc（锐炫）A/B 系列</code>；企业数据中心专用 AI 卡叫 <code>Intel Gaudi 2 / 3</code>。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2.2 同一家公司的显卡，为什么长相完全不同？三大产品线区分法 <span class="en">3 GPU Product Lines</span></h2>
+  <p>以最重要的 NVIDIA 和 AMD 为例，每家公司都会把同一个代际的 GPU 芯片包装成<strong>三条截然不同的产品线</strong>。买卡前必须先分清它属于哪一类，否则买回家连显示器都插不上、或者开机 2 分钟就过热关机：</p>
+
+  <table>
+    <thead>
+      <tr><th>产品线层级</th><th>代表系列（NVIDIA / AMD）</th><th>物理外观与接口特征（一眼认出）</th><th>散热与供电方式</th><th>AI 部署优缺点与目标人群</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>① 消费级游戏卡<br>(Consumer / Gaming)</strong></td><td>N 卡：<code>GeForce GTX / RTX</code><br>A 卡：<code>Radeon RX</code><br>I 卡：<code>Intel Arc A/B</code></td><td>• 自带 2–3 个大风扇，造型花哨<br>• 挡板有 <strong>HDMI + DP 视频接口</strong><br>• 厚度常达 2.5–3.5 槽（很胖）</td><td><strong>主动散热</strong>（买来直接插家用机箱就能用）；普通显卡 PCIe 8-pin 或 16-pin 供电</td><td><strong>个人首选</strong>：好买好卖、插上就能接显示器；缺点是单卡显存被厂商人为卡在 8G–24G（5090 为 32G），多卡并联易挡风道。</td></tr>
+      <tr><td><strong>② 专业工作站卡<br>(Workstation / Pro)</strong></td><td>N 卡：<code>Quadro</code>（老）→ <code>RTX A4000/A6000</code> → <code>RTX 6000 Ada / Pro 6000</code><br>A 卡：<code>Radeon PRO W7900</code></td><td>• 规整的<strong>双槽扁平机身 + 尾部单个涡轮风扇</strong>（向机箱外排风）<br>• 带 4 个 DP 视频接口</td><td><strong>主动涡轮散热</strong>（可紧挨着插 2–4 张不闷罐）；支持 ECC 显存纠错</td><td><strong>工作室终极形态</strong>：既有视频口能当普通台式机用，又有 <strong>48GB–96GB 超大显存</strong>；唯一缺点是全新价格极贵（3–6 万元/张）。</td></tr>
+      <tr><td><strong>③ 数据中心计算卡<br>(Datacenter / Server)</strong></td><td>N 卡：<code>Tesla P100/P40/V100</code> → <code>T4/A10/A100/L40S/H100/B200</code><br>A 卡：<code>Instinct MI100/250/300X</code></td><td>• <strong>挡板上没有任何 HDMI/DP 视频接口！</strong>（俗称“无头卡 Headless”）<br>• <strong>卡身上没有任何风扇！</strong>全是贯穿式金属散热片</td><td><strong>纯被动散热</strong>（机房靠万转风扇吹，家用<strong>必须自己加装 3D 打印导风罩+涡轮扇</strong>）；供电多为 <strong>CPU EPS 8-pin 线序</strong>！</td><td><strong>两个极端</strong>：退役老计算卡（P100/P40/V100）是百元~千元<strong>垃圾佬捡漏神器</strong>；现代计算卡（A100/H100 80G）则是几十万元的企业集群主力。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="box box-warn">
+    <div class="box-title">🚨 计算卡物理接口防踩坑：PCIe 金手指版 vs SXM 刀片底座版</div>
+    <p>买二手计算卡（如 P100 / V100 / A100）时，闲鱼上常看到极其便宜的 <code>SXM2 / SXM4 版</code>——<strong>千万别直接买！</strong>标准主板插槽只能插带一排金手指的 <strong>PCIe 版本</strong>；而 SXM 版底部像一块大邮票，必须插在几十万元的 NVIDIA HGX 专用服务器底板上。虽然淘宝有“SXM 转 PCIe 转接板”，但改造成本高、供电散热极易翻车，新手一律认准<strong>原生 PCIe 版</strong>。</p>
+  </div>
+
+  <h2>2.3 显卡命名万能解码器：前缀、代际数字与后缀全字典 <span class="en">Universal GPU Naming Decoder</span></h2>
+  <p>显卡型号看起来像乱码，其实严格遵循<strong>“品牌系列 + 代际数字 + 档次定位 + 尾缀衍生 + 显存容量”</strong>五段式编码。掌握下面这张图和后缀表，所有新老显卡都能瞬间拆解：</p>
+
+  <div class="figure">
+    {{SVG:svg_gpu_naming_decoder}}
+    <div class="figure-caption"><strong>图 2-1</strong>　NVIDIA 消费级 / 数据中心计算卡与 AMD 显卡命名解码规则：先看品牌系列，再看代际数字，最后看定位后缀与显存容量。</div>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>常见前缀 / 后缀 / 标识</th><th>代表型号举例</th><th>真实含义与怎么区分？</th><th>AI 模型部署选购铁律</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>GTX vs RTX</strong>（前缀）</td><td><code>GTX 1080 Ti</code> vs <code>RTX 3060</code></td><td><code>GTX</code> 是 2018 年以前的纯光栅老架构（<strong>无 Tensor Core</strong>）；<code>RTX</code> 是带 Tensor Core 矩阵加速核的现代架构。</td><td>跑现代 AI 框架（PyTorch 2 / vLLM / FlashAttention），<strong>一律认准 RTX（且 30 系起步）</strong>，告别 GTX。</td></tr>
+      <tr><td><strong>第 1–2 位数字</strong>（代数）<br><strong>后 2 位数字</strong>（档次）</td><td><code>RTX 3090</code> / <code>4070</code> / <code>5080</code></td><td>前两位 <code>20→30→40→50</code> 代表每两年更新一代架构；后两位 <code>50/60</code>=入门甜点，<code>70</code>=中端，<code>80</code>=次旗舰，<code>90</code>=满血旗舰。</td><td><strong>跨代对比看显存！</strong>在 AI 里，上一代旗舰 <code>3090 (24G)</code> 远强于新一代中端 <code>4070 (12G)</code>，切勿被“买新不买旧”误导。</td></tr>
+      <tr><td><strong>Ti / SUPER / Ti SUPER</strong></td><td><code>4060 Ti 16G</code> / <code>4070 Ti SUPER</code></td><td><code>Ti</code>（Titanium）表示比原版高半档；<code>SUPER</code> 是中期小改款加量版；<code>Ti SUPER</code> 则是叠加升级（如 4070 Ti SUPER 从 12G 升级到 16G 显存）。</td><td>尾缀本身不重要，<strong>尾缀带来的“显存容量或位宽升级”才重要</strong>（例如 4070 Ti 仅 12G，而 4070 Ti SUPER 升到 16G/256-bit，AI 价值跃升）。</td></tr>
+      <tr><td><strong>D / DD</strong>（特供后缀）</td><td><code>RTX 4090 D</code> / <code>RTX 5090 D</code></td><td>NVIDIA 针对中国市场合规推出的特供版：<strong>显存容量与带宽 100% 保留</strong>，仅小幅削减约 5%–15% 的 AI Tensor 峰值算力并锁超频。</td><td>对本地大模型推理（受限于显存带宽）<strong>体验几乎等同于原版（差距 &lt;5%）</strong>，价格合适完全可买。</td></tr>
+      <tr><td><strong>Laptop / Mobile / Max-Q</strong></td><td>笔记本上的 <code>RTX 4090 Laptop</code></td><td><strong>最大同名陷阱！</strong>笔记本上的“RTX 4090 Laptop”用的其实是桌面版 4080 的残血核心，显存只有 <strong>16GB</strong>（带宽减半、功耗仅 150–175W），根本不是桌面 24GB 450W 的真 4090！</td><td>看笔记本跑 AI，<strong>绝对不要信显卡型号名，直接查它的独立显存是 8G、12G 还是 16G</strong>。</td></tr>
+      <tr><td><strong>AMD RX 后缀：<br>XTX &gt; XT &gt; GRE &gt; 无后缀</strong></td><td><code>RX 7900 XTX (24G)</code> vs <code>7900 XT (20G)</code> vs <code>7900 GRE (16G)</code></td><td>AMD 消费级前一位代表代际（6000/7000/9000），后三位代表档次；同一档次里 <code>XTX（满血旗舰）&gt; XT（主力）&gt; GRE（金兔特供版）&gt; 无后缀</code>。</td><td>A 卡同为 7900，三个后缀对应的显存分别是 <strong>24G / 20G / 16G</strong>，差两个字母显存少 8GB，下单前务必看清后缀！</td></tr>
+      <tr><td><strong>Apple M 系列后缀：<br>基础 &lt; Pro &lt; Max &lt; Ultra</strong></td><td><code>M4</code> &lt; <code>M4 Pro</code> &lt; <code>M4 Max</code> &lt; <code>M3/M4 Ultra</code></td><td>在苹果芯片里，<strong>看后缀比看代数（M2/M3/M4）重要十倍！</strong>因为后缀直接决定了<strong>内存通道宽度（即显存带宽）</strong>：基础版 ~120–150 GB/s，Pro ~200–273 GB/s，Max ~400–546 GB/s，Ultra ~800+ GB/s。</td><td>跑 32B–70B 大模型，<strong>老款 M2 Max / M2 Ultra 的吐字速度远快于新款 M4 基础版</strong>！买 Mac 跑 AI 优先上 Max 或 Ultra 后缀。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2.4 显存（VRAM）自己也有代数：GDDR vs HBM vs 统一内存怎么区分？ <span class="en">VRAM Types Explained</span></h2>
+  <p>为什么同样是 16GB 显存，400 元的旧计算卡 <strong>P100 带宽高达 732 GB/s</strong>，而 3000 元的新游戏卡 <strong>RTX 4060 Ti 16G 带宽只有 288 GB/s</strong>？因为它们用的显存颗粒根本不是一个物种！看懂配置单上的显存后缀：</p>
+
+  <table>
+    <thead>
+      <tr><th>显存技术家族</th><th>常见代际演进</th><th>物理结构与位宽特征</th><th>典型带宽范围</th><th>代表显卡与 AI 推理表现</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>GDDR 系列<br>（消费级主力）</strong></td><td><code>GDDR5</code> → <code>GDDR6</code> → <code>GDDR6X</code> → <code>GDDR7</code></td><td>颗粒围着 GPU 核心平铺在电路板上；位宽一般为 <strong>128-bit（窄） / 256-bit（中） / 384-bit（宽）</strong>。<br><code>带宽 = 等效频率 × 位宽 ÷ 8</code></td><td>128-bit: ~250–360 GB/s<br>256-bit: ~500–890 GB/s<br>384-bit: ~936–1,792 GB/s</td><td>• <code>P40 (GDDR5 384-bit)</code> = 346 GB/s<br>• <code>4060 Ti 16G (GDDR6 128-bit)</code> = 288 GB/s（位宽砍半导致带宽窄）<br>• <code>3090/4090 (GDDR6X 384-bit)</code> = 936–1008 GB/s<br>• <code>5090 (GDDR7 512-bit)</code> = 1,792 GB/s</td></tr>
+      <tr><td><strong>HBM 系列<br>（计算卡贵族）</strong></td><td><code>HBM2</code> → <code>HBM2e</code> → <code>HBM3</code> → <code>HBM3e</code></td><td>把多层显存像摩天大楼一样<strong>3D 堆叠封装在 GPU 核心旁边</strong>，位宽高达惊人的 <strong>4096-bit ~ 8192-bit</strong>！造价极贵。</td><td>HBM2: 732–900 GB/s<br>HBM2e/3: 1.5–3.35 TB/s<br>HBM3e: 4.8–8.0 TB/s</td><td>• <code>P100 (16G HBM2)</code> = 732 GB/s（百元级唯一能摸到的 HBM 神卡）<br>• <code>V100 (16/32G HBM2)</code> = 900 GB/s<br>• <code>A100 / H100 / H200 / MI300X</code> = 2.0–5.3 TB/s</td></tr>
+      <tr><td><strong>LPDDR 统一内存<br>（苹果 / AI 迷你主机）</strong></td><td><code>LPDDR5</code> → <code>LPDDR5X</code></td><td>直接焊在 SoC 芯片封装上，CPU 与 GPU 共享同一池内存，省去了跨 PCIe 拷贝。</td><td>120–819 GB/s<br>（取决于通道数）</td><td>• <code>Apple M1~M4 Max/Ultra</code>（546–819 GB/s，能装百G模型）<br>• <code>AMD Ryzen AI Max+ 395</code>（256-bit LPDDR5X，约 256 GB/s，最高 128G 共享内存）</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2.5 NVIDIA 架构代际与精度生死线 <span class="en">Architecture &amp; Precision Lifeline</span></h2>
+  <p>既然 16GB HBM2 的 <strong>P100 只卖 400 多元</strong>且带宽高达 732 GB/s，为什么它没把 3000 元的新卡淘汰掉？核心秘密全在<strong>架构代际（Compute Capability，简称 CC 计算能力版本号）</strong>里：</p>
+
+  <div class="figure">
+    {{SVG:svg_nv_arch_timeline}}
+    <div class="figure-caption"><strong>图 2-2</strong>　NVIDIA 六代架构（Pascal → Blackwell）对 Tensor Core、BF16、FlashAttention-2 与 FP8 的硬件支持分界线。</div>
+  </div>
+
+  <div class="box box-warn">
+    <div class="box-title">⚠️ 二手捡漏“老卡”前必须知道的残酷真相</div>
+    <p><strong>Pascal 老卡（P100 / P40 / GTX 1080 Ti，CC 6.0/6.1）</strong>诞生于 2016 年，<strong>没有 Tensor Core 矩阵加速核、不支持 BF16、不支持 FlashAttention-2</strong>。这意味着：用 <code>llama.cpp / Ollama</code> 跑 GGUF 量化模型纯对话很香；但一旦你想用 <code>vLLM</code>、<code>PyTorch 2.x</code> 做现代微调或跑最新开源多模态模型，会因缺失底层算子而报错。此外注意区分：<strong>P100 有满血 FP16 算力（读题尚可），而 P40 的 FP16 算力被阉割到只有 FP32 的 1/64（跑 INT8 凑合，跑 FP16/Q4 长文本读题慢如蜗牛）！</strong><br>
+    <strong>结论：想要完整现代 AI 生态不折腾，Ampere（RTX 30 系 / A10 / A100，CC ≥ 8.0）是硬底线！</strong></p>
+  </div>
+
+  <h2>2.6 四大硬件阵营横评与热门显卡天梯速查表 <span class="en">4-Camp Comparison &amp; Tier Table</span></h2>
+
+  <div class="figure">
+    {{SVG:svg_gpu_ecosystem_matrix}}
+    <div class="figure-caption"><strong>图 2-3</strong>　NVIDIA、AMD、Apple Silicon 与 Intel Arc 四大 AI 硬件阵营的生态、性价比与避坑定位对比。</div>
+  </div>
+
+  <p>下表按 2026 年常见入手渠道整理，拿到配置单直接查表就能估出它能跑多大、跑多快：</p>
+
+  <table>
+    <thead>
+      <tr><th>显卡型号</th><th>阵营 / 架构 (CC)</th><th>显存容量与类型</th><th>显存带宽</th><th>典型功耗</th><th>14B-Q4 吐字*</th><th>一句话选购定性</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Tesla P100</strong> (二手计算卡)</td><td>N · Pascal (6.0)</td><td>16 GB HBM2</td><td><strong>732 GB/s</strong></td><td>250W</td><td>~45–55 tok/s</td><td>400元神卡！纯 llama.cpp 推理极香，需改散热、无 FA2</td></tr>
+      <tr><td><strong>Tesla P40</strong> (二手计算卡)</td><td>N · Pascal (6.1)</td><td>24 GB GDDR5</td><td>346 GB/s</td><td>250W</td><td>~22–28 tok/s</td><td>便宜 24G 显存，但 FP16 算力被砍 1/64（读长文极慢）</td></tr>
+      <tr><td><strong>Tesla V100</strong> (二手计算卡)</td><td>N · Volta (7.0)</td><td>16 / 32 GB HBM2</td><td><strong>900 GB/s</strong></td><td>250–300W</td><td>~55–65 tok/s</td><td>有初代 Tensor Core 与极高带宽，但无原生 BF16</td></tr>
+      <tr><td><strong>RTX 3060 12G</strong></td><td>N · Ampere (8.6)</td><td>12 GB GDDR6</td><td>360 GB/s</td><td>170W</td><td>~25–32 tok/s (8B)</td><td>千元级现代生态入门卡，完整支持 BF16/FA2（注意避开 8G 版）</td></tr>
+      <tr><td><strong>RTX 4060 Ti 16G</strong></td><td>N · Ada (8.9)</td><td>16 GB GDDR6</td><td>288 GB/s</td><td>165W</td><td>~18–24 tok/s</td><td>省电静音新卡，128-bit 带宽偏窄但有 16G+FP8，适合稳妥入门</td></tr>
+      <tr><td><strong>RTX 3090 / 3090 Ti</strong> (二手)</td><td>N · Ampere (8.6)</td><td><strong>24 GB GDDR6X</strong></td><td><strong>936–1008 GB/s</strong></td><td>350–450W</td><td>~60–75 tok/s</td><td><strong>个人 AI 性价比之王</strong>，24G+近1TB/s带宽，谨防矿卡显存暗病</td></tr>
+      <tr><td><strong>RTX 4090 / 4090 D</strong></td><td>N · Ada (8.9)</td><td>24 GB GDDR6X</td><td>1,008 GB/s</td><td>425–450W</td><td>~65–80 tok/s</td><td>消费级全能霸主，Prefill 读题与生图速度极快，价格较贵</td></tr>
+      <tr><td><strong>RTX 5090 / 5090 D</strong></td><td>N · Blackwell</td><td><strong>32 GB GDDR7</strong></td><td><strong>1,792 GB/s</strong></td><td>575W</td><td>~110+ tok/s</td><td>消费级天花板，32G 稳装 32B Q4 + 长上下文，对电源要求极高</td></tr>
+      <tr><td><strong>RX 7900 XTX</strong></td><td>A · RDNA3</td><td>24 GB GDDR6</td><td>960 GB/s</td><td>355W</td><td>~55–68 tok/s</td><td>A 卡消费级旗舰，Linux + ROCm 跑推理性价比高，微调慎选</td></tr>
+      <tr><td><strong>Intel Arc A770 16G / B580</strong></td><td>I · Xe-HPG/Xe2</td><td>16 GB / 12 GB GDDR6</td><td>560 / 456 GB/s</td><td>190–225W</td><td>~30–38 tok/s</td><td>千元级高带宽尝鲜卡，可用 IPEX-LLM/Vulkan，必须主板开 ReBAR</td></tr>
+      <tr><td><strong>Apple M4 Max / M3 Ultra</strong></td><td>Apple 统一内存</td><td>64–512 GB LPDDR5X</td><td>546–819 GB/s</td><td>~80–150W</td><td>~35–55 tok/s</td><td>能静音装下 70B–671B 巨型模型，但长文 Prefill 算力弱于 4090</td></tr>
+      <tr><td><strong>A100 80G / H100 / H200</strong></td><td>N · 数据中心</td><td>80–141 GB HBM2e/3e</td><td>2.0–4.8 TB/s</td><td>400–700W</td><td>高并发主力</td><td>企业集群核心，个人实验按小时租云卡比自己买划算百倍</td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:8.4pt; color:var(--ink-light); margin-top:-1mm;">* 注：14B-Q4 权重约 9 GB，实测吐字速度按 <code>(带宽 ÷ 9) × 0.7</code> 经验系数估算，不同推理引擎与上下文长度会有 ±15% 浮动。</p>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记</div>
+    <ul>
+      <li><strong>识卡四步法</strong>：① 先认四大原厂（N/A/Apple/I，板卡贴牌商不影响核心算力）→ ② 分清三大形态（有风扇有显示口的游戏卡 vs 涡轮大显存工作站卡 vs 无风扇无显示口的计算卡）→ ③ 拆解代际数字与后缀 → ④ 查<strong>显存容量 × 带宽（HBM &gt; GDDR 宽位宽 &gt; 窄位宽）× 架构代际（CC ≥ 8.0 为现代生态底线）</strong>。</li>
+    </ul>
+  </div>
+</section>

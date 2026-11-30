@@ -1,0 +1,53 @@
+<section class="chapter" id="ch05">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART III · 第三部分：操作系统与收货速查</div>
+    <h1 class="chapter-title" data-running="第 5 章 · Windows vs Linux 部署差异">第 5 章：Windows vs Linux——AI 模型部署系统差异全解</h1>
+    <p class="chapter-subtitle-en">OS Differences in AI Deployment: WDDM, WSL2 Pitfalls, Headless GPUs &amp; vLLM</p>
+  </div>
+
+  <p>同样一张显卡、同一台主机，装 <strong>Windows</strong> 还是装 <strong>Linux</strong>，在 AI 模型部署里的体验差距可能大到让你怀疑买到了假卡。本章把两个系统（以及折中的 WSL2）在底层机制和工程实战中的核心差异一次说透。</p>
+
+  <h2>5.1 三种系统架构路线对比 <span class="en">Windows Native vs. WSL2 vs. Linux</span></h2>
+
+  <div class="figure">
+    {{SVG:svg_win_vs_linux_stack}}
+    <div class="figure-caption"><strong>图 5-1</strong>　Windows 原生、Windows + WSL2 与 Linux 原生三种 AI 部署路线的生态、显存机制与适用场景对比。</div>
+  </div>
+
+  <h2>5.2 六大核心维度逐项对比表 <span class="en">6 Key Differences</span></h2>
+  <table>
+    <thead>
+      <tr><th>对比维度</th><th>Windows 原生</th><th>Windows + WSL2</th><th>Linux 原生 (Ubuntu Server)</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>① 高性能推理框架<br>(vLLM / SGLang)</strong></td><td><strong>极不友好</strong>。vLLM、SGLang、Triton、FlashAttention 均原生面向 Linux，Win 原生编译经常报错。仅推荐 <code>Ollama / LM Studio / llama.cpp</code>。</td><td><strong>基本可用</strong>。可在 WSL2 Ubuntu 内直接跑 Docker 和 vLLM，GPU 算力直通损耗仅约 2%–5%。</td><td><strong>100% 一等公民</strong>。所有官方 Docker 镜像、pip wheel、最新开源项目全部开箱即用。</td></tr>
+      <tr><td><strong>② 显存管理机制<br>(防爆 vs 纯净)</strong></td><td><strong>WDDM 驱动机制</strong>：桌面图形界面先吃掉 1–2 GB 显存；爆显存时系统会自动借用内存（“共享 GPU 内存”），<strong>不报错崩溃但吐字速度暴跌 10 倍</strong>，新手极难察觉！</td><td>受 Windows 宿主 WDDM 显存机制影响，依然会损失 1–2 GB 桌面显存，但容器内隔离更好。</td><td><strong>无桌面纯命令行</strong>：省出整整 1–2 GB 宝贵显存；显存不够直接干净报错 <code>CUDA OOM</code>，一眼定位问题。</td></tr>
+      <tr><td><strong>③ 无头计算卡驱动<br>(P100 / P40 / V100)</strong></td><td><strong>折腾噩梦</strong>。老计算卡需改注册表或切换 <code>TCC 模式</code>，且常与亮机卡（如 GTX960）产生驱动版本冲突，更新一次系统就蓝屏。</td><td>依赖 Windows 宿主显卡驱动，宿主没搞定则 WSL2 也无法识别。</td><td><strong>零折腾</strong>。装好对应版 <code>nvidia-driver</code> 后，无论亮机卡拔不拔，<code>nvidia-smi</code> 直接识别满血运行。</td></tr>
+      <tr><td><strong>④ AMD A 卡 (ROCm)</strong></td><td>ROCm 官方支持残缺，多数消费级 A 卡只能退而求其次走 Vulkan 或 DirectML，性能与兼容性打折。</td><td>早期受限严重，配置链路复杂，不如原生 Linux 稳。</td><td><strong>A 卡唯一正统主场</strong>。Ubuntu 下 ROCm 对 RX 7900 XTX / MI 系列支持最完整，vLLM/PyTorch 可直接跑。</td></tr>
+      <tr><td><strong>⑤ 多卡互联与通信<br>(NCCL / P2P)</strong></td><td>Windows 原生不支持 <code>NCCL</code> 分布式通信库，多卡张量并行和微调几乎残废。</td><td>WSL2 多卡 P2P 通信效率受虚拟化层限制。</td><td>原生支持 <code>NCCL</code>、多卡张量并行（<code>--tensor-parallel-size</code>）及消费级 4090/3090 开源 P2P 补丁。</td></tr>
+      <tr><td><strong>⑥ 内存与硬盘暗坑</strong></td><td>原生 NTFS 读写无额外开销。</td><td><strong>两大暗坑</strong>：① 默认只给 WSL2 分 <strong>50% 系统内存</strong>（32G 机只给 16G，加载大模型直接 OOM！）；② 权重放 <code>/mnt/c/</code> 跨盘读取慢如蜗牛。</td><td>100% 系统内存可用，原生 ext4/XFS 文件系统加载大模型权重最快。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="box box-tip">
+    <div class="box-title">🛠️ Windows 党用 WSL2 避坑两步必做</div>
+    <p>如果你必须用日常 Windows 电脑跑 vLLM 或 Linux 开源项目，请务必做这两件事：<br>
+    <strong>1. 解锁 WSL2 内存上限</strong>：在 <code>C:\Users\&lt;你的用户名&gt;\.wslconfig</code> 中写入 <code>[wsl2]</code> 与 <code>memory=24GB</code>（按你机器总内存的 75% 填），然后执行 <code>wsl --shutdown</code> 重启。<br>
+    <strong>2. 模型权重绝不放 Windows 盘</strong>：把 <code>.gguf</code> / HuggingFace 缓存放在 WSL2 内部的 <code>~/models</code>（ext4 分区），而不要放在 <code>/mnt/c/...</code> 或 <code>/mnt/d/...</code>，加载速度能快 5–10 倍！</p>
+  </div>
+
+  <h2>5.3 终极系统选型决策树 <span class="en">Which OS Should You Choose?</span></h2>
+  <ul>
+    <li><strong>场景 1：日常办公/游戏主力 PC（单卡 N 卡）</strong> → 保留 <strong>Windows</strong>，轻度对话直接装 <code>Ollama / LM Studio</code>；需要跑 vLLM、Docker 或 Python 开源代码时开 <strong>WSL2 (Ubuntu)</strong>。</li>
+    <li><strong>场景 2：专门组装的 AI 主机（包括 1200 元 P100 捡漏机、二手双 3090、A 卡 7900 XTX）</strong> → <strong>毫不犹豫直接装 Ubuntu 22.04 / 24.04 LTS Server（无桌面版）</strong>！配好 SSH 后，把机箱塞到角落或阳台，用你的笔记本 / 台式机远程连接使用，既省显存、又免去亮机卡和 WDDM 驱动噩梦。</li>
+    <li><strong>场景 3：Apple Silicon (Mac mini / MacBook / Mac Studio)</strong> → 原生 <strong>macOS</strong> + <code>MLX / MLX Serve / Ollama</code>，底层 Metal 统一内存零拷贝体验已臻完美，切勿给 Mac 折腾装 Linux 跑 AI。</li>
+  </ul>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记</div>
+    <ul>
+      <li><strong>Windows 胜在日常顺手</strong>，但 WDDM 占显存且原生不支持 vLLM/NCCL；<strong>专用 AI 机和老计算卡一律首选原生 Ubuntu Server</strong>。</li>
+      <li><strong>用 WSL2 必改两处</strong>：<code>.wslconfig</code> 放开内存上限 + 模型文件放 Linux 内部 <code>~/</code> 目录防 I/O 降速。</li>
+    </ul>
+  </div>
+</section>

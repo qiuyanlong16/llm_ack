@@ -9,6 +9,14 @@ A lightweight, systematically structured handbook for learning Large Language Mo
 - **Interactive Web E-Book (GitHub Pages)**: 👉 **https://qiuyanlong16.github.io/llm_ack/**
   - Sidebar table of contents, instant full-text search (`/` shortcut), **Light / Sepia / Dark** reading themes, font-size controls, click-to-zoom diagrams, interactive 7-day study checklist, and a built-in **🧮 VRAM & Decode Speed Calculator**.
 - **Print-Ready A4 PDF (26 pages / 13 double-sided sheets)**: 👉 [LLM轻量学习手册_从Llama2到前沿部署.pdf](./LLM轻量学习手册_从Llama2到前沿部署.pdf)
+- **Companion Book 1 · Visualizing the Transformer: Minimal Math to End-to-End Flow (Standalone PDF + Web)**:
+  - Interactive Web E-Book: 👉 [docs/transformer.html](./docs/transformer.html) (includes built-in **🧮 Attention Scaling & Softmax Simulator**)
+  - Standalone Print-Ready A4 PDF (18 pages / 9 double-sided sheets): 👉 [图解Transformer_从数学地基到全流程原理.pdf](./图解Transformer_从数学地基到全流程原理.pdf)
+  - Rebuild Transformer guide: `python transformer_book/build_all.py`
+- **Companion Book 2 · AI Hardware Guide (Standalone PDF + Web)**:
+  - Interactive Web E-Book: 👉 [docs/hardware.html](./docs/hardware.html) (linked directly from the main e-book topbar & sidebar)
+  - Standalone Print-Ready A4 PDF: 👉 [AI部署硬件识卡与避坑指南.pdf](./AI部署硬件识卡与避坑指南.pdf)
+  - Rebuild hardware guide: `python hardware_book/build_all.py`
 
 ---
 

@@ -1,0 +1,84 @@
+<section class="chapter" id="ch04">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART II · 第二部分：整机配件与纸面验机</div>
+    <h1 class="chapter-title" data-running="第 4 章 · 5 步纸面验机与真单拆解">第 4 章：不买卡也能测！5 步“纸面验机法”与 1200 元 P100 真单拆解</h1>
+    <p class="chapter-subtitle-en">How to Benchmark Any Machine on Paper Before Buying + Real Build Teardown</p>
+  </div>
+
+  <p>显卡太贵，不可能买回来一个个试。好消息是：<strong>大语言模型的推理速度高度受物理带宽和显存容量支配，几乎没有玄学</strong>。只要拿到一份配置单（哪怕是二手捡漏单或 20 万服务器报价），按下面 5 步在纸上算 3 分钟，就能把这台机器的性能猜中八九不离十。</p>
+
+  <h2>4.1 不花一分钱：5 步纸面验机流程 <span class="en">5-Step Paper Audit</span></h2>
+
+  <div class="figure">
+    {{SVG:svg_five_step_audit}}
+    <div class="figure-caption"><strong>图 4-1</strong>　拿到任何电脑/服务器配置单时的 5 步纸面验机流水线：从容量、速度、兼容、互联到整机雷区逐层排雷。</div>
+  </div>
+
+  <div class="box-formula">
+    <span class="formula-label">📐 纸面验机 3 条核心速算公式（对着配置单直接套）</span>
+    <strong>① 能不能装下？</strong> 所需显存 (GB) ≈ 模型参数(B) × 量化字节(Q4取0.6 / Q8取1.1 / FP16取2.1) + 上下文 KV 预留(2–6 GB)<br>
+    <strong>② 吐字有多快？</strong> 实测吐字速度 (tokens/s) ≈ <code>(显存带宽 GB/s ÷ 激活权重 GB) × 0.70 ~ 0.80</code><br>
+    <strong>③ 体验怎么分级？</strong> &lt; 8 tok/s（明显卡顿像挤牙膏） · 15–30 tok/s（跟上人眼阅读） · 50+ tok/s（飞一般顺滑）
+    <span class="formula-note">注：若为 MoE 模型（如 Qwen3-30B-A3B），容量看“总参数 30B”，速度看“激活参数 3B”！</span>
+  </div>
+
+  <h2>4.2 真单实战解剖：1,200 元 X99D3 + E5-2673 v3 + P100 配置单 <span class="en">Real Build Teardown</span></h2>
+  <p>下面这张在极客圈广为流传的“千元 AI 捡漏配置单”，是检验硬件知识的绝佳教科书。我们用刚学的 5 步法对它做一次彻底体检：</p>
+
+  <div class="two-col" style="align-items:start;">
+    <div class="shot-card" style="text-align:center;">
+      <img src="../assets/fig_p100_build.png" alt="1200元 X99D3 + E5-2673 V3 + P100 装机配置单" style="max-width:100%; border-radius:6px; border:1px solid var(--border);">
+      <div style="font-size:8.2pt; color:var(--ink-light); margin-top:4px;"><strong>图 4-2</strong>　待体检实单：约 1,200 元组装 P100 AI 练手机清单</div>
+    </div>
+    <div class="mini-card">
+      <h4>🧮 3 分钟纸面算账结果</h4>
+      <ul>
+        <li><strong>① 显存容量</strong>：P100 为 <strong>16 GB HBM2</strong>。稳装 <code>Qwen2.5-14B Q4</code>（~9 GB + 留 7 GB 给长上下文），或 <code>30B-A3B MoE Q4</code> 极限装下。</li>
+        <li><strong>② 吐字速度</strong>：P100 带宽高达 <strong>732 GB/s</strong>！跑 14B-Q4 理论上限 <code>732 ÷ 9 ≈ 81 tok/s</code>，实测约 <strong>45–55 tok/s</strong>——竟然比 3000 元的 RTX 4060 Ti 16G (288 GB/s) 还快一倍！</li>
+        <li><strong>③ 架构兼容</strong>：Pascal (CC 6.0)，<strong>无 Tensor Core、无 BF16、无 FlashAttention-2</strong>。结论：老实用 <code>llama.cpp / Ollama</code> 跑推理极爽，别指望用它跑最新 vLLM 或现代微调框架。</li>
+        <li><strong>④⑤ 整机隐患</strong>：<strong>78 元 700W 电源</strong>和<strong>漏写 P100 散热风扇</strong>是两颗致命雷！</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="figure">
+    {{SVG:svg_p100_teardown}}
+    <div class="figure-caption"><strong>图 4-3</strong>　1,200 元 P100 配置单红绿灯诊断报告：花 200 元修补电源和散热两个致命雷，就能变成极佳的入门练手服务器。</div>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>原单部件</th><th>原单型号与价格</th><th>诊断结论</th><th>实操改造建议（防翻车）</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>计算卡</strong></td><td>Tesla P100 (~400+元)</td><td>🟢 <strong>核心神物</strong></td><td>确认买的是 <strong>PCIe 16GB 版</strong>（不是 SXM2 专用底座版！），到手必测显存和温度。</td></tr>
+      <tr><td><strong>CPU + 主板</strong></td><td>E5-2673 v3 (40元) + X99D3 (130元)</td><td>🟡 够用但挑板</td><td>下单前问清卖家：BIOS 是否带 <code>Above 4G Decoding</code>，且支持 DDR3 ECC 服务器条。</td></tr>
+      <tr><td><strong>内存</strong></td><td>DDR3 服务器条 32G×2 (~440元)</td><td>🟢 宽裕</td><td>64GB 足够装 16GB 显存 4 倍余量，加载大权重和跑 Linux 容器非常舒适。</td></tr>
+      <tr><td><strong>亮机卡</strong></td><td>GTX960 / AST2400 (80元)</td><td>🟢 必要过渡</td><td>纯装系统用 30 元的 GT210/亮机卡就行；Ubuntu + SSH 配通后可拆下省电省槽位。</td></tr>
+      <tr><td><strong>固态硬盘</strong></td><td>M.2 256G (~156元)</td><td>🟡 偏小</td><td>装完系统+CUDA+2个模型就红盘，强烈建议加 ~100 元换 <strong>512G 或 1TB NVMe</strong>。</td></tr>
+      <tr><td><strong>散热</strong></td><td>双铜管风扇 (9元)</td><td>🔴 <strong>漏算显卡!</strong></td><td>9 元风扇只能压 CPU；<strong>必须额外花 30–50 元买 P100 专用 3D 打印导风罩 + 涡轮扇</strong>。</td></tr>
+      <tr><td><strong>电源</strong></td><td>700W 以上 (~78元)</td><td>🔴 <strong>高危炸弹!</strong></td><td>绝对不要用 78 元杂牌电源带 250W 计算卡！换 <strong>150–200 元二手正规大厂 650–750W</strong>，并配 <strong>PCIe 转 CPU 8-pin 专用线</strong>。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>4.3 四档真实预算装机方案对比（什么时候不如租云卡？） <span class="en">4 Budget Tiers</span></h2>
+  <table>
+    <thead>
+      <tr><th>预算档位</th><th>典型硬件方案</th><th>能稳跑的模型量级</th><th>核心优缺点与适用人群</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>1,500–2,000 元<br>极客捡漏练手</strong></td><td>X99 + E5 + 64G + <strong>P100 16G</strong>（改正规电源+涡轮扇）</td><td>7B–14B Q4 满速<br>(45–55 tok/s)</td><td><strong>优点</strong>：花极少钱体验真实 Linux+CUDA 部署与 732GB/s 带宽。<br><strong>缺点</strong>：老架构不兼容新框架、风扇吵、折腾门槛高。</td></tr>
+      <tr><td><strong>6,000–12,000 元<br>个人 AI 主力机</strong></td><td>i5/R5 + 32–64G + <strong>二手 RTX 3090 24G</strong>（或 4060 Ti 16G / Mac mini 64G）</td><td>14B Q8 / 32B Q4<br>(3090 达 40–70 tok/s)</td><td><strong>优点</strong>：Ampere 架构全生态兼容（vLLM/LoRA/ComfyUI 全通），进可攻退可守。<br><strong>缺点</strong>：二手 3090 需仔细验卡防矿卡显存暗病。</td></tr>
+      <tr><td><strong>3–5 万元<br>工作室/重度研发</strong></td><td><strong>双卡 3090/4090 (48G)</strong> 或 <strong>Mac Studio 128G/256G</strong></td><td>70B Q4 / 235B MoE Q4<br>长上下文本地私有化</td><td><strong>双 N 卡</strong>：高并发、长文档 Prefill 极快、可微调，但功耗噪音大。<br><strong>Mac Studio</strong>：静音省电、单机装超大模型最省心，适合单人重度使用。</td></tr>
+      <tr><td><strong>按小时租云卡<br>(AutoDL / RunPod)</strong></td><td>按需租 A100 80G / H100 / 4090（约 2–15 元/小时）</td><td>任意 70B–671B 满血模型与全量微调</td><td><strong>最容易被忽略的真相</strong>：如果每周只跑几小时实验或偶尔微调一次，<strong>买万元显卡的折旧费 + 电费够租好几年云卡！</strong>先租卡验证需求，确认天天满载再买硬件。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记</div>
+    <ul>
+      <li><strong>纸面验机五步</strong>：查显存容量 → 算带宽吐字 → 查架构兼容 → 看 PCIe 互联 → 排电源散热短板。</li>
+      <li><strong>捡漏不踩雷原则</strong>：老计算卡（P100）性能很香，但省什么都别省<strong>正规电源</strong>和<strong>主动涡轮散热</strong>；低频使用优先按小时租云卡。</li>
+    </ul>
+  </div>
+</section>

@@ -1,0 +1,118 @@
+<section class="chapter" id="ch03">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART II · 第二部分：拆解 2017 原版论文两大神图</div>
+    <h1 class="chapter-title" data-running="第 3 章 · 到底什么是注意力与多头注意力？（论文 Figure 2）">第 3 章：放大镜看核心——到底什么是“注意力”与“多头注意力”？</h1>
+    <p class="chapter-subtitle-en">Deep-Dive into Paper Figure 2: Scaled Dot-Product Attention &amp; Multi-Head Attention Explained in Plain Language</p>
+  </div>
+
+  <p>在第 2 章的双塔全景图里，最核心、出现次数最多的就是写着 <strong>Multi-Head Attention（多头注意力）</strong> 的橙色方框。原版论文专门在 <strong>Figure 2</strong> 里画了一左一右两张大图，把注意力机制的内部五脏六腑彻底剖开。这一章我们就对着这张大图，用最直白的生活比喻，让你彻底搞懂什么叫<strong>注意力</strong>、什么叫<strong>多头注意力</strong>。</p>
+
+  <div class="figure">
+    {{SVG:svg_paper_figure2_attention_big}}
+    <div class="figure-caption"><strong>图 3-1</strong>　2017 原论文《Attention Is All You Need》Figure 2 完整双语还原大图。左图：单个注意力头内部的 5 步计算漏斗（缩放点积注意力）；右图：把向量切成 8 个小分身同时做注意力的“多头注意力（Multi-Head Attention）”。</div>
+  </div>
+
+  <h2>3.1 先搞懂底部的三个入口：到底什么是 Q、K、V？ <span class="en">What Are Query, Key &amp; Value?</span></h2>
+  <p>不管是图 3-1 的左图还是右图，最底下都有三支箭头并排往上走，分别叫 <strong><code>Q (Query)</code></strong>、<strong><code>K (Key)</code></strong>、<strong><code>V (Value)</code></strong>。它们到底是从哪冒出来的？</p>
+  <p>其实，它们都来自<strong>同一个词向量</strong>！当句子里的每个词（比如 512 维的向量 <code>X</code>）走进注意力框时，系统会准备三张训练好的滤镜矩阵 <code>W_Q</code>、<code>W_K</code>、<code>W_V</code>，用第 1 章 1.1 节学过的<strong>矩阵乘法</strong>，把每个词向量一分为三，变出三个角色分身。</p>
+  <p>为了让你一秒记住这三个分身，请想象在一场<strong>“找搭档交流会”</strong>上，句子<em>“那只 疲惫 的 狗 没 过 马路 ， 因为 <strong>它</strong> 太 累 了”</em>里的每个词都进场了：</p>
+
+  <table>
+    <thead>
+      <tr><th style="width:20%;">角色名称</th><th style="width:17%;">怎么变出来的？</th><th style="width:24%;">最直白的生活比喻</th><th>在例句中，“它”和“狗”分别拿着什么？</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="nowrap"><strong>Query（查询 <code>Q</code>）</strong></td>
+        <td class="nowrap">词向量 × <code>W_Q</code></td>
+        <td><strong>手里举着的“寻人启事”</strong><br>（我想找什么样的上下文搭档？）</td>
+        <td><strong>“它”的 Q</strong>：<em>“我是个代词，后面写着‘太累了’，急寻上文里一个<strong>有生命、会累的名词主角</strong>！”</em></td>
+      </tr>
+      <tr>
+        <td class="nowrap"><strong>Key（键标签 <code>K</code>）</strong></td>
+        <td class="nowrap">词向量 × <code>W_K</code></td>
+        <td><strong>胸前挂着的“身份名牌”</strong><br>（我具备什么属性供别人匹配？）</td>
+        <td><strong>“狗”的 K</strong>：<em>“动物、活物、主语！”</em><br><strong>“马路”的 K</strong>：<em>“建筑、死物、地点！”</em></td>
+      </tr>
+      <tr>
+        <td class="nowrap"><strong>Value（值内容 <code>V</code>）</strong></td>
+        <td class="nowrap">词向量 × <code>W_V</code></td>
+        <td><strong>兜里揣着的“真实干货档案”</strong><br>（配对成功后，我借给你的语义特征）</td>
+        <td><strong>“狗”的 V</strong>：装满了“犬科动物、刚刚没过马路的那只主角”等实质含义。</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>3.2 顺着图 3-1（左图）从下往上走：单次注意力只需 5 步！ <span class="en">5 Steps of Scaled Dot-Product Attention</span></h2>
+  <p>搞懂了 <code>Q、K、V</code>，请把目光移到<strong>图 3-1 左半幅（缩放点积注意力 Scaled Dot-Product Attention）</strong>，从最底下的 <code>Q, K, V</code> 顺着箭头往上走，一共只有 5 个小方框——完全就是第 1 章数学拼图的流水线拼接：</p>
+  <ol>
+    <li><strong>第 ① 框 <code>MatMul</code>（拿寻人启事刷所有人的胸牌：<code>Q · Kᵀ</code>）</strong>：<br>
+    代词“它”拿着自己的寻人启事 <code>Q</code>，和全句所有词把横表竖过来的胸牌 <code>Kᵀ</code>（第 1 章 1.1 节的<strong>转置</strong>）做矩阵乘法——其实就是挨个算<strong>内积（点积）</strong>！因为“它”要找活物，而“狗”的胸牌正好是活物主语，两支箭头方向高度一致，内积打出高分 <strong><code>68.0</code></strong>；和“疲惫”打出 <strong><code>41.0</code></strong>；和死物“马路”方向不合，只打出 <strong><code>3.2</code></strong>。</li>
+    <li><strong>第 ② 框 <code>Scale</code>（除以 <code>√d_k</code> 给分数降温）</strong>：<br>
+    假设每个头的向量长度 <code>d_k = 64</code>，开根号 <code>√64 = 8</code>。我们把刚才的得分全部除以 <code>8</code>，降温变成 <strong><code>8.5</code></strong>、<strong><code>5.1</code></strong>、<strong><code>0.4</code></strong>。<br>
+    <em>为什么要除这一下？</em>完全就是第 1 章 1.6 节讲的<strong>浮点数数值稳定性</strong>！如果不除以 8，几十上百的大数字一进第 ④ 步求指数 <code>eˣ</code>，要么直接撑爆浮点数盒子变成 <code>NaN</code>，要么让最高分独吞 100% 权重导致梯度卡死。</li>
+    <li><strong>第 ③ 框 <code>Mask (opt.)</code>（可选：给未来词盖上防剧透眼罩）</strong>：<br>
+    方框里写着 <code>opt.</code>（Optional，可选），意思是<strong>左塔编码器不用它，只有右塔解码器才用它</strong>。当右塔在逐字生成回答时，绝不能偷看后面还没生成的字，所以把后面未来词的分数强行涂成 <strong><code>-∞</code>（负无穷大）</strong>。</li>
+    <li><strong>第 ④ 框 <code>Softmax</code>（把分数变成加起来 100% 的注意力百分比）</strong>：<br>
+    套用第 1 章 1.2 节的 Softmax 漏斗（先算 <code>eˣ</code> 再除以总和）：刚才涂成 <code>-∞</code> 的未来词变成了铁板钉钉的 <strong><code>0%</code></strong>；而前面的词则按分数高低分到了百分比饼图：<strong>狗分到 <code>78%</code>、疲惫分到 <code>15%</code>、其他词 <code>6%</code>、马路只有 <code>1%</code></strong>！</li>
+    <li><strong>第 ⑤ 框 <code>MatMul</code>（按百分比打包抽取每个人的 <code>V</code> 干货）</strong>：<br>
+    最后一步，拿第 ④ 步算出的百分比，去乘最右边一直在等待的 <strong><code>V（干货档案）</code></strong> 并加起来（第 1 章 1.4 节的求期望/加权平均）：<br>
+    <code>“它”的新向量 = 78% × 狗的V + 15% × 疲惫的V + 1% × 马路的V + ...</code><br>
+    <strong>一句话点透注意力的本质</strong>：进门前，“它”只是一个冷冰冰的空洞代词；走出第 ⑤ 框时，<strong>“它”的身体里已经装进了 78% 的“狗”和 15% 的“疲惫”</strong>！这就是计算机“读懂上下文”的全部秘密！</li>
+  </ol>
+
+  <h2>3.3 顺着图 3-1（右图）看：到底什么是“多头注意力（Multi-Head）”？ <span class="en">What Is Multi-Head Attention?</span></h2>
+  <p>看懂了左图，再看<strong>图 3-1 右半幅（Multi-Head Attention）</strong>就只剩一层窗户纸了：既然左图已经能帮“它”找到“狗”了，为什么右图要把 <code>V, K, Q</code> 分成好几路（论文里是 <code>h = 8</code> 路）呢？</p>
+  <p>因为一句话里的关系是<strong>多维度的</strong>！如果只有 1 个注意力头（只有 1 位审稿人），他把 93% 的注意力都拿去连线<em>“它 → 疲惫的狗”</em>了，那<em>“因为……所以没过马路”</em>的因果逻辑谁来管？<em>“没过 → 马路”</em>的动宾动作谁来管？</p>
+  <p>于是，论文作者想出了<strong>“分身术（多头注意力）”</strong>——沿着图 3-1 右半幅从下往上走，只需记住 4 步：</p>
+  <ul>
+    <li><strong>第 ① 步：切分 8 个小分身（8 组 Linear 投影）</strong>：原本词向量总宽度是 <code>512</code> 维。模型并没有把计算量翻 8 倍，而是通过 8 组小矩阵，把 <code>512</code> 维<strong>平均切成了 8 份，每份只有 <code>64</code> 维（<code>512 ÷ 8 = 64</code>）</strong>。</li>
+    <li><strong>第 ② 步：8 位专家戴不同眼镜同时开会（8 个 Head 并行跑左图漏斗）</strong>：这 8 个 64 维的小头，各自独立跑一遍左图的 5 步注意力漏斗！在训练过程中，8 个头会自动分工出不同的关注视角：
+      <ul>
+        <li><strong>1 号头（指代专家）</strong>：专门把“它”连向“狗”；</li>
+        <li><strong>2 号头（动作专家）</strong>：专门把“狗”连向“没过”和“马路”；</li>
+        <li><strong>3 号头（因果与状态专家）</strong>：专门把“因为”、“太累”和“疲惫”连在一起；</li>
+        <li><strong>4~8 号头</strong>：分别盯住时态、标点断句、修饰语等其他线索。</li>
+      </ul>
+    </li>
+    <li><strong>第 ③ 步：<code>Concat</code>（把 8 份小笔记首尾拼接回 512 维）</strong>：8 位专家各自算出一份 <code>64</code> 维的结果向量后，直接像拼火腿肠一样横向拼在一起（<code>8 × 64 = 512</code> 维）。</li>
+    <li><strong>第 ④ 步：<code>Linear</code>（乘总汇矩阵 <code>W_O</code> 写出最终报告）</strong>：最后乘上一张 <code>[512 × 512]</code> 的总汇矩阵 <code>W_O</code>，把 8 位专家的见解彻底揉合在一起，输出给下一层！</li>
+  </ul>
+
+  <h2>3.4 一表记牢：原论文双塔里的“三处多头注意力”有什么区别？ <span class="en">Three Types of Attention in the Paper</span></h2>
+  <p>回看第 2 章图 2-1 的双塔大图，你会发现整座大楼里一共有<strong>三个地方</strong>用了多头注意力。它们内部的 5 步漏斗一模一样，唯一区别只是<strong>“底下的 Q、K、V 谁出，以及戴不戴眼罩”</strong>：</p>
+
+  <table>
+    <thead>
+      <tr><th style="width:23%;">所在位置（对应图 2-1 编号）</th><th style="width:25%;">Q、K、V 分别由谁提供？</th><th style="width:16%;">戴防剧透眼罩吗？</th><th>一句话大白话作用</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="nowrap"><strong>③ 左塔：编码器自注意力</strong><br><span class="term-en">Encoder Self-Attention</span></td>
+        <td><code>Q、K、V</code> 全部来自<strong>左塔自己的中文词</strong></td>
+        <td class="nowrap">❌ 不戴（双向全看）</td>
+        <td>让中文原文里的每个词互相看来看去，彻底吃透中文句意。</td>
+      </tr>
+      <tr>
+        <td class="nowrap"><strong>⑥ 右塔底部：掩码自注意力</strong><br><span class="term-en">Masked Self-Attention</span></td>
+        <td><code>Q、K、V</code> 全部来自<strong>右塔已生成的英文词</strong></td>
+        <td class="nowrap">✅ <strong>必戴（涂 <code>-∞</code>）</strong></td>
+        <td>让右塔回顾自己刚刚已经写出了哪几个英文词，且绝不许偷看后面的答案。</td>
+      </tr>
+      <tr>
+        <td class="nowrap"><strong>⑦ 右塔中部：跨塔交叉注意力</strong><br><span class="term-en">Encoder-Decoder Attention</span></td>
+        <td><strong>右塔英文词出 <code>Q</code></strong>；<br><strong>左塔中文记忆出 <code>K</code> 和 <code>V</code></strong>！</td>
+        <td class="nowrap">❌ 不戴（看全部原文）</td>
+        <td><strong>双塔桥梁</strong>：右塔拿着当前英文进度 <code>Q</code>，去左塔的中文笔记 <code>K/V</code> 里查接下来该翻译哪个字！</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记（Attention &amp; Multi-Head Takeaways）</div>
+    <ul>
+      <li><strong>注意力 5 步漏斗</strong>：拿寻人启事 <code>Q</code> 刷胸牌 <code>Kᵀ</code> 算内积 → 除以 <code>√d_k</code> 降温防爆表 →（右塔盖 <code>-∞</code> 防剧透眼罩）→ 过 <code>Softmax</code> 变百分比 → 按百分比打包抽取 <code>V</code> 干货！</li>
+      <li><strong>多头 = 8 位专家戴不同眼镜同时审稿</strong>：把 512 维切成 8 个 64 维小头并行跑注意力（分别盯指代、动作、因果），最后 <code>Concat</code> 拼回 512 维并乘总汇矩阵 <code>Linear (W_O)</code>。</li>
+    </ul>
+  </div>
+</section>

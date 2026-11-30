@@ -1,0 +1,123 @@
+<!-- ======================================================================
+     COVER PAGE
+     ====================================================================== -->
+<section class="cover-page">
+  <div class="cover-top-bar"></div>
+  <div class="cover-side-accent"></div>
+
+  <div>
+    <div class="cover-kicker">AI HARDWARE FIELD GUIDE · 模型部署硬件速查手册</div>
+    <h1 class="cover-title">AI 部署硬件识卡与避坑指南</h1>
+    <p class="cover-subtitle-zh">专治“硬件脸盲”：N 卡 / A 卡 / CPU / 整机装机、纸面验机与 Win/Linux 实战</p>
+    <p class="cover-subtitle-en">The Practical AI Hardware Guide: GPUs, CPUs, DIY Rigs, Paper Benchmarking &amp; OS Differences</p>
+    <div class="cover-rule"></div>
+
+    <div class="cover-hero">
+      {{SVG:svg_hw_cover_hero}}
+    </div>
+
+    <div class="cover-pillars">
+      <div class="cover-pillar">
+        <div class="cover-pillar-num">PART I · 第 1–2 章</div>
+        <div class="cover-pillar-title">破除脸盲与显卡谱系</div>
+        <div class="cover-pillar-desc">看懂 AI 主机数据接力赛，先立四大芯片厂商与三大显卡形态全景，再掌握 N/A/I/Apple 命名规律、显存代数与架构精度生死线。</div>
+      </div>
+      <div class="cover-pillar teal">
+        <div class="cover-pillar-num">PART II · 第 3–4 章</div>
+        <div class="cover-pillar-title">CPU 六大件谱系与验机</div>
+        <div class="cover-pillar-desc">从主流厂商、产品线分类到后缀编码，系统拆解 CPU、主板、内存、硬盘、电源、散热怎么区分；用 5 步纸面验机法解剖 1200 元 P100 真单。</div>
+      </div>
+      <div class="cover-pillar amber">
+        <div class="cover-pillar-num">PART III · 第 5 章 &amp; 附录</div>
+        <div class="cover-pillar-title">系统差异与收货验机</div>
+        <div class="cover-pillar-desc">打通 Windows / WSL2 / Linux 在显存机制、驱动、vLLM/ROCm 与无头计算卡上的差异，附一页速查卡与验机命令。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cover-footer">
+    <div class="cover-badges">
+      <span class="cover-badge">专治硬件脸盲</span>
+      <span class="cover-badge">不买卡先算性能</span>
+      <span class="cover-badge">8 张原创图解 + 真单拆解</span>
+      <span class="cover-badge">独立 A4 打印版</span>
+    </div>
+    <div class="cover-edition">2026 实战版 · 《拆开大语言模型》姊妹篇</div>
+  </div>
+</section>
+
+<!-- ======================================================================
+     FRONT MATTER: PREFACE & TABLE OF CONTENTS
+     ====================================================================== -->
+<section class="front-section">
+  <div class="chapter-header" style="margin-top:0; margin-bottom:2.6mm;">
+    <div class="chapter-part-label">PREFACE &amp; CONTENTS · 导读与全书目录</div>
+    <h1 class="chapter-title">为什么部署模型必须先治好“硬件脸盲”？</h1>
+    <p class="chapter-subtitle-en">How to Judge Any AI Machine on Paper Before Spending a Penny</p>
+  </div>
+
+  <p style="margin-bottom:2mm;">显卡动辄几千上万元，<strong>买回来试错根本不现实</strong>。但打开闲鱼、装机单或云厂商租卡页面，满屏的 <code>RTX 4060 Ti 16G</code>、<code>P100</code>、<code>RX 7900 XTX</code>、<code>E5-2673 v3</code>、<code>X99D3</code>、<code>PCIe 4.0 ×8</code> 让人瞬间脸盲。本手册不讲晦涩的电路原理，只教你<strong>拿到一张配置单时，如何 3 分钟看穿它的真实 AI 性能、能跑多大模型、每秒吐几个字、哪里会翻车</strong>。</p>
+
+  <div class="two-col" style="margin:2mm 0 2.6mm 0;">
+    <div class="mini-card">
+      <h4>🧠 这本书怎么帮你治“脸盲”？</h4>
+      <ul>
+        <li><strong>用规律代替死记</strong>：显卡和 CPU 型号都有固定编码规则，看懂前缀与数字位就能推算强弱。</li>
+        <li><strong>只抓 AI 关心的指标</strong>：游戏帧率≠AI 速度，记住“容量 × 带宽 × 架构精度”铁三角。</li>
+        <li><strong>真单实战解剖</strong>：直接拆解一张 1200 元 P100+E5 配置单，红绿灯标出亮点与炸机雷区。</li>
+      </ul>
+    </div>
+    <div class="mini-card">
+      <h4>🔗 与《拆开大语言模型》的分工</h4>
+      <ul>
+        <li><strong>《拆开大语言模型》</strong>讲软件与算法：权重、Transformer、KV Cache、量化格式与推理引擎。</li>
+        <li><strong>本手册（硬件姊妹篇）</strong>讲物理承载：N/A/I/Apple 芯片、CPU/主板/电源/散热、纸面验机与 Win/Linux 系统差异。</li>
+        <li>两本独立排版、互不混杂，网页版可一键来回跳转。</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 style="margin:2.6mm 0 1.4mm 0;">全书目录 <span class="en">Table of Contents</span></h2>
+
+  <div class="toc-part-title">第一部分 · 底层分工与显卡识卡（Part I: Rig Anatomy &amp; GPUs）</div>
+  <ul class="toc-list">
+    <li class="toc-item">
+      <span class="toc-ch-num">第 1 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">破除硬件脸盲——AI 主机是如何协同干活的？</span><span class="toc-ch-en">AI Rig Dataflow &amp; Golden Triangle</span></span>
+      <span class="toc-ch-tags">SSD · RAM · PCIe · VRAM · 铁三角</span>
+    </li>
+    <li class="toc-item">
+      <span class="toc-ch-num">第 2 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">显卡（GPU）识卡大全——四大厂商、三大产品线与命名解码体系</span><span class="toc-ch-en">NVIDIA, AMD, Intel &amp; Apple Silicon: Taxonomy &amp; Decoders</span></span>
+      <span class="toc-ch-tags">厂商谱系 · 命名规律 · 显存代数 · 架构天梯</span>
+    </li>
+  </ul>
+
+  <div class="toc-part-title">第二部分 · 整机配件与纸面验机（Part II: CPUs, Parts &amp; Paper Audit）</div>
+  <ul class="toc-list">
+    <li class="toc-item">
+      <span class="toc-ch-num">第 3 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">CPU 与整机核心配件——主流厂商、系列分级与六大件区分指南</span><span class="toc-ch-en">CPUs, Chipsets, ECC RAM, NVMe, PSU &amp; Cooling Taxonomy</span></span>
+      <span class="toc-ch-tags">CPU三大层级 · 逐位解码 · 主板/内存/硬盘/电源区分</span>
+    </li>
+    <li class="toc-item">
+      <span class="toc-ch-num">第 4 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">不买卡也能测！5 步纸面验机法与 1200 元 P100 真单拆解</span><span class="toc-ch-en">5-Step Paper Benchmark &amp; Real Build Teardown</span></span>
+      <span class="toc-ch-tags">纸面算速 · P100 真单解剖 · 四档预算方案</span>
+    </li>
+  </ul>
+
+  <div class="toc-part-title">第三部分 · 操作系统与收货速查（Part III: OS &amp; Cheat Sheet）</div>
+  <ul class="toc-list">
+    <li class="toc-item">
+      <span class="toc-ch-num">第 5 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">Windows vs Linux——AI 模型部署系统差异全解</span><span class="toc-ch-en">Windows Native, WSL2 &amp; Linux Server</span></span>
+      <span class="toc-ch-tags">WDDM · WSL2 暗坑 · 无头计算卡 · vLLM</span>
+    </li>
+    <li class="toc-item">
+      <span class="toc-ch-num">附　录</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">硬件识卡一页速查卡 &amp; 收货验机命令清单</span><span class="toc-ch-en">One-Page Cheat Sheet &amp; Verification Checklist</span></span>
+      <span class="toc-ch-tags">命名口诀 · 5 条验机命令 · 防矿卡自检</span>
+    </li>
+  </ul>
+</section>

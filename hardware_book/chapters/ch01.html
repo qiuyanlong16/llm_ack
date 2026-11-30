@@ -1,0 +1,51 @@
+<section class="chapter" id="ch01">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART I · 第一部分：底层分工与显卡识卡</div>
+    <h1 class="chapter-title" data-running="第 1 章 · AI 主机如何协同干活">第 1 章：破除“硬件脸盲”——AI 主机是如何协同干活的？</h1>
+    <p class="chapter-subtitle-en">How an AI Machine Works Together: Dataflow, Bottlenecks &amp; The Golden Triangle</p>
+  </div>
+
+  <p>很多人记不住显卡和 CPU 的区别，根本原因不是记性差，而是<strong>把每个配件当成孤立的名词在死记硬背</strong>。只要先看懂一台电脑在运行大模型时，数据是怎么从硬盘一路冲到显卡并吐出文字的，所有硬件参数瞬间就有了物理意义。</p>
+
+  <h2>1.1 模型运行的硬件接力赛 <span class="en">Hardware Dataflow</span></h2>
+  <p>当你敲下回车键，启动一个 10 GB 的大模型（例如 Qwen-14B Q4）并向它提问时，机箱里的配件会按严格顺序完成一场四棒接力赛：</p>
+
+  <div class="figure">
+    {{SVG:svg_ai_rig_anatomy}}
+    <div class="figure-caption"><strong>图 1-1</strong>　大模型加载与推理时的全机数据链路：SSD 决定启动加载，RAM 做中转，PCIe 是最窄咽喉，GPU 显存与核心才是主战场。</div>
+  </div>
+
+  <ul>
+    <li><strong>第一棒 · 固态硬盘（SSD）</strong>：模型平时以 <code>.gguf</code> 或 <code>.safetensors</code> 文件躺在硬盘里。普通机械硬盘（0.15 GB/s）加载 20 GB 模型要等 2 分钟；NVMe 固态（3–7 GB/s）只要 3–6 秒。<strong>一旦加载完成，推理吐字时硬盘几乎不参与工作</strong>（除非内存爆了被迫用 <code>mmap</code> 读盘）。</li>
+    <li><strong>第二棒 · CPU 与系统内存（RAM）</strong>：CPU 像项目经理，负责把模型文件从硬盘读进内存、把你的文字切成 Token、指挥任务调度。如果显卡显存装得下整个模型，<strong>CPU 平时其实很闲</strong>——这就是为什么一块 40 元的洋垃圾 E5 CPU 也能带动计算卡。</li>
+    <li><strong>第三棒 · PCIe 插槽（主板高速公路）</strong>：数据从内存搬进显卡显存必须走 PCIe 通道（16–64 GB/s）。<strong>模型完全装进显存时，PCIe 只在启动加载那几秒忙一下</strong>；但一旦显存装不下，权重被迫一部分留内存、一部分放显存，每吐一个字都要跨 PCIe 反复搬运，速度会瞬间暴跌 5–10 倍。</li>
+    <li><strong>第四棒 · 显卡（GPU = 显存 VRAM + 计算核心）</strong>：真正的主战场。所有矩阵乘法都在这里发生。</li>
+  </ul>
+
+  <h2>1.2 判断 AI 机器强弱的“黄金铁三角” <span class="en">The Golden Triangle</span></h2>
+  <p>普通人买电脑看“CPU 主频、游戏帧率、跑分”；但部署 AI 模型时，那些指标大多会误导你。评估一台 AI 机器，<strong>只需要死盯显卡的三个硬指标</strong>：</p>
+
+  <table>
+    <thead>
+      <tr><th>核心指标</th><th>通俗比喻</th><th>在模型部署里决定什么？</th><th>新手最常踩的认知误区</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>① 显存容量<br>(VRAM, GB)</strong></td><td>工作台桌面面积</td><td><strong>能不能装得下模型 + 长上下文</strong>。8GB 只能跑 7B–8B Q4；16GB 稳跑 14B Q4；24GB 稳跑 32B Q4；80GB 跑 70B+。</td><td>以为“4070 (12G) 一定比 3090 (24G) 强”——在 AI 里，<strong>大显存就是绝对正义</strong>，装不下算力再强也白搭。</td></tr>
+      <tr><td><strong>② 显存带宽<br>(Bandwidth, GB/s)</strong></td><td>厨房端菜通道宽度</td><td><strong>决定吐字速度（Decode tok/s）</strong>。每吐一个字都要把激活权重从显存读一遍：<code>理论速度 ≈ 带宽 ÷ 激活权重(GB)</code>。</td><td>只看“16GB”不看带宽：RTX 4060 Ti 16G 带宽仅 288 GB/s，而 400 元的二手 P100 16G 带宽高达 <strong>732 GB/s</strong>，纯吐字快一倍多！</td></tr>
+      <tr><td><strong>③ 架构代际与精度<br>(Arch / Compute Cap)</strong></td><td>厨师会不会用现代厨具</td><td><strong>决定读题速度（Prefill）和软件能不能跑起来</strong>。现代框架依赖 Tensor Core、BF16、FlashAttention-2、FP8。</td><td>只看便宜买老卡（P40/P100/K80），到手发现 vLLM、PyTorch 新版、ComfyUI 各种报错不支持。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="box box-tip">
+    <div class="box-title">💡 一句话治好“游戏卡 vs AI 性能”混淆</div>
+    <p>打游戏看<strong>“核心算力 + 光追 + 帧生成”</strong>，所以 RTX 4070 打游戏比 RTX 3090 舒服省电；跑大模型看<strong>“显存容量 + 显存带宽”</strong>，所以 24GB / 936 GB/s 的二手 <strong>RTX 3090</strong> 在大模型部署上能把 12GB / 504 GB/s 的 4070 按在地上摩擦。</p>
+  </div>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记</div>
+    <ul>
+      <li><strong>全机分工</strong>：SSD 管加载速度，CPU+RAM 管调度和兜底，<strong>GPU 显存容量 + 带宽 + 架构</strong>决定 90% 的 AI 体验。</li>
+      <li><strong>最怕爆显存</strong>：一旦权重溢出到系统内存走 PCIe 通道，再贵的显卡速度也会断崖式腰斩。</li>
+    </ul>
+  </div>
+</section>

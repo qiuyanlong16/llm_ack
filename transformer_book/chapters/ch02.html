@@ -1,0 +1,68 @@
+<section class="chapter" id="ch02">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART II · 第二部分：拆解 2017 原版论文两大神图</div>
+    <h1 class="chapter-title" data-running="第 2 章 · 原论文 Figure 1 双塔架构全景图">第 2 章：一图看懂 Transformer 全貌——原论文“左编码器 + 右解码器”双塔全景图</h1>
+    <p class="chapter-subtitle-en">The Big Picture: Station-by-Station Annotated Walkthrough of Figure 1 from "Attention Is All You Need"</p>
+  </div>
+
+  <p>补齐了第 1 章的 6 块最小数学拼图后，现在我们正式推开 2017 年 Google 那篇划时代论文<strong>《Attention Is All You Need》</strong>的大门。很多初学者第一次打开这篇论文，看到第 3 页那张纵横交错的架构图（原论文 <strong>Figure 1</strong>）都会发怵：为什么分成左右两半？那些箭头到底是怎么流的？</p>
+  <p>别急！这一章我们先不钻进任何一个小零件里，而是像看城市地铁图一样，<strong>先把整座大楼的左右双塔全景立在你的脑海里</strong>。</p>
+
+  <h2>2.1 一句话背景：为什么 2017 年要掀翻老架构，发明这座双塔大楼？ <span class="en">Why Replace RNNs?</span></h2>
+  <p>在 2017 年之前，机器做翻译或读文章用的是<strong>循环神经网络（RNN / LSTM）</strong>。它的最大毛病就是<strong>“单列排队传话”</strong>：读一句话时，必须先读第 1 个字，算完传给第 2 个字，再传给第 3 个字……</p>
+  <ul>
+    <li><strong>第一，传到句尾早忘了句首（金鱼记忆）</strong>：句子一长，前面传过来的信息在中途被反复冲淡，读到句尾的代词“它”时，早就忘了句首的“狗”。</li>
+    <li><strong>第二，必须排队，显卡算力全在闲置</strong>：算第 10 个字必须等前 9 个字排完队，几千个 GPU 核心只能干瞪眼。</li>
+  </ul>
+  <p>于是，Transformer 提出了一个极其大胆的破局思路：<strong>彻底取消排队传话！把一句话里的所有词同时请进同一个会议室，用第 1 章学过的“矩阵内积（<code>Q · Kᵀ</code>）”让任意两个词一步直连！</strong></p>
+
+  <h2>2.2 原论文 Figure 1 全景神图：左塔“读原文”，右塔“写译文” <span class="en">Paper Figure 1 Annotated Map</span></h2>
+  <p>2017 年原版论文解决的任务是<strong>机器翻译</strong>——比如把中文 <strong><code>“我 爱 机器 学习”</code></strong> 翻译成英文 <strong><code>“I love machine learning”</code></strong>。为了完成这个任务，论文设计了下面这张闻名天下的<strong>“左编码器（Encoder）+ 右解码器（Decoder）”双塔架构图</strong>（请顺着图中的数字编号 <strong>① → ⑩</strong> 看一遍，整个数据传送路线就会瞬间清晰）：</p>
+
+  <div class="figure">
+    {{SVG:svg_paper_figure1_full}}
+    <div class="figure-caption"><strong>图 2-1</strong>　2017 原论文《Attention Is All You Need》Figure 1 完整中英双语还原图。左塔为编码器（Encoder，负责一次性读懂中文原文），右塔为解码器（Decoder，负责结合左塔记忆逐词生成英文译文）。</div>
+  </div>
+
+  <h2>2.3 顺着编号 ①→⑩ 走一遍：左右双塔是怎么打配合的？ <span class="en">Step-by-Step Dual-Tower Cooperation</span></h2>
+  <p>把图 2-1 分成<strong>左塔（阅读官）</strong>、<strong>中间跨塔传送带</strong>和<strong>右塔（翻译官）</strong>三段来记，你只需要 2 分钟就能倒背如流：</p>
+
+  <div class="two-col">
+    <div class="mini-card">
+      <h4>🏛️ 左塔：编码器 Encoder（编号 ① → ⑤）</h4>
+      <p style="margin-bottom:1.2mm;"><strong>核心职责：一次性把整句中文 <code>“我 爱 机器 学习”</code> 读透，浓缩成一份深层理解笔记。</strong></p>
+      <ul>
+        <li><strong>① 词嵌入（Input Embedding）</strong>：4 个中文词进大门，先查词向量表，每个词变成一行长度为 <code>512</code> 的属性数字（拼成 <code>[4 × 512]</code> 的矩阵）。</li>
+        <li><strong>② 加位置编码（Positional Encoding）</strong>：因为 4 个词是同时并排进场的，为了不把语序搞乱，给每个词加上对应座位号（1号、2号、3号、4号）的波纹数字。</li>
+        <li><strong>③ 多头自注意力（Multi-Head Attention）</strong>：4 个中文词在会议室里<strong>全员开灯互看（双向无遮挡）</strong>，互相做内积算关联，搞清楚“谁是主语、谁修饰谁”。</li>
+        <li><strong>④ 残差与归一化（Add &amp; Norm）</strong>：加上进门前的原稿（防失忆），并用稳压器把数字拉回安全范围（防爆表）。</li>
+        <li><strong>⑤ 前馈网络（Feed Forward）</strong>：每个词回自己工位独立消化一遍。如此在左塔里往上叠 <strong>6 层（<code>×N, N=6</code>）</strong>后，左塔顶部就产出了吃透全文的<strong>最终记忆矩阵（拆成索引标签 <code>K</code> 和内容干货 <code>V</code>）</strong>！</li>
+      </ul>
+    </div>
+    <div class="mini-card">
+      <h4>✍️ 右塔：解码器 Decoder（编号 ⑥ → ⑩）</h4>
+      <p style="margin-bottom:1.2mm;"><strong>核心职责：看着左塔送来的中文笔记，从左到右一个词接一个词地往外吐英文！</strong></p>
+      <ul>
+        <li><strong>底部入口（已生成的上文）</strong>：右塔是<strong>自回归（接龙）</strong>工作的——假设前两轮已经吐出了 <code>“&lt;起始&gt; I love”</code>，现在把这几个已生成的词送进右塔底部，准备猜第 3 个英文词。</li>
+        <li><strong>⑥ 掩码多头自注意力（Masked Multi-Head）</strong>：右塔先低头看看自己刚刚写出的 <code>“I love”</code>。注意这里写着 <strong>Masked（戴眼罩）</strong>——训练时为了防止右塔偷看后面的标准答案，必须用眼罩把后面的字遮住！</li>
+        <li><strong>⑦ 跨塔交叉注意力（Cross-Attention，双塔连接处！）</strong>：<strong>全场最关键的一步！</strong>右塔抬头发出查询 <code>Q</code>（<em>“我已经写出 I love 了，接下来该翻中文里的哪个词？”</em>），顺着中间那根黄色大箭头去刷左塔送来的中文 <code>K</code> 和 <code>V</code>，精准锁定中文里的 <strong><code>“机器”</code></strong>！</li>
+        <li><strong>⑧→⑨→⑩ 消化、线性打分与 Softmax 吐字</strong>：经过前馈网络（⑧）消化 6 层后，在顶楼经 <strong>Linear 线性层（⑨）</strong>给词表里 3 万个英文候选词打分，最后过 <strong>Softmax（⑩）</strong>变成百分比——<strong><code>“machine”</code> 以 89% 最高概率胜出！</strong></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="box box-tip">
+    <div class="box-title">💡 3 秒记忆锚点：左塔和右塔到底差在哪？</div>
+    <p>仔细对比图 2-1 的左右两座塔，你会发现右塔（解码器）只比左塔（编码器）多干了两件事：<br>
+    1. <strong>底下的自注意力加了“防剧透眼罩（Masked）”</strong>：左塔读原文时可以前后随便看；右塔写答案时只能看已经写出来的字，不能偷看还没写的字。<br>
+    2. <strong>中间多了一层“跨塔交叉注意力（编号 ⑦）”</strong>：专门用来接收左塔顶部横跨送过来的那两根箭头（原文的 <code>K</code> 和 <code>V</code>），实现“边看原文笔记，边写译文”！</p>
+  </div>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记（Paper Figure 1 Big Picture）</div>
+    <ul>
+      <li><strong>左塔是阅读官（Encoder）</strong>：把输入原文一次性并行读进去，经 6 层“自注意力互看 + FFN 消化”，提炼出原文记忆（<code>K</code> 和 <code>V</code>）。</li>
+      <li><strong>右塔是翻译/生成官（Decoder）</strong>：先用“掩码自注意力”回顾自己已写出的前半句，再用“跨塔交叉注意力”去查左塔的原文记忆，最后在塔顶通过 <code>Linear + Softmax</code> 选出概率最高的下一个词！</li>
+    </ul>
+  </div>
+</section>

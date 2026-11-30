@@ -1,0 +1,59 @@
+<section class="chapter" id="appendix">
+  <div class="chapter-header">
+    <div class="chapter-part-label">APPENDIX · 案头一页速查与收货验机</div>
+    <h1 class="chapter-title" data-running="附录 · 识卡速查卡与验机清单">附录：硬件识卡一页速查卡 &amp; 收货验机命令清单</h1>
+    <p class="chapter-subtitle-en">One-Page Anti-Face-Blindness Cheat Sheet &amp; Used Hardware Verification Commands</p>
+  </div>
+
+  <h2>A.1 30 秒治好“硬件脸盲”全景口诀卡 <span class="en">Quick Decoder Cheat Sheet</span></h2>
+  <div class="two-col">
+    <div class="mini-card">
+      <h4>🎮 显卡（GPU）三大维度一眼定性</h4>
+      <ul>
+        <li><strong>认原厂与三大形态</strong>：全球仅四大芯片厂（<strong>N卡 / A卡 / Apple / I卡</strong>，华硕七彩虹等只是散热贴牌商）。分清<strong>消费级游戏卡</strong>（有风扇+有HDMI）、<strong>工作站专业卡</strong>（单涡轮+48G大显存）、<strong>数据中心计算卡</strong>（无风扇+无显示口+PCIe或SXM底座）。</li>
+        <li><strong>N 卡命名与架构底线</strong>：消费级 <code>RTX + 代数(30/40/50) + 档次(60/70/80/90) + 后缀(Ti/SUPER/D)</code>（警惕笔记本 <code>Laptop</code> 同名缩水卡！）；计算卡首字母定架构 <code>P(Pascal老) &lt; V/T &lt; A(Ampere现代底线) &lt; L/H(FP8主力) &lt; B(最新)</code>。</li>
+        <li><strong>A 卡与 Apple 区分</strong>：A 卡看 <code>RX 7900 XTX(24G) &gt; XT(20G) &gt; GRE(16G)</code> 及 <code>MI300X</code>（Linux ROCm 可用，微调慎选）；Apple 看<strong>后缀带宽</strong>（<code>基础版 ~150 &lt; Pro ~270 &lt; Max ~546 &lt; Ultra ~800+ GB/s</code>）。</li>
+        <li><strong>显存物种等级</strong>：<strong>HBM2/3</strong>（计算卡 732–4800 GB/s） &gt; <strong>384-bit GDDR6X/7</strong>（3090/4090/5090 936–1792 GB/s） &gt; <strong>128-bit GDDR6</strong>（4060Ti 16G 仅 288 GB/s）。</li>
+      </ul>
+    </div>
+    <div class="mini-card">
+      <h4>🧠 CPU 与整机六大件防呆铁律</h4>
+      <ul>
+        <li><strong>CPU 三大层级</strong>：① <strong>家用消费级</strong>（酷睿 <code>i3~i9 / Ultra 5~9</code>、锐龙 <code>Ryzen 3~9</code>，单核快，仅 2 通道内存 + 20~28 条 PCIe，适合单/双卡）；② <strong>工作站级</strong>（<code>Xeon W / Threadripper</code>）；③ <strong>服务器级</strong>（老 <code>E5-26xx v3/v4</code> 40元白菜价带单卡；现代 <code>EPYC 7002~9005 / Xeon Scalable</code> 8~12通道内存跑多卡与 671B MoE）。</li>
+        <li><strong>CPU 后缀避坑</strong>：Intel <code>K</code>=高频，<strong><code>F</code>=无核显</strong>（主板视频口作废）；AMD <strong><code>X3D</code>=游戏缓存</strong>（AI 无需买），<strong><code>G</code>=强核显但砍半 PCIe 通道</strong>；二手服务器 U 买<strong>正式版</strong>，绝不碰 <code>ES 测试版</code>。</li>
+        <li><strong>主板/内存/硬盘防呆</strong>：主板看芯片组（<code>H/A 入门 &lt; B 主流 &lt; Z/X 双卡拆分 &lt; X99/服务器板</code>），插计算卡必开 <code>Above 4G Decoding</code>；<strong>服务器 ECC REG 内存</strong>插普通家用主板 100% 点不亮；模型盘必选 <strong>M.2 NVMe TLC 固态 (≥512G)</strong>，避开 QLC 与机械盘。</li>
+        <li><strong>电源与散热保命线</strong>：认准一线大厂 80Plus/ATX3.0 电源（绝不买百元杂牌！）；<strong>计算卡无风扇必加 3D 打印涡轮导风罩，且 8-pin 为 CPU EPS 线序（与普通显卡 PCIe 8-pin 相反）</strong>！</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>A.2 拿到新机器 / 二手显卡必跑的 5 条验机命令 <span class="en">5 Must-Run Verification Commands</span></h2>
+  <p>买二手卡（3090 / P100 / 4090）或自己装好机后，签收前按顺序跑完这 5 步，<strong>10 分钟查出假卡、缩水 PCIe 通道、散热翻车和显存暗病</strong>：</p>
+
+  <table>
+    <thead>
+      <tr><th>验机步骤</th><th>Linux / 终端命令（Windows 可用 GPU-Z + PowerShell）</th><th>正常标准与翻车警报</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>1. 核对型号、显存与待机温度</strong></td><td><code>nvidia-smi</code></td><td>核对显存容量（如 P100 应显示 <code>16384MiB</code>，3090 显示 <code>24576MiB</code>），待机温度应 &lt; 45°C。</td></tr>
+      <tr><td><strong>2. 检查 PCIe 真实通道与速率</strong></td><td><code>nvidia-smi --query-gpu=pcie.link.gen.current,pcie.link.width.current --format=csv</code></td><td>应看到 <code>3, 16</code> 或 <code>4, 16</code>（双卡 <code>8</code>）。若显示 <code>x1</code> 或 <code>x4</code>，说明插错副槽或金手指接触不良！</td></tr>
+      <tr><td><strong>3. 查主板识别与驱动状态</strong></td><td><code>lspci -nn | grep -iE "nvidia|amd|vga"</code></td><td>确认系统硬件层已看到所有插上的显卡；若 <code>lspci</code> 看不到，优先排查供电线与 BIOS <code>Above 4G</code>。</td></tr>
+      <tr><td><strong>4. 实测真实 AI 吐字与读题速度</strong></td><td><code>llama-bench -m model.gguf -p 512 -n 128</code></td><td>直接输出 <code>pp512</code>（Prefill 读题速度）与 <code>tg128</code>（Decode 吐字速度），对照第 2 章天梯表验明正身！</td></tr>
+      <tr><td><strong>5. 满载烤机测温度与显存稳定性</strong></td><td>连续跑 10 分钟大模型并发或 <code>gpu-burn 600</code>（Win 用 FurMark + OCCT 显存测试）</td><td>核心温度稳在 <strong>82°C 以下不降频</strong>、电源无啸叫/重启、无 CUDA ECC 报错或花屏才算过关。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>A.3 装机与买二手卡防坑自检清单 <span class="en">Pre-Purchase &amp; Delivery Checklist</span></h2>
+  <ul class="checklist">
+    <li><strong>需求核对</strong>：先算好目标模型参数量与量化精度（如 14B-Q4 需 ~10GB 显存），确认显卡显存留有 ≥ 20% 余量给 KV Cache。</li>
+    <li><strong>带宽核对</strong>：套用 <code>(显存带宽 ÷ 激活权重GB) × 0.75</code>，确认理论吐字速度满足预期（日常 ≥ 20 tok/s）。</li>
+    <li><strong>架构核对</strong>：若要用 vLLM / LoRA 微调 / ComfyUI，确认显卡为 NVIDIA Ampere (RTX 30 系 / A10) 及以上，避开老 Pascal 卡。</li>
+    <li><strong>整机排雷</strong>：系统内存 ≥ 总显存 1.5 倍；固态 ≥ 512GB；电源为正规 80Plus 品牌足额功率；无风扇计算卡已配导风罩与涡轮扇。</li>
+    <li><strong>系统选定</strong>：专用 AI 主机 / 计算卡 / A 卡已规划安装 Ubuntu LTS Server + SSH，避免 Windows WDDM 与驱动冲突。</li>
+    <li><strong>收货验机</strong>：二手卡收货当天拍开箱视频，跑通 <code>nvidia-smi</code>、PCIe 通道检查、<code>llama-bench</code> 测速与 10 分钟满载烤机再确认收货。</li>
+  </ul>
+
+  <div class="notes-box">
+    <div style="font-size:9pt; font-weight:700; color:var(--navy); margin-bottom:2mm;">📝 我的配置单与实测笔记（My Rig Notes）</div>
+  </div>
+</section>

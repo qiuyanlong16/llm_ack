@@ -1,0 +1,73 @@
+<section class="chapter" id="ch05">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART III · 第三部分：护航零件与全流程闭眼复盘</div>
+    <h1 class="chapter-title" data-running="第 5 章 · 10 站地铁传送沙盘图与 30 秒闭眼复盘">第 5 章：一气呵成！跟着一句话走完 Transformer 10 站传送全流程</h1>
+    <p class="chapter-subtitle-en">10-Station End-to-End Data Transfer Map, Matrix Shape Trace &amp; 30-Second Memory Formula</p>
+  </div>
+
+  <p>前四章我们已经把数学拼图、双塔全景、多头注意力和四大护航零件逐个拆解完毕。现在到了全书最爽快的收官时刻——<strong>我们把所有碎片串成一条一气呵成的单线流水线，让你哪怕合上书本、闭上眼睛，也能在 30 秒内把整个 Transformer 的传送流程从头到尾完整想起来！</strong></p>
+
+  <h2>5.1 全流程 10 站地铁图：当把 <code>“我 爱 AI”</code> 翻译成 <code>“I love AI”</code> 时发生了什么？ <span class="en">10-Station End-to-End Trace</span></h2>
+  <p>请顺着下面这张<strong>“10 站地铁传送沙盘图”</strong>（图 5-1），重点盯住每一站里<strong>数据的意思</strong>和<strong>矩阵形状（Shape）的变化</strong>：</p>
+
+  <div class="figure">
+    {{SVG:svg_end_to_end_flow_map}}
+    <div class="figure-caption"><strong>图 5-1</strong>　一图记牢 Transformer 全流程：将中文 <code>“我 爱 AI”</code>（3 个词）翻译成英文 <code>“I love AI”</code> 的 10 站端到端传送沙盘图。注意左塔是一次性并行算完，右塔是每猜出一个新词就循环跑一趟。</div>
+  </div>
+
+  <h3>【上半程：第 ①→⑤ 站】左塔编码器（Encoder）一次性并行吃透中文原文</h3>
+  <ol>
+    <li><strong>第 ① 站：分词与查词嵌入表（Input Embedding）</strong><br>
+    输入中文 <code>“我 爱 AI”</code>，切成 <code>3</code> 个词。去词嵌入表里查出每个词的 <code>512</code> 维属性数字，拼成一张 <strong><code>[3 行 × 512 列]</code></strong> 的矩阵进场。</li>
+    <li><strong>第 ② 站：盖上位置印章（+ Positional Encoding）</strong><br>
+    在 <code>[3 × 512]</code> 矩阵上直接加上第 1、2、3 号座位的正弦/余弦波纹印章。<strong>形状依然是 <code>[3 × 512]</code></strong>，但每个词已经带上了先后顺序坐标。</li>
+    <li><strong>第 ③ 站：多头自注意力 + 残差稳压（Multi-Head Self-Attention + Add &amp; Norm）</strong><br>
+    3 个中文词各自乘矩阵变出 <code>Q、K、V</code>，分成 8 个头同时在会议室里互相刷卡算内积（<code>Q · Kᵀ / √d_k → Softmax → ×V</code>），让每个词都吸收整句话的上下文；出来后加上原稿（<code>Add</code>）并稳压（<code>Norm</code>），<strong>形状依然保持标准的 <code>[3 × 512]</code></strong>。</li>
+    <li><strong>第 ④ 站：前馈网络独立消化（FFN + Add &amp; Norm，连续循环 6 层）</strong><br>
+    每个词各自回工位拉宽到 <code>2048</code> 维消化特征，再压回 <code>512</code> 维并过 <code>Add &amp; Norm</code>。把“第 ③ 站 + 第 ④ 站”垂直重复走满 <strong>6 层</strong>，<strong>输出的形状还是 <code>[3 × 512]</code></strong>，但里面的数字已经变成了浓缩全文精髓的高阶理解！</li>
+    <li><strong>第 ⑤ 站：导出原文记忆（输出左塔的 <code>K</code> 和 <code>V</code>）</strong><br>
+    左塔把第 6 层顶部的最终输出转化成原文的<strong>身份名牌 <code>K</code></strong> 和<strong>干货内容 <code>V</code></strong>，顺着跨塔传送带挂在半空中。<strong>至此，左塔的工作全部结束（整句翻译过程中左塔只需跑这 1 次）！</strong></li>
+  </ol>
+
+  <h3>【下半程：第 ⑥→⑩ 站】右塔解码器（Decoder）逐词接龙循环吐出英文</h3>
+  <p>左塔读完后，右塔开始像打字机一样<strong>一轮只猜一个英文词</strong>（下面展示当第 1 轮已猜出 <code>“I”</code>，正在跑第 2 轮猜 <code>“love”</code> 时的传送过程）：</p>
+  <ol start="6">
+    <li><strong>第 ⑥ 站：已生成的上文进右塔大门（Output Embedding + 位置印章）</strong><br>
+    把目前已经写出来的两个词 <code>“&lt;起始符&gt; I”</code> 送进右塔底部，查英文嵌入表并盖上 1 号、2 号位置印章，形成一张 <strong><code>[2 行 × 512 列]</code></strong> 的矩阵。</li>
+    <li><strong>第 ⑦ 站：戴眼罩的掩码自注意力（Masked Multi-Head Self-Attention + Add &amp; Norm）</strong><br>
+    右塔里的词先自己跟自己开会（戴着 <code>-∞</code> 防剧透眼罩，确保前面的词绝不能偷看后面的词）。算完后，排在最后的 <code>“I”</code> 已经清楚知道：<em>“我是整句话的开头主语，我已经翻译完了！”</em> <strong>输出形状仍是 <code>[2 × 512]</code></strong>。</li>
+    <li><strong>第 ⑧ 站：跨塔交叉注意力——抬头查左塔的中文笔记！（Cross-Attention + Add &amp; Norm）</strong><br>
+    <strong>双塔合璧的核心站！</strong>右塔里的 <code>“I”</code> 举起自己的寻人启事 <strong><code>Q</code></strong>（<em>“主语我翻完了，接下来该翻中文里的谓语动词了！”</em>），去刷第 ⑤ 站左塔挂在空中的中文名牌 <strong><code>K</code></strong>。一算内积 + Softmax：中文里的<strong><code>“爱”</code>获得了 90% 的注意力权重</strong>！于是右塔把中文<code>“爱”</code>的干货 <strong><code>V</code></strong> 打包吸收到自己身上！<strong>输出形状仍是 <code>[2 × 512]</code></strong>。</li>
+    <li><strong>第 ⑨ 站：前馈网络消化（×6 层）+ 屋顶线性层给全词表打分（FFN + Linear）</strong><br>
+    经过 FFN 消化并跑满右塔 6 层后，取出排在最末尾的那个 <code>[1 × 512]</code> 向量（它刚刚吸满了中文“爱”的语义），乘上屋顶的 <code>Linear [512 × 30000]</code> 词表矩阵，瞬间算出 3 万个英文候选词的原始打分 <strong><code>[1 × 30000]</code></strong>！</li>
+    <li><strong>第 ⑩ 站：Softmax 选出冠军词 + 塞回入口继续下一轮循环！</strong><br>
+    3 万个打分过一道 <code>Softmax</code> 变成百分比，英文单词 <strong><code>“love”</code> 以 94% 的压倒性概率胜出！</strong>紧接着，系统把刚出炉的 <code>“love”</code> 拼接到第 ⑥ 站入口（变成 <code>“&lt;起始符&gt; I love”</code>，形状 <code>[3 × 512]</code>），再跑一趟第 ⑥→⑩ 站吐出 <strong><code>“AI”</code></strong>；再跑一趟吐出代表句号结束的 <strong><code>“&lt;结束符 EOS&gt;”</code></strong>——循环正式终止，整句翻译大功告成！</li>
+  </ol>
+
+  <h2>5.2 贯通古今：为什么现在的 ChatGPT / DeepSeek 只留了半座塔？ <span class="en">From Dual-Tower to Modern LLMs</span></h2>
+  <p>看懂了 2017 年的左右双塔，你可能会问：<em>“那昨天《拆开大语言模型》里讲的 Llama 2、Qwen、DeepSeek 和 ChatGPT，它们也是左右两座塔吗？”</em></p>
+  <p><strong>不是！它们是对双塔做了“减法”之后的进化体</strong>——在 2017 年之后，AI 界沿着双塔分出了三条路：</p>
+  <ul>
+    <li><strong>只留左塔（Encoder-only，代表：BERT、搜索向量模型）</strong>：砍掉右塔，只留擅长“双向同时看全句”的左塔。它不会聊天写文章，但做<strong>阅读理解、情感分类、搜索关键词匹配</strong>快如闪电！</li>
+    <li><strong>只留右塔（Decoder-only，代表：GPT 系列、Llama、Qwen、DeepSeek）★当今大模型绝对主流</strong>：研究者发现，其实根本不需要左塔！只要把你的问题和左塔取消掉，直接把<strong><code>“请把‘我爱AI’翻译成英文：”</code></strong>当成右塔第 ⑥ 站的“已生成上文”塞进右塔，右塔顺着往下接龙猜词，自然就会接着吐出 <strong><code>“I love AI”</code></strong>！因为砍掉了左塔和中间的跨塔交叉注意力，整座大楼结构极其纯粹统一，非常适合堆到几百亿、上千亿参数——这就是今天统治世界的大语言模型！</li>
+    <li><strong>保留完整双塔（Encoder-Decoder，代表：原版 Transformer、T5、Whisper 语音识别）</strong>：在专门的机器翻译和语音转文字（左塔读音频波形、右塔吐中英文字幕）领域依然大放异彩。</li>
+  </ul>
+
+  <div class="box box-concept">
+    <div class="box-title">🧠 终极记忆锦囊：30 秒闭眼复盘 Transformer 的“三句口诀”</div>
+    <p>以后无论谁问你 Transformer 的工作流程，或者你几个月后想快速回忆起来，只需在脑海里默念这三句口诀（一共 21 个字）：</p>
+    <ol>
+      <li><strong>“进门两步走”</strong>：先<strong>查嵌入表</strong>（字变向量），再<strong>盖位置章</strong>（加上座位号波纹）。</li>
+      <li><strong>“单层四件套”</strong>：一进<strong>多头注意力</strong>（分裂 Q/K/V，拿 <code>Q·Kᵀ/√d_k</code> 过 Softmax 借来上下文的 <code>V</code>），二过 <strong>Add &amp; Norm</strong>（加原稿防忘、稳压防爆表），三进 <strong>FFN 前馈工位</strong>（拉宽 4 倍独立消化再压回），四过 <strong>Add &amp; Norm</strong>（如果是右塔，中间多一步抬头查左塔 K/V 的交叉注意力）。</li>
+      <li><strong>“出门两步投”</strong>：塔顶先过 <strong>Linear 线性层</strong>（给全词表 3 万候选词打分），再过 <strong>Softmax</strong>（变成百分比挑出最高分词，塞回入口继续猜下一个字，直到命中结束符）！</li>
+    </ol>
+  </div>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记（End-to-End Flow Takeaways）</div>
+    <ul>
+      <li><strong>矩阵形状全程不变（等宽流水线）</strong>：从第 ① 站进门到第 ⑧ 站出塔顶，无论叠多少层，向量矩阵的宽度始终保持不变（如原论文的 <code>512</code> 维，或 Llama 2 7B 的 <code>4096</code> 维），直到塔顶第 ⑨ 站 <code>Linear</code> 才投射成词表大小（如 <code>30,000</code> 维）。</li>
+      <li><strong>左塔并行算一次，右塔循环吐字</strong>：左塔一次性读完原文产出 <code>K, V</code> 记忆；右塔每吐出 1 个新字，都要拼回入口再走一趟，直到吐出 <code>&lt;结束符&gt;</code>。</li>
+    </ul>
+  </div>
+</section>

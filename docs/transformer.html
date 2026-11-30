@@ -1,0 +1,2742 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>图解 Transformer：应用开发者直觉与实战手册 · 从数学补习到 HF 微调</title>
+  <meta name="description" content="专为开发工程师打造的 Transformer 由浅入深大白话教程：大学数学无痛补习、慢动作拆解 Q/K/V 注意力、三大架构门派选型、5行代码跑通 Hugging Face Pipeline 与单张 4090 QLoRA 微调 7B 实战。">
+  <style>
+/* ==========================================================================
+   LLM 轻量学习手册 · Web & GitHub Pages 响应式电子书样式表
+   Supports Light (Paper), Sepia (护眼纸质), and Dark (夜间) themes + Mobile
+   ========================================================================== */
+
+:root {
+  --bg: #F4F6F9;
+  --paper: #FFFFFF;
+  --sidebar-bg: #FFFFFF;
+  --ink: #1A202C;
+  --ink-muted: #4A5568;
+  --ink-light: #64748B;
+  --navy: #1E3A5F;
+  --navy-soft: #2B4C7E;
+  --navy-tint: #EFF4FA;
+  --teal: #0F766E;
+  --teal-tint: #F0FDFA;
+  --amber: #B45309;
+  --amber-tint: #FFFBEB;
+  --surface: #F8FAFC;
+  --border: #CBD5E1;
+  --border-light: #E2E8F0;
+  --code-bg: #F1F5F9;
+  --shadow: 0 2px 14px rgba(15, 23, 42, 0.06);
+  --font-serif: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', Georgia, serif;
+  --font-sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'Consolas', 'JetBrains Mono', 'SFMono-Regular', monospace;
+  --sidebar-w: 280px;
+  --topbar-h: 54px;
+  --base-font: 16px;
+}
+
+[data-theme="sepia"] {
+  --bg: #ECE5D8;
+  --paper: #FBF7EE;
+  --sidebar-bg: #F6F0E3;
+  --ink: #2C241B;
+  --ink-muted: #5C4F40;
+  --ink-light: #7D6E5D;
+  --surface: #F4EDE0;
+  --navy-tint: #EAEFF5;
+  --teal-tint: #EAF5F2;
+  --amber-tint: #FAF1DB;
+  --border: #D5C8B3;
+  --border-light: #E5DAC7;
+  --code-bg: #EFE7D8;
+}
+
+[data-theme="dark"] {
+  --bg: #0B1120;
+  --paper: #111827;
+  --sidebar-bg: #0F172A;
+  --ink: #E2E8F0;
+  --ink-muted: #CBD5E1;
+  --ink-light: #94A3B8;
+  --navy: #93C5FD;
+  --navy-soft: #60A5FA;
+  --navy-tint: #172554;
+  --teal: #2DD4BF;
+  --teal-tint: #0D2F2E;
+  --amber: #FBBF24;
+  --amber-tint: #2B2110;
+  --surface: #1E293B;
+  --border: #334155;
+  --border-light: #1E293B;
+  --code-bg: #1E293B;
+  --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+}
+
+* { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  font-size: var(--base-font);
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  line-height: 1.78;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+/* Top Progress Bar */
+.progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 0%;
+  background: linear-gradient(90deg, #1E3A5F, #0F766E, #D97706);
+  z-index: 1200;
+  transition: width 0.08s linear;
+}
+
+/* Top Navigation Bar */
+.topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--topbar-h);
+  background: var(--sidebar-bg);
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  z-index: 1000;
+  font-family: var(--font-sans);
+  box-shadow: 0 1px 6px rgba(15, 23, 42, 0.04);
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.menu-btn {
+  display: none;
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  color: var(--navy);
+  font-weight: 800;
+  font-size: 15.5px;
+}
+
+.brand-badge {
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--teal-tint);
+  color: var(--teal);
+  border: 1px solid var(--teal);
+  padding: 1px 7px;
+  border-radius: 99px;
+}
+
+.topbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ctrl-btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s ease;
+}
+
+.ctrl-btn:hover {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+
+.ctrl-btn.primary {
+  background: #1E3A5F;
+  border-color: #1E3A5F;
+  color: #FFFFFF;
+}
+.ctrl-btn.primary:hover {
+  background: #0F766E;
+  border-color: #0F766E;
+  color: #FFFFFF;
+}
+
+/* Sidebar Navigation */
+.sidebar {
+  position: fixed;
+  top: var(--topbar-h);
+  left: 0;
+  bottom: 0;
+  width: var(--sidebar-w);
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border-light);
+  overflow-y: auto;
+  padding: 16px 14px 40px 14px;
+  font-family: var(--font-sans);
+  z-index: 900;
+  transition: transform 0.22s ease;
+}
+
+.search-wrap {
+  position: relative;
+  margin-bottom: 14px;
+}
+
+.search-input {
+  width: 100%;
+  padding: 8px 30px 8px 11px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  outline: none;
+}
+
+.search-input:focus {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.15);
+}
+
+.search-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: var(--ink-light);
+  cursor: pointer;
+  font-size: 14px;
+  display: none;
+}
+
+.search-results {
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--ink-muted);
+  display: none;
+}
+
+.search-hit {
+  display: block;
+  padding: 6px 8px;
+  margin-top: 4px;
+  border-radius: 5px;
+  background: var(--surface);
+  border: 1px solid var(--border-light);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.search-hit:hover { border-color: var(--teal); }
+.search-hit mark {
+  background: #FDE68A;
+  color: #1A202C;
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
+.nav-part {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--teal);
+  letter-spacing: 0.4px;
+  margin: 14px 0 6px 8px;
+  text-transform: uppercase;
+}
+
+.nav-link {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  text-decoration: none;
+  color: var(--ink-muted);
+  font-size: 13px;
+  line-height: 1.4;
+  margin-bottom: 2px;
+  transition: all 0.14s ease;
+}
+
+.nav-link:hover {
+  background: var(--surface);
+  color: var(--navy);
+}
+
+.nav-link.active {
+  background: var(--navy-tint);
+  color: var(--navy);
+  font-weight: 700;
+  border-left: 3px solid var(--teal);
+}
+
+.nav-num {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--teal);
+  min-width: 28px;
+}
+
+/* Main Content Container */
+.main-wrap {
+  margin-left: var(--sidebar-w);
+  padding: calc(var(--topbar-h) + 28px) 28px 64px 28px;
+  display: flex;
+  justify-content: center;
+}
+
+.book-container {
+  width: 100%;
+  max-width: 900px;
+}
+
+/* Book Cards (Each Cover / Preface / Chapter sits on a crisp paper sheet) */
+.cover-page, .front-section, .chapter {
+  background: var(--paper);
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  padding: 38px 46px 40px 46px;
+  margin-bottom: 28px;
+  position: relative;
+  overflow: hidden;
+  scroll-margin-top: calc(var(--topbar-h) + 18px);
+}
+
+/* Cover Styling */
+.cover-top-bar {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 7px;
+  background: linear-gradient(90deg, #1E3A5F 0%, #0F766E 65%, #D97706 100%);
+}
+.cover-side-accent {
+  position: absolute;
+  top: 7px; left: 0; bottom: 0;
+  width: 6px;
+  background: #1E3A5F;
+}
+
+.cover-kicker {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--teal);
+  margin-bottom: 10px;
+}
+
+.cover-title {
+  font-family: var(--font-sans);
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--navy);
+  margin: 0 0 10px 0;
+}
+
+.cover-subtitle-zh {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  margin: 0 0 6px 0;
+}
+
+.cover-subtitle-en {
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  color: var(--ink-light);
+  margin: 0 0 18px 0;
+}
+
+.cover-rule {
+  width: 72px;
+  height: 4px;
+  background: var(--teal);
+  margin-bottom: 20px;
+  border-radius: 2px;
+}
+
+.cover-hero {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #FFFFFF;
+  padding: 14px;
+  margin: 14px 0 22px 0;
+}
+
+.cover-pillars {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 14px 0 24px 0;
+}
+
+.cover-pillar {
+  border-top: 3px solid var(--navy);
+  padding-top: 10px;
+  font-family: var(--font-sans);
+}
+.cover-pillar.teal { border-top-color: var(--teal); }
+.cover-pillar.amber { border-top-color: var(--amber); }
+
+.cover-pillar-num { font-size: 11px; font-weight: 700; color: var(--ink-light); }
+.cover-pillar-title { font-size: 14.5px; font-weight: 700; color: var(--ink); margin: 4px 0; }
+.cover-pillar-desc { font-size: 12.5px; line-height: 1.55; color: var(--ink-muted); }
+
+.cover-footer {
+  border-top: 1px solid var(--border-light);
+  padding-top: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: var(--ink-light);
+}
+
+.cover-badges { display: flex; gap: 8px; flex-wrap: wrap; }
+.cover-badge {
+  background: var(--navy-tint);
+  color: var(--navy);
+  border: 1px solid var(--border);
+  padding: 3px 10px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.cover-edition { font-weight: 600; color: var(--ink-muted); }
+
+/* TOC inside Front Matter */
+.toc-part-title {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--teal);
+  margin: 18px 0 8px 0;
+  padding-bottom: 4px;
+  border-bottom: 1.5px solid var(--teal-tint);
+}
+.toc-list { list-style: none; padding: 0; margin: 0; }
+.toc-item {
+  display: grid;
+  grid-template-columns: 62px 1fr auto;
+  gap: 10px;
+  align-items: baseline;
+  padding: 8px 8px;
+  border-bottom: 1px dotted var(--border);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+.toc-item:hover { background: var(--surface); }
+.toc-ch-num { font-weight: 700; color: var(--navy); }
+.toc-ch-title { font-weight: 600; color: var(--ink); }
+.toc-ch-en { font-size: 12px; color: var(--ink-light); margin-left: 6px; }
+.toc-ch-tags { font-size: 11.5px; color: var(--ink-light); }
+
+/* Chapter Headers & Typography */
+.chapter-header {
+  border-left: 4px solid var(--navy);
+  padding: 4px 0 6px 16px;
+  margin-bottom: 20px;
+  background: linear-gradient(90deg, var(--navy-tint) 0%, transparent 80%);
+  border-radius: 0 6px 6px 0;
+}
+
+.chapter-part-label {
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--teal);
+  letter-spacing: 0.8px;
+  margin-bottom: 4px;
+}
+
+h1.chapter-title {
+  font-family: var(--font-sans);
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--navy);
+  line-height: 1.3;
+  margin: 0 0 4px 0;
+}
+
+.chapter-subtitle-en {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--ink-light);
+  margin: 0;
+}
+
+h2 {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--navy);
+  margin: 26px 0 12px 0;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--border-light);
+}
+h2 .en { font-size: 13px; font-weight: 500; color: var(--ink-light); margin-left: 6px; }
+
+h3 {
+  font-family: var(--font-sans);
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 18px 0 8px 0;
+}
+
+p { margin: 0 0 12px 0; }
+ul, ol { margin: 0 0 14px 0; padding-left: 22px; }
+li { margin-bottom: 6px; }
+strong { font-weight: 700; }
+
+.term { font-family: var(--font-sans); font-weight: 700; color: var(--navy); }
+.term-en { font-family: var(--font-sans); font-size: 0.9em; color: var(--teal); font-weight: 500; }
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  background: var(--code-bg);
+  color: var(--ink);
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border-light);
+}
+
+/* Callouts, Formulas & Summary Boxes */
+.box {
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin: 16px 0;
+}
+.box-title {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 700;
+  margin: 0 0 6px 0;
+}
+.box p:last-child, .box ul:last-child, .box ol:last-child { margin-bottom: 0; }
+
+.box-concept { background: var(--navy-tint); border-left: 4px solid var(--navy); }
+.box-concept .box-title { color: var(--navy); }
+.box-tip { background: var(--teal-tint); border-left: 4px solid var(--teal); }
+.box-tip .box-title { color: var(--teal); }
+.box-warn { background: var(--amber-tint); border-left: 4px solid var(--amber); }
+.box-warn .box-title { color: var(--amber); }
+
+.box-formula {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--navy-soft);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.65;
+  padding: 12px 16px;
+  margin: 14px 0;
+  overflow-x: auto;
+}
+.box-formula .formula-label {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--navy);
+  display: block;
+  margin-bottom: 5px;
+}
+.box-formula .formula-note {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  display: block;
+  margin-top: 6px;
+}
+
+.chapter-summary {
+  background: var(--teal-tint);
+  border: 1px solid var(--teal);
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin-top: 22px;
+}
+.chapter-summary-title {
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--teal);
+  margin-bottom: 8px;
+}
+.chapter-summary ul {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 13.8px;
+  line-height: 1.65;
+}
+
+/* Tables */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 14px 0 18px 0;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.55;
+  margin: 14px 0 18px 0;
+}
+
+thead th {
+  background: #1E3A5F;
+  color: #FFFFFF;
+  font-weight: 600;
+  text-align: left;
+  padding: 9px 11px;
+  border: 1px solid #1E3A5F;
+}
+
+tbody td {
+  padding: 8px 11px;
+  border: 1px solid var(--border-light);
+  vertical-align: top;
+}
+
+tbody tr:nth-child(even) {
+  background: var(--surface);
+}
+
+td.num, th.num {
+  text-align: right;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+/* Figures & Diagrams (Keep crisp light canvas in Dark Mode so SVG colors stay legible!) */
+.figure {
+  margin: 18px 0 22px 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #FFFFFF;
+  padding: 14px 16px 12px 16px;
+  cursor: zoom-in;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.figure:hover {
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.1);
+}
+.figure svg { width: 100%; height: auto; display: block; }
+.figure-caption {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  color: #4A5568;
+  text-align: center;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #E2E8F0;
+}
+.figure-caption strong { color: #1E3A5F; }
+
+/* Video Screenshot Grids */
+.shot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin: 16px 0 20px 0;
+}
+.shot-grid.four {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.shot-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.shot-card img {
+  max-width: 100%;
+  max-height: 290px;
+  height: auto;
+  border-radius: 6px;
+  cursor: zoom-in;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+}
+.shot-grid.four .shot-card img { max-height: 210px; }
+.shot-cap {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+  margin-top: 8px;
+  text-align: center;
+}
+.shot-cap strong { color: var(--navy); }
+
+/* Cards & Grids */
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 14px 0;
+}
+
+.mini-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  background: var(--surface);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.mini-card h4 { font-size: 14.5px; color: var(--navy); margin: 0 0 8px 0; }
+.mini-card ul { margin: 0; padding-left: 18px; }
+
+.kv-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 16px 0 20px 0;
+}
+.kv-card {
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--navy);
+  border-radius: 8px;
+  padding: 12px 10px;
+  background: var(--surface);
+  text-align: center;
+  font-family: var(--font-sans);
+}
+.kv-card.teal { border-top-color: var(--teal); }
+.kv-card.amber { border-top-color: var(--amber); }
+.kv-val { font-family: var(--font-mono); font-size: 18px; font-weight: 800; color: var(--navy); }
+.kv-card.teal .kv-val { color: var(--teal); }
+.kv-card.amber .kv-val { color: var(--amber); }
+.kv-lbl { font-size: 12px; color: var(--ink-muted); margin-top: 4px; }
+
+/* Appendix A Cheat Grid */
+.cheat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 14px 0 20px 0;
+}
+.cheat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--navy-soft);
+  border-radius: 6px;
+  padding: 12px 14px;
+  font-family: var(--font-mono);
+  font-size: 12.8px;
+  line-height: 1.6;
+}
+.cheat-card .formula-label {
+  font-family: var(--font-sans);
+  font-size: 13.2px;
+  font-weight: 700;
+  color: var(--navy);
+  display: block;
+  margin-bottom: 5px;
+}
+.cheat-card .sub-note {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: var(--ink-muted);
+  display: block;
+  margin-top: 5px;
+}
+
+.glossary-table td:first-child { font-weight: 700; color: var(--navy); white-space: nowrap; }
+.glossary-table td:nth-child(2) { color: var(--teal); font-weight: 600; white-space: nowrap; }
+
+/* Interactive Checklist */
+.checklist { list-style: none; padding-left: 2px; }
+.checklist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+.checklist li input[type="checkbox"] {
+  margin-top: 5px;
+  accent-color: #0F766E;
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.checklist li.done-item {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+
+.notes-box {
+  margin-top: 20px;
+  border: 1.5px dashed var(--border);
+  border-radius: 8px;
+  padding: 16px 18px;
+  background: var(--surface);
+}
+.notes-title { font-family: var(--font-sans); font-size: 14px; font-weight: 700; color: var(--navy); margin-bottom: 10px; }
+.desk-textarea {
+  width: 100%;
+  min-height: 120px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.65;
+  resize: vertical;
+}
+.note-line { display: none; }
+
+.colophon {
+  margin-top: 24px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-light);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: var(--ink-light);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+/* Modal (Lightbox & Quick VRAM/Speed Calculator) */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.72);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  padding: 20px;
+}
+.modal-backdrop.open { display: flex; }
+
+.lightbox-content {
+  max-width: 94vw;
+  max-height: 90vh;
+  background: #FFFFFF;
+  border-radius: 10px;
+  padding: 16px;
+  overflow: auto;
+  position: relative;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+}
+.lightbox-content img { max-width: 88vw; max-height: 82vh; display: block; margin: 0 auto; }
+.lightbox-content svg { width: min(1050px, 88vw); height: auto; display: block; }
+
+.calc-modal {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  width: min(500px, 95vw);
+  padding: 22px 24px;
+  font-family: var(--font-sans);
+  box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+}
+.calc-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-light);
+}
+.calc-header h3 { margin: 0; color: var(--navy); font-size: 16px; }
+.calc-close {
+  background: none; border: none; font-size: 20px; color: var(--ink-light); cursor: pointer;
+}
+.calc-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.calc-field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+.calc-field input, .calc-field select {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+}
+.calc-output {
+  background: var(--teal-tint);
+  border: 1px solid var(--teal);
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.75;
+}
+.calc-output strong { color: var(--teal); font-family: var(--font-mono); font-size: 14.5px; }
+
+/* Responsive Mobile Layout */
+@media (max-width: 960px) {
+  .menu-btn { display: inline-flex; }
+  .sidebar { transform: translateX(-100%); box-shadow: 4px 0 20px rgba(0,0,0,0.18); }
+  .sidebar.open { transform: translateX(0); }
+  .main-wrap { margin-left: 0; padding: calc(var(--topbar-h) + 16px) 12px 48px 12px; }
+  .cover-page, .front-section, .chapter { padding: 22px 18px 26px 18px; border-radius: 8px; }
+  .cover-title { font-size: 28px; }
+  .cover-pillars, .two-col, .cheat-grid, .kv-row { grid-template-columns: 1fr; }
+  .shot-grid, .shot-grid.four { grid-template-columns: repeat(2, 1fr); }
+  .toc-item { grid-template-columns: 56px 1fr; }
+  .toc-ch-tags { display: none; }
+  .brand-badge { display: none; }
+}
+
+@media print {
+  .topbar, .sidebar, .progress-bar, .modal-backdrop { display: none !important; }
+  .main-wrap { margin: 0; padding: 0; }
+  .cover-page, .front-section, .chapter { box-shadow: none; border: none; page-break-after: always; padding: 12mm; }
+}
+
+
+.companion-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--teal);
+  background: var(--teal-tint);
+  border: 1px solid var(--teal);
+  border-radius: 6px;
+  padding: 5px 10px;
+  transition: opacity 0.15s ease;
+}
+.companion-pill:hover { opacity: 0.85; }
+.nav-companion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 10px 4px 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--navy);
+  background: var(--navy-tint);
+  border: 1px solid var(--border);
+}
+.nav-companion:hover { border-color: var(--navy); }
+
+  </style>
+</head>
+<body>
+  <div class="progress-bar" id="progressBar"></div>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-btn" id="menuBtn" aria-label="目录">☰</button>
+      <a class="brand" href="#cover">
+        <span>⚡ 图解 Transformer 实战手册</span>
+        <span class="brand-badge">开发者直觉版</span>
+      </a>
+    </div>
+    <div class="topbar-controls">
+      <a class="companion-pill" href="index.html" title="切换到《拆开大语言模型》全景手册">📘 大模型主书</a>
+      <a class="companion-pill" href="hardware.html" title="切换到《AI部署硬件识卡与避坑指南》">🖥️ 硬件识卡指南</a>
+      <button class="ctrl-btn" id="calcBtn" title="注意力内积缩放与 Softmax 动手模拟器">🧮 注意力模拟器</button>
+      <button class="ctrl-btn" id="fontDec" title="缩小字号">A-</button>
+      <button class="ctrl-btn" id="fontInc" title="放大字号">A+</button>
+      <button class="ctrl-btn" id="themeBtn" title="切换主题">☀️ 纸白</button>
+      <button class="ctrl-btn primary" onclick="window.print()" title="打印或另存 PDF">🖨️ 打印</button>
+    </div>
+  </header>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="search-wrap">
+      <input type="text" class="search-input" id="searchInput" placeholder="搜索转置/内积/多头/流程（按 / 聚焦）...">
+      <button class="search-clear" id="searchClear" aria-label="清空">×</button>
+    </div>
+    <div class="search-results" id="searchResults"></div>
+
+    <a class="nav-companion" href="index.html">📘 姊妹篇：《拆开大语言模型》 →</a>
+    <a class="nav-companion" href="hardware.html">🖥️ 姊妹篇：《AI 硬件识卡指南》 →</a>
+
+    <a class="nav-link active" href="#cover"><span class="nav-num">封面</span><span>全书总览</span></a>
+    <a class="nav-link" href="#preface"><span class="nav-num">导读</span><span>30分钟记住全流程</span></a>
+
+    <div class="nav-part">Part I · 6块最小数学拼图</div>
+    <a class="nav-link" href="#ch01"><span class="nav-num">01</span><span>矩阵/内积/梯度/数值稳定</span></a>
+
+    <div class="nav-part">Part II · 原论文两大神图</div>
+    <a class="nav-link" href="#ch02"><span class="nav-num">02</span><span>Figure 1 左编码+右解码双塔</span></a>
+    <a class="nav-link" href="#ch03"><span class="nav-num">03</span><span>Figure 2 注意力与多头大图</span></a>
+
+    <div class="nav-part">Part III · 护航零件与全流程</div>
+    <a class="nav-link" href="#ch04"><span class="nav-num">04</span><span>位置/Add&amp;Norm/FFN护航</span></a>
+    <a class="nav-link" href="#ch05"><span class="nav-num">05</span><span>10站地铁全流程 &amp; 闭眼口诀</span></a>
+    <a class="nav-link" href="#appendix"><span class="nav-num">附录</span><span>一页速查表 &amp; 权威链接</span></a>
+  </aside>
+
+  <main class="main-wrap">
+    <article class="book-container">
+<!-- ======================================================================
+     COVER PAGE
+     ====================================================================== -->
+<section class="cover-page" id="cover">
+  <div class="cover-top-bar"></div>
+  <div class="cover-side-accent"></div>
+
+  <div>
+    <div class="cover-kicker">TRANSFORMER VISUAL GUIDE · 零代码 · 纯直觉 · 全流程认知手册</div>
+    <h1 class="cover-title">图解 Transformer</h1>
+    <p class="cover-subtitle-zh">从 6 块极简大学数学拼图，到《Attention Is All You Need》全流程大白话拆解</p>
+    <p class="cover-subtitle-en">Visualizing the Transformer: Minimal Math Refresher, Plain-English Attention, Multi-Head &amp; End-to-End Dataflow</p>
+    <div class="cover-rule"></div>
+
+    <div class="cover-hero">
+      <svg viewBox="0 0 760 220" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="arr-tfc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E"/>
+    </marker>
+  </defs>
+
+  <!-- Card 1: 6 Minimal Math Pieces -->
+  <rect x="10" y="18" width="164" height="182" rx="8" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="1.6"/>
+  <rect x="10" y="18" width="164" height="30" rx="8" fill="#1E3A5F"/>
+  <rect x="10" y="36" width="164" height="12" fill="#1E3A5F"/>
+  <text x="92" y="38" text-anchor="middle" fill="#FFFFFF" font-size="10.8" font-weight="700">1. 极简数学六块拼图</text>
+  <rect x="21" y="58" width="142" height="35" rx="4" fill="#EFF4FA" stroke="#93C5FD"/>
+  <text x="92" y="73" text-anchor="middle" fill="#1E3A5F" font-size="9.0" font-weight="700">向量 · 矩阵 · 转置 · 广播</text>
+  <text x="92" y="86" text-anchor="middle" fill="#475569" font-size="7.8">横表竖过来 · 形状消消乐</text>
+  <rect x="21" y="100" width="142" height="35" rx="4" fill="#F0FDFA" stroke="#5EEAD4"/>
+  <text x="92" y="115" text-anchor="middle" fill="#0F766E" font-size="9.0" font-weight="700">内积 · 范数 · Softmax</text>
+  <text x="92" y="128" text-anchor="middle" fill="#475569" font-size="7.8">测方向相似度 · 打分变百分比</text>
+  <rect x="21" y="142" width="142" height="46" rx="4" fill="#FFFBEB" stroke="#F59E0B"/>
+  <text x="92" y="157" text-anchor="middle" fill="#92400E" font-size="8.8" font-weight="700">梯度 · 交叉熵 · 数值稳定</text>
+  <text x="92" y="171" text-anchor="middle" fill="#64748B" font-size="7.7">链式传锅 · 蒙眼下山 · 防爆表</text>
+  <text x="92" y="183" text-anchor="middle" fill="#B45309" font-size="7.5" font-weight="700">零复杂推导 · 纯大白话直觉</text>
+
+  <line x1="177" y1="109" x2="199" y2="109" stroke="#0F766E" stroke-width="2" marker-end="url(#arr-tfc)"/>
+
+  <!-- Card 2: Paper Figure 1 Architecture -->
+  <rect x="203" y="18" width="164" height="182" rx="8" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.6"/>
+  <rect x="203" y="18" width="164" height="30" rx="8" fill="#0F766E"/>
+  <rect x="203" y="36" width="164" height="12" fill="#0F766E"/>
+  <text x="285" y="38" text-anchor="middle" fill="#FFFFFF" font-size="10.8" font-weight="700">2. 原论文双塔全景图</text>
+  <rect x="214" y="58" width="142" height="35" rx="4" fill="#F0FDFA" stroke="#5EEAD4"/>
+  <text x="285" y="73" text-anchor="middle" fill="#0F766E" font-size="9.0" font-weight="700">左塔：编码器 Encoder</text>
+  <text x="285" y="86" text-anchor="middle" fill="#475569" font-size="7.8">双向通读原文 · 提炼理解笔记</text>
+  <rect x="214" y="100" width="142" height="35" rx="4" fill="#EFF4FA" stroke="#93C5FD"/>
+  <text x="285" y="115" text-anchor="middle" fill="#1E3A5F" font-size="9.0" font-weight="700">右塔：解码器 Decoder</text>
+  <text x="285" y="128" text-anchor="middle" fill="#475569" font-size="7.8">边看已写前半句 · 边查左塔笔记</text>
+  <rect x="214" y="142" width="142" height="46" rx="4" fill="#FFFBEB" stroke="#F59E0B"/>
+  <text x="285" y="157" text-anchor="middle" fill="#92400E" font-size="8.8" font-weight="700">1:1 还原 2017 论文大图</text>
+  <text x="285" y="171" text-anchor="middle" fill="#64748B" font-size="7.7">中英双语对照标注</text>
+  <text x="285" y="183" text-anchor="middle" fill="#0F766E" font-size="7.5" font-weight="700">告别死记硬背，一眼立住地图</text>
+
+  <line x1="370" y1="109" x2="392" y2="109" stroke="#0F766E" stroke-width="2" marker-end="url(#arr-tfc)"/>
+
+  <!-- Card 3: Attention & Multi-Head -->
+  <rect x="396" y="18" width="164" height="182" rx="8" fill="#FFFFFF" stroke="#B45309" stroke-width="1.6"/>
+  <rect x="396" y="18" width="164" height="30" rx="8" fill="#B45309"/>
+  <rect x="396" y="36" width="164" height="12" fill="#B45309"/>
+  <text x="478" y="38" text-anchor="middle" fill="#FFFFFF" font-size="10.8" font-weight="700">3. 注意力与多头大图</text>
+  <rect x="407" y="58" width="142" height="35" rx="4" fill="#FFFBEB" stroke="#F59E0B"/>
+  <text x="478" y="73" text-anchor="middle" fill="#92400E" font-size="9.0" font-weight="700">什么是注意力 Attention？</text>
+  <text x="478" y="86" text-anchor="middle" fill="#475569" font-size="7.8">Q 寻人 × K 名牌 → 借走 V 干货</text>
+  <rect x="407" y="100" width="142" height="35" rx="4" fill="#EFF4FA" stroke="#93C5FD"/>
+  <text x="478" y="115" text-anchor="middle" fill="#1E3A5F" font-size="9.0" font-weight="700">什么是多头 Multi-Head？</text>
+  <text x="478" y="128" text-anchor="middle" fill="#475569" font-size="7.8">8 个分身戴不同眼镜同时读句子</text>
+  <rect x="407" y="142" width="142" height="46" rx="4" fill="#F0FDFA" stroke="#5EEAD4"/>
+  <text x="478" y="157" text-anchor="middle" fill="#0F766E" font-size="8.8" font-weight="700">护航四件套直白拆解</text>
+  <text x="478" y="171" text-anchor="middle" fill="#475569" font-size="7.7">位置印章 · 残差直通 · 稳压 · FFN</text>
+  <text x="478" y="183" text-anchor="middle" fill="#1E3A5F" font-size="7.5" font-weight="700">看懂每个框到底在干什么</text>
+
+  <line x1="563" y1="109" x2="585" y2="109" stroke="#0F766E" stroke-width="2" marker-end="url(#arr-tfc)"/>
+
+  <!-- Card 4: End-to-End Transfer Flow -->
+  <rect x="589" y="18" width="161" height="182" rx="8" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="1.6"/>
+  <rect x="589" y="18" width="161" height="30" rx="8" fill="#1E3A5F"/>
+  <rect x="589" y="36" width="161" height="12" fill="#1E3A5F"/>
+  <text x="669" y="38" text-anchor="middle" fill="#FFFFFF" font-size="10.8" font-weight="700">4. 全流程一图记牢</text>
+  <rect x="600" y="58" width="139" height="35" rx="4" fill="#EFF4FA" stroke="#93C5FD"/>
+  <text x="669" y="73" text-anchor="middle" fill="#1E3A5F" font-size="9.0" font-weight="700">10 站地铁式传送图</text>
+  <text x="669" y="86" text-anchor="middle" fill="#475569" font-size="7.8">追踪一句话从进门到吐字</text>
+  <rect x="600" y="100" width="139" height="35" rx="4" fill="#F0FDFA" stroke="#5EEAD4"/>
+  <text x="669" y="115" text-anchor="middle" fill="#0F766E" font-size="9.0" font-weight="700">30 秒闭眼复盘口诀</text>
+  <text x="669" y="128" text-anchor="middle" fill="#475569" font-size="7.8">进门两步 · 单层四件 · 出门两投</text>
+  <rect x="600" y="142" width="139" height="46" rx="4" fill="#FFFBEB" stroke="#F59E0B"/>
+  <text x="669" y="157" text-anchor="middle" fill="#92400E" font-size="8.8" font-weight="700">零代码 · 纯原理认知</text>
+  <text x="669" y="171" text-anchor="middle" fill="#475569" font-size="7.7">附论文/B站动画/微调权威链接</text>
+  <text x="669" y="183" text-anchor="middle" fill="#92400E" font-size="7.5" font-weight="700">专为客户端与跨界开发者打造</text>
+</svg>
+    </div>
+
+    <div class="cover-pillars">
+      <div class="cover-pillar">
+        <div class="cover-pillar-num">PART I · 第 1 章</div>
+        <div class="cover-pillar-title">极简数学六块拼图</div>
+        <div class="cover-pillar-desc">只讲用得上的最小范围：向量/矩阵乘法、转置、形状、广播；内积、范数、Softmax；偏导、梯度、链式法则；条件概率、期望、交叉熵；梯度下降与损失函数；浮点数与数值稳定性。</div>
+      </div>
+      <div class="cover-pillar teal">
+        <div class="cover-pillar-num">PART II · 第 2–3 章</div>
+        <div class="cover-pillar-title">原论文两张大图拆透</div>
+        <div class="cover-pillar-desc">1:1 还原并标注 2017 原版论文《Attention Is All You Need》中最著名的两张大图：左编码器+右解码器双塔全景图（Figure 1），以及缩放点积注意力与多头注意力大图（Figure 2）。</div>
+      </div>
+      <div class="cover-pillar amber">
+        <div class="cover-pillar-num">PART III · 第 4–5 章 &amp; 附录</div>
+        <div class="cover-pillar-title">护航零件与 10 站全流程</div>
+        <div class="cover-pillar-desc">用生活比喻讲透位置编码、残差连接（Add）、层归一化（Norm）与前馈网络（FFN）；跟着一句话走完 10 站地铁传送沙盘图，30 秒在脑海里复盘整个流程！</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cover-footer">
+    <div class="cover-badges">
+      <span class="cover-badge">零代码负担 · 纯原理认知</span>
+      <span class="cover-badge">6 块最小数学地基</span>
+      <span class="cover-badge">2017 原版论文大图双语拆解</span>
+      <span class="cover-badge">10 站全流程一图记牢</span>
+    </div>
+    <div class="cover-edition">2026 小白与客户端开发者直觉版 · 《拆开大语言模型》前置姊妹篇</div>
+  </div>
+</section>
+
+<!-- ======================================================================
+     FRONT MATTER: PREFACE & TABLE OF CONTENTS
+     ====================================================================== -->
+<section class="front-section" id="preface">
+  <div class="chapter-header" style="margin-top:0; margin-bottom:2.6mm;">
+    <div class="chapter-part-label">PREFACE &amp; CONTENTS · 写给 Windows/Linux 客户端与跨界开发者的导读</div>
+    <h1 class="chapter-title">不写一行代码，30 分钟把 Transformer 整个流程印在脑子里</h1>
+    <p class="chapter-subtitle-en">Zero Code, Pure Visual Intuition: Remember the Entire Transformer Flow at a Glance</p>
+  </div>
+
+  <p style="margin-bottom:2mm;">如果你是一名 <strong>Windows / Linux 客户端开发工程师</strong>，或者刚接触 AI 的初学者，你的核心诉求其实非常纯粹：<strong>“我不需要去调参微调，也不想看满屏的 Python 代码和复杂的数学证明；我只想要一本真正由浅入深的小册子，先帮我把忘光的大学数学最基础的概念（矩阵、转置、内积、梯度、交叉熵、数值稳定）用大白话捡起来，再对着 2017 年原版论文的大图，让我清清楚楚看懂什么叫注意力、什么叫多头注意力、一句话在 Transformer 里到底是怎么从头传到尾的，合上书一下就能想起来！”</strong></p>
+
+  <div class="two-col" style="margin:2mm 0 2.6mm 0;">
+    <div class="mini-card">
+      <h4>🎯 本书的“三零原则”与核心目标</h4>
+      <ul>
+        <li><strong>零代码干扰</strong>：全书彻底删去所有工程代码，把 100% 篇幅留给<strong>高清大图、生活比喻与直观小数字演算</strong>。</li>
+        <li><strong>最小数学范围</strong>：第 1 章严格锁定你指定的 <strong>6 块最小数学拼图</strong>，用 <code>2×3</code> 的小表格让你 10 分钟彻底看懂。</li>
+        <li><strong>全流程一眼记牢</strong>：直接拆解 2017 原版论文《Attention Is All You Need》的两张核心大图，最后浓缩成一张 <strong>10 站地铁传送沙盘图</strong>。</li>
+      </ul>
+    </div>
+    <div class="mini-card">
+      <h4>🔗 三本案头姊妹手册如何配合？</h4>
+      <ul>
+        <li><strong>① 本书《图解 Transformer》</strong>（原理与流程认知篇）：补齐 6 块最小数学基础 → 吃透注意力、多头与双塔全流程。</li>
+        <li><strong>② 主书《拆开大语言模型》</strong>（Llama 2 7B 与部署全景篇）：看懂 13.5GB 权重文件、KV Cache、MoE、评测与量化部署。</li>
+        <li><strong>③ 硬件篇《AI 硬件识卡与避坑指南》</strong>（硬件识卡篇）：看懂显卡/CPU 命名与纸面验机法。</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 style="margin:2.4mm 0 1.4mm 0;">全书目录 <span class="en">Table of Contents</span></h2>
+
+  <div class="toc-part-title">第一部分 · 唤醒大学数学记忆：看懂模型只需这 6 块最小拼图（Part I: Minimal Math Foundations）</div>
+  <ul class="toc-list">
+    <li class="toc-item">
+      <span class="toc-ch-num">第 1 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">极简数学补习课——矩阵转置、内积 Softmax、梯度链式法则与数值稳定性</span><span class="toc-ch-en">The 6 Minimal Math Building Blocks Explained in Plain Language</span></span>
+      <span class="toc-ch-tags">矩阵/转置/广播 · 内积/范数/Softmax · 偏导/梯度/链式 · 交叉熵 · 数值稳定</span>
+    </li>
+  </ul>
+
+  <div class="toc-part-title">第二部分 · 拆解 2017 原版论文两大神图：双塔架构与多头注意力（Part II: The Paper's Two Big Diagrams）</div>
+  <ul class="toc-list">
+    <li class="toc-item">
+      <span class="toc-ch-num">第 2 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">一图看懂 Transformer 全貌——原论文“左编码器 + 右解码器”双塔全景图</span><span class="toc-ch-en">The Big Picture: Annotated Walkthrough of Paper Figure 1 (Encoder-Decoder)</span></span>
+      <span class="toc-ch-tags">告别 RNN 排队 · 原论文 Figure 1 大图 · 左塔读原文 · 右塔写译文</span>
+    </li>
+    <li class="toc-item">
+      <span class="toc-ch-num">第 3 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">放大镜看核心——到底什么是“注意力”与“多头注意力”？</span><span class="toc-ch-en">Deep-Dive into Paper Figure 2: Scaled Dot-Product Attention &amp; Multi-Head</span></span>
+      <span class="toc-ch-tags">原论文 Figure 2 大图 · Q/K/V 寻人配对 · 除以 √d_k · 8头分身并行</span>
+    </li>
+  </ul>
+
+  <div class="toc-part-title">第三部分 · 护航零件与全流程闭眼复盘（Part III: Supporting Blocks &amp; End-to-End Flow）</div>
+  <ul class="toc-list">
+    <li class="toc-item">
+      <span class="toc-ch-num">第 4 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">四大护航零件——位置编码、残差连接（Add）、归一化（Norm）与前馈网络</span><span class="toc-ch-en">Positional Encoding, Residual Bypass, LayerNorm Stabilizer &amp; FFN</span></span>
+      <span class="toc-ch-tags">座位号波纹 · Add 原稿直通车 · Norm 音量稳压器 · FFN 升维消化</span>
+    </li>
+    <li class="toc-item">
+      <span class="toc-ch-num">第 5 章</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">一气呵成！跟着一句话走完 Transformer 10 站传送全流程</span><span class="toc-ch-en">10-Station End-to-End Data Transfer Map &amp; 30-Second Memory Formula</span></span>
+      <span class="toc-ch-tags">10 站地铁传送沙盘图 · 形状变化追踪 · 30 秒闭眼复盘口诀</span>
+    </li>
+    <li class="toc-item">
+      <span class="toc-ch-num">附　录</span>
+      <span class="toc-ch-main"><span class="toc-ch-title">数学与架构名词一页速查表 &amp; 论文/视频/工程微调权威链接索引</span><span class="toc-ch-en">One-Page Concept Cheat Sheet &amp; Curated Reference Links</span></span>
+      <span class="toc-ch-tags">概念一页表 · 2017 原论文链接 · B站动画教程 · 工程微调官方指南链接</span>
+    </li>
+  </ul>
+</section>
+
+<section class="chapter" id="ch01">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART I · 第一部分：唤醒大学数学记忆</div>
+    <h1 class="chapter-title" data-running="第 1 章 · 极简数学补习课（6 块最小拼图）">第 1 章：极简数学补习课——只讲看懂 Transformer 必需的 6 块最小拼图</h1>
+    <p class="chapter-subtitle-en">The 6 Minimal Math Building Blocks: Matrices, Inner Product, Gradients, Cross-Entropy, Descent &amp; Float Stability</p>
+  </div>
+
+  <p>大学里的《线性代数》《高等数学》和《概率论》之所以让人忘得一干二净，是因为教材里充斥着枯燥的定理证明和手工计算。但作为一名开发人员，你要看懂 Transformer 的原理和流程，<strong>只需要用到其中最基础的 6 小块概念</strong>。这一章我们不列任何复杂推导，只用直观图形和 <code>1、2、3</code> 这样的小数字，帮你把这 6 块拼图一次性捡回来。</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 280" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="arr-m1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E3A5F"/>
+    </marker>
+    <marker id="arr-m2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E"/>
+    </marker>
+  </defs>
+
+  <!-- Panel 1: Vector, Matrix, Shape & Transpose -->
+  <rect x="8" y="8" width="366" height="128" rx="7" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
+  <rect x="8" y="8" width="366" height="24" rx="7" fill="#1E3A5F"/>
+  <rect x="8" y="22" width="366" height="10" fill="#1E3A5F"/>
+  <text x="191" y="24" text-anchor="middle" fill="#FFFFFF" font-size="9.6" font-weight="700">① 形状（Shape）与转置（Transpose, Aᵀ）：把横表竖过来</text>
+
+  <!-- Original Matrix A (2x3) -->
+  <text x="82" y="47" text-anchor="middle" fill="#1E3A5F" font-size="8.6" font-weight="700">原矩阵 A · 形状 [2行 × 3列]</text>
+  <rect x="24" y="54" width="116" height="44" rx="4" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.2"/>
+  <line x1="24" y1="76" x2="140" y2="76" stroke="#93C5FD"/>
+  <line x1="63" y1="54" x2="63" y2="98" stroke="#93C5FD"/>
+  <line x1="101" y1="54" x2="101" y2="98" stroke="#93C5FD"/>
+  <text x="43" y="70" text-anchor="middle" fill="#1E3A5F" font-size="9" font-weight="700">1</text>
+  <text x="82" y="70" text-anchor="middle" fill="#1E3A5F" font-size="9" font-weight="700">2</text>
+  <text x="120" y="70" text-anchor="middle" fill="#1E3A5F" font-size="9" font-weight="700">3</text>
+  <text x="43" y="91" text-anchor="middle" fill="#0F766E" font-size="9" font-weight="700">4</text>
+  <text x="82" y="91" text-anchor="middle" fill="#0F766E" font-size="9" font-weight="700">5</text>
+  <text x="120" y="91" text-anchor="middle" fill="#0F766E" font-size="9" font-weight="700">6</text>
+  <text x="82" y="114" text-anchor="middle" fill="#64748B" font-size="7.8">每一行 = 1 个词的属性向量</text>
+
+  <line x1="150" y1="76" x2="195" y2="76" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arr-m2)"/>
+  <text x="172" y="68" text-anchor="middle" fill="#0F766E" font-size="8.0" font-weight="700">转置 Aᵀ</text>
+  <text x="172" y="92" text-anchor="middle" fill="#64748B" font-size="7.3">行变列</text>
+
+  <!-- Transposed Matrix A^T (3x2) -->
+  <text x="278" y="47" text-anchor="middle" fill="#0F766E" font-size="8.6" font-weight="700">转置后 Aᵀ · 形状 [3行 × 2列]</text>
+  <rect x="236" y="53" width="84" height="60" rx="4" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.2"/>
+  <line x1="236" y1="73" x2="320" y2="73" stroke="#5EEAD4"/>
+  <line x1="236" y1="93" x2="320" y2="93" stroke="#5EEAD4"/>
+  <line x1="278" y1="53" x2="278" y2="113" stroke="#5EEAD4"/>
+  <text x="257" y="67" text-anchor="middle" fill="#1E3A5F" font-size="8.8" font-weight="700">1</text>
+  <text x="299" y="67" text-anchor="middle" fill="#0F766E" font-size="8.8" font-weight="700">4</text>
+  <text x="257" y="87" text-anchor="middle" fill="#1E3A5F" font-size="8.8" font-weight="700">2</text>
+  <text x="299" y="87" text-anchor="middle" fill="#0F766E" font-size="8.8" font-weight="700">5</text>
+  <text x="257" y="107" text-anchor="middle" fill="#1E3A5F" font-size="8.8" font-weight="700">3</text>
+  <text x="299" y="107" text-anchor="middle" fill="#0F766E" font-size="8.8" font-weight="700">6</text>
+  <text x="278" y="126" text-anchor="middle" fill="#0F766E" font-size="7.6" font-weight="700">目的：为了让 Q 和 Kᵀ 能对上形状相乘！</text>
+
+  <!-- Panel 2: Matrix Multiplication & Broadcasting -->
+  <rect x="386" y="8" width="366" height="128" rx="7" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
+  <rect x="386" y="8" width="366" height="24" rx="7" fill="#0F766E"/>
+  <rect x="386" y="22" width="366" height="10" fill="#0F766E"/>
+  <text x="569" y="24" text-anchor="middle" fill="#FFFFFF" font-size="9.6" font-weight="700">② 矩阵乘法（形状消消乐）与广播（Broadcasting 自动复印）</text>
+
+  <rect x="398" y="42" width="342" height="42" rx="5" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="569" y="58" text-anchor="middle" fill="#1E3A5F" font-size="9.0" font-weight="700" font-family="'Consolas', 'Courier New', monospace">[ 2 × <tspan fill="#DC2626">3</tspan> ]   ×   [ <tspan fill="#DC2626">3</tspan> × 4 ]   =   [ 2 × 4 ]</text>
+  <text x="569" y="75" text-anchor="middle" fill="#475569" font-size="8.0">口诀：中间相邻的两个数字必须一样（<tspan fill="#DC2626" font-weight="700">3 和 3 抵消</tspan>），剩下两头就是新形状！</text>
+
+  <rect x="398" y="90" width="342" height="38" rx="5" fill="#FFFBEB" stroke="#FCD34D"/>
+  <text x="569" y="105" text-anchor="middle" fill="#92400E" font-size="8.5" font-weight="700">📢 什么是广播（Broadcasting）？—— 小表自动复印对齐大表！</text>
+  <text x="569" y="120" text-anchor="middle" fill="#475569" font-size="7.9">当 <tspan font-family="'Consolas', 'Courier New', monospace">[2行×3列]</tspan> 的大表 加上 <tspan font-family="'Consolas', 'Courier New', monospace">[1行×3列]</tspan> 的单行向量时，系统自动把单行复印成 2 行再相加。</text>
+
+  <!-- Panel 3: Inner Product (Dot Product) & Norm -->
+  <rect x="8" y="146" width="366" height="126" rx="7" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
+  <rect x="8" y="146" width="366" height="24" rx="7" fill="#1E3A5F"/>
+  <rect x="8" y="160" width="366" height="10" fill="#1E3A5F"/>
+  <text x="191" y="162" text-anchor="middle" fill="#FFFFFF" font-size="9.6" font-weight="700">③ 内积（点积测方向相似度）与范数（Norm 测箭头长度）</text>
+
+  <line x1="56" y1="246" x2="140" y2="246" stroke="#94A3B8" stroke-width="1.2"/>
+  <line x1="56" y1="246" x2="56" y2="180" stroke="#94A3B8" stroke-width="1.2"/>
+  <line x1="56" y1="246" x2="122" y2="192" stroke="#0F766E" stroke-width="2.2" marker-end="url(#arr-m2)"/>
+  <text x="125" y="191" fill="#0F766E" font-size="8.2" font-weight="700">a [3, 4]</text>
+  <line x1="56" y1="246" x2="128" y2="208" stroke="#1E3A5F" stroke-width="2.2" marker-end="url(#arr-m1)"/>
+  <text x="131" y="213" fill="#1E3A5F" font-size="8.2" font-weight="700">b [4, 3]</text>
+
+  <rect x="172" y="178" width="192" height="84" rx="5" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="180" y="194" fill="#1E3A5F" font-size="8.3" font-weight="700">• 内积 (a·b)：对应位置相乘再相加</text>
+  <text x="180" y="208" fill="#0F766E" font-size="8.0" font-family="'Consolas', 'Courier New', monospace">3×4 + 4×3 = 24 (同向为正，垂直为0)</text>
+  <text x="180" y="226" fill="#1E3A5F" font-size="8.3" font-weight="700">• 范数 (||a||)：箭头有多长（勾股定理）</text>
+  <text x="180" y="240" fill="#475569" font-size="8.0" font-family="'Consolas', 'Courier New', monospace">||a|| = √(3² + 4²) = √25 = 5</text>
+  <text x="180" y="254" fill="#64748B" font-size="7.5">把向量除以自身范数，长度就变成标准 1！</text>
+
+  <!-- Panel 4: Softmax Funnel -->
+  <rect x="386" y="146" width="366" height="126" rx="7" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
+  <rect x="386" y="146" width="366" height="24" rx="7" fill="#B45309"/>
+  <rect x="386" y="160" width="366" height="10" fill="#B45309"/>
+  <text x="569" y="162" text-anchor="middle" fill="#FFFFFF" font-size="9.6" font-weight="700">④ Softmax 概率转换器：把任意正负打分变成 100% 饼图</text>
+
+  <rect x="398" y="182" width="94" height="78" rx="5" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="445" y="197" text-anchor="middle" fill="#334155" font-size="8.3" font-weight="700">原始打分</text>
+  <text x="445" y="214" text-anchor="middle" fill="#0F766E" font-size="8.2" font-family="'Consolas', 'Courier New', monospace">狗:   +3.0</text>
+  <text x="445" y="231" text-anchor="middle" fill="#1E3A5F" font-size="8.2" font-family="'Consolas', 'Courier New', monospace">疲惫: +1.0</text>
+  <text x="445" y="248" text-anchor="middle" fill="#64748B" font-size="8.2" font-family="'Consolas', 'Courier New', monospace">马路: -1.0</text>
+
+  <line x1="495" y1="221" x2="515" y2="221" stroke="#1E3A5F" stroke-width="1.6" marker-end="url(#arr-m1)"/>
+
+  <rect x="518" y="182" width="102" height="78" rx="5" fill="#FFFBEB" stroke="#F59E0B"/>
+  <text x="569" y="197" text-anchor="middle" fill="#92400E" font-size="8.2" font-weight="700">① 算 eˣ (消负数)</text>
+  <text x="569" y="214" text-anchor="middle" fill="#0F766E" font-size="8.1" font-family="'Consolas', 'Courier New', monospace">e³ ≈ 20.09</text>
+  <text x="569" y="231" text-anchor="middle" fill="#1E3A5F" font-size="8.1" font-family="'Consolas', 'Courier New', monospace">e¹ ≈  2.72</text>
+  <text x="569" y="248" text-anchor="middle" fill="#64748B" font-size="8.1" font-family="'Consolas', 'Courier New', monospace">e⁻¹ ≈ 0.37</text>
+
+  <line x1="623" y1="221" x2="643" y2="221" stroke="#1E3A5F" stroke-width="1.6" marker-end="url(#arr-m1)"/>
+
+  <rect x="646" y="182" width="94" height="78" rx="5" fill="#F0FDFA" stroke="#14B8A6"/>
+  <text x="693" y="197" text-anchor="middle" fill="#0F766E" font-size="8.2" font-weight="700">② 除以总和 23.18</text>
+  <text x="693" y="214" text-anchor="middle" fill="#0F766E" font-size="8.4" font-weight="700" font-family="'Consolas', 'Courier New', monospace">狗:   86.7%</text>
+  <text x="693" y="231" text-anchor="middle" fill="#1E3A5F" font-size="8.2" font-family="'Consolas', 'Courier New', monospace">疲惫: 11.7%</text>
+  <text x="693" y="248" text-anchor="middle" fill="#64748B" font-size="8.2" font-family="'Consolas', 'Courier New', monospace">马路:  1.6%</text>
+</svg>
+    <div class="figure-caption"><strong>图 1-1</strong>　前两块数学拼图一图流：① 向量、矩阵形状与转置（横表竖过来）；② 矩阵乘法（中间形状消消乐）与广播（小表自动复印）；③ 内积（测方向相似度）与范数（量箭头长度）；④ Softmax（把打分变成 100% 概率饼图）。</div>
+  </div>
+
+  <h2>1.1 拼图一：向量、矩阵乘法、转置、形状与广播 <span class="en">Vectors, Matrices, Transpose, Shape &amp; Broadcasting</span></h2>
+  <p>在计算机里，任何文字、图片最终都会被装进数字表格里。你需要认识以下 5 个最基本的表格术语（对照图 1-1 上半部分）：</p>
+  <ol>
+    <li><strong>向量（Vector）是什么？</strong>就是<strong>单行（或单列）的一排数字</strong>，比如 <code>[0.9, 0.8, 0.2]</code>。你可以把它看成某个词的<strong>“属性打分卡”</strong>（比如第 1 个数代表“是不是动物”，第 2 个数代表“是不是活物”）；在几何空间里，它就是从原点射出的一支<strong>带方向的箭头</strong>。</li>
+    <li><strong>矩阵（Matrix）与形状（Shape）是什么？</strong>把好几个词的向量叠在一起，就组成了一张<strong>有行有列的二维表格</strong>，叫作<strong>矩阵</strong>。我们用 <strong><code>[行数 × 列数]</code></strong> 来描述它的尺寸，这就叫<strong>形状（Shape）</strong>——例如一句话有 <code>2</code> 个词，每个词有 <code>3</code> 个属性数字，拼出来的矩阵形状就是 <strong><code>[2 × 3]</code></strong>（2 行 3 列）。</li>
+    <li><strong>转置（Transpose，记作 <code>Aᵀ</code>）是怎么转的？为什么要转置？</strong><br>
+    转置的动作极其简单：<strong>把横表竖过来——原本的第 1 行变成第 1 列，第 2 行变成第 2 列！</strong>转置之后，形状 <code>[2 × 3]</code> 就会倒过来变成 <strong><code>[3 × 2]</code></strong>（见图 1-1 左上角）。<br>
+    <em>为什么在 Transformer 里总能看到转置 <code>Kᵀ</code>？</em>因为下面要讲的“矩阵乘法”有一条铁律：两张都是 <code>[2 × 3]</code> 的横表是没法直接相乘的！必须先把右边那张表<strong>转置（竖过来）</strong>变成 <code>[3 × 2]</code>，两张表才能严丝合缝地对上尺寸做乘法！</li>
+    <li><strong>矩阵乘法（Matrix Multiplication）怎么算？</strong><br>
+    不用背复杂的下标公式，记住两条直观规则：
+      <ul>
+        <li><strong>怎么乘</strong>：拿<strong>左边矩阵的每一横行</strong>，去和<strong>右边矩阵的每一竖列</strong>，对应位置的数字两两相乘再加起来。</li>
+        <li><strong>形状消消乐口诀（最实用！）</strong>：当形状为 <code>[2 × <strong>3</strong>]</code> 的矩阵乘以形状为 <code>[<strong>3</strong> × 4]</code> 的矩阵时，<strong>中间挨着的两个数字必须一模一样（都是 3），它们在相乘时互相“抵消”，剩下两头的数字 <code>[2 × 4]</code> 就是乘出来的新表格形状！</strong>在 Transformer 里，拿词向量乘以一张权重矩阵（<code>x · W</code>），本质上就是<strong>给这个词套上一层滤镜，把它转换到新的特征视角</strong>。</li>
+      </ul>
+    </li>
+    <li><strong>广播（Broadcasting）是什么？</strong><br>
+    正常情况下，只有形状完全相同的两张表格才能相加。但如果你拿一张 <code>[2 行 × 3 列]</code> 的大矩阵，去加一个只有 <code>[1 行 × 3 列]</code> 的单行向量，计算机不会报错，而是会<strong>自动在暗地里把那 1 行小向量“复印（广播）”成 2 行</strong>，再去和大矩阵逐格相加！这种“小表自动复印对齐大表”的偷懒机制就叫<strong>广播</strong>。</li>
+  </ol>
+
+  <h2>1.2 拼图二：内积（点积）、范数与 Softmax <span class="en">Inner Product, Norm &amp; Softmax</span></h2>
+  <p>学会了摆弄表格，接下来我们要用三个工具来测量向量之间的“关系”和“占比”（对照图 1-1 下半部分）：</p>
+  <ul>
+    <li><strong>内积（Inner Product / 点积 Dot Product）——“测两支箭头方向像不像的探测器”</strong>：<br>
+    把两个长度相同的向量，<strong>对应位置的数字相乘再全部加起来</strong>，得到的那个总分就叫内积（例如 <code>[3, 4] · [4, 3] = 3×4 + 4×3 = +24</code>）。<br>
+    <em>它在几何上代表什么？</em>代表<strong>两支箭头的方向有多一致</strong>：① 两支箭头同向（意思相近，如“猫”和“狗”），内积是一个<strong>很大的正数</strong>；② 两支箭头呈 90° 垂直（毫无关系，如“猫”和“扳手”），正负抵消，内积等于 <strong>0</strong>；③ 两支箭头方向相反，内积为<strong>负数</strong>。<strong>后面第 3 章注意力机制里的 <code>Q · Kᵀ</code>，100% 就是在算内积测相关性！</strong></li>
+    <li><strong>范数（Norm，记作 <code>||x||</code>）——“量一量箭头自身有多长”</strong>：<br>
+    向量不但有方向，还有长度。最常用的<strong>二范数（L2 范数）</strong>就是中学学的<strong>勾股定理</strong>：把向量里每个数字平方后加起来，再开根号（比如向量 <code>[3, 4]</code> 的范数就是 <code>√(3² + 4²) = √25 = 5</code>）。如果我们把一个向量里的每个数字都除以它的范数（长度），这支箭头的方向不变，但总长度就变成了标准的 <strong><code>1</code></strong>（这就叫<strong>归一化/单位化</strong>）。</li>
+    <li><strong>Softmax 函数——“把乱七八糟的正负打分，变成总和 100% 的概率饼图”</strong>：<br>
+    内积算出来的原始打分（行话叫 <code>Logits</code>）有正有负（比如“它”给三个词打分：<code>狗=+3.0, 疲惫=+1.0, 马路=-1.0</code>）。怎么把它们变成直观的百分比权重？<strong>Softmax 只需两步</strong>（见图 1-1 右下角）：
+      <ol>
+        <li><strong>第一步：对每个分数求自然指数 <code>eˣ</code>（其中常数 <code>e ≈ 2.718</code>）</strong>。为什么要做这一步？因为 <code>e</code> 的任何次方都是<strong>正数</strong>，瞬间消灭了负数（<code>e⁻¹ ≈ 0.37</code>），同时把高分优势成倍放大（<code>e³ ≈ 20.09</code>，<code>e¹ ≈ 2.72</code>）。</li>
+        <li><strong>第二步：除以所有项的总和</strong>。三项加起来总和是 <code>20.09 + 2.72 + 0.37 = 23.18</code>；各自除以总和后，立刻变成：<strong>狗 <code>86.7%</code>、疲惫 <code>11.7%</code>、马路 <code>1.6%</code></strong>——加起来严丝合缝等于 <strong>100%</strong>！</li>
+      </ol>
+    </li>
+  </ul>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 275" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="arr-c1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E3A5F"/>
+    </marker>
+    <marker id="arr-c2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+    </marker>
+  </defs>
+
+  <!-- Panel 1: Partial Derivative, Gradient & Chain Rule -->
+  <rect x="8" y="8" width="366" height="124" rx="7" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
+  <rect x="8" y="8" width="366" height="24" rx="7" fill="#1E3A5F"/>
+  <rect x="8" y="22" width="366" height="10" fill="#1E3A5F"/>
+  <text x="191" y="24" text-anchor="middle" fill="#FFFFFF" font-size="9.6" font-weight="700">⑤ 偏导、梯度与链式法则：多层齿轮的“连环传锅”</text>
+
+  <rect x="20" y="44" width="90" height="42" rx="5" fill="#EFF4FA" stroke="#93C5FD"/>
+  <text x="65" y="62" text-anchor="middle" fill="#1E3A5F" font-size="8.5" font-weight="700">第 1 层齿轮 W₁</text>
+  <text x="65" y="76" text-anchor="middle" fill="#475569" font-size="7.5">拧动 1 格 → 变 2 倍</text>
+
+  <line x1="112" y1="65" x2="142" y2="65" stroke="#1E3A5F" stroke-width="1.6" marker-end="url(#arr-c1)"/>
+
+  <rect x="145" y="44" width="90" height="42" rx="5" fill="#F0FDFA" stroke="#14B8A6"/>
+  <text x="190" y="62" text-anchor="middle" fill="#0F766E" font-size="8.5" font-weight="700">第 2 层齿轮 W₂</text>
+  <text x="190" y="76" text-anchor="middle" fill="#475569" font-size="7.5">拧动 1 格 → 变 3 倍</text>
+
+  <line x1="237" y1="65" x2="267" y2="65" stroke="#1E3A5F" stroke-width="1.6" marker-end="url(#arr-c1)"/>
+
+  <rect x="270" y="44" width="92" height="42" rx="5" fill="#FEF2F2" stroke="#FCA5A5"/>
+  <text x="316" y="62" text-anchor="middle" fill="#991B1B" font-size="8.5" font-weight="700">最终误差 Loss</text>
+  <text x="316" y="76" text-anchor="middle" fill="#DC2626" font-size="7.6" font-weight="700">总影响 = 2×3 = 6倍</text>
+
+  <text x="20" y="104" fill="#1E3A5F" font-size="8.0">• <tspan font-weight="700">偏导数</tspan>：只拧其中一个旋钮，看误差变多少；<tspan font-weight="700">梯度</tspan>：所有旋钮偏导拼成的方向箭头。</text>
+  <text x="20" y="120" fill="#0F766E" font-size="8.0">• <tspan font-weight="700">链式法则</tspan>：第 1 层对结局的影响 = 各层放大倍数直接相乘（反向传播的唯一原理）！</text>
+
+  <!-- Panel 2: Conditional Prob & Cross-Entropy -->
+  <rect x="386" y="8" width="366" height="124" rx="7" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
+  <rect x="386" y="8" width="366" height="24" rx="7" fill="#0F766E"/>
+  <rect x="386" y="22" width="366" height="10" fill="#0F766E"/>
+  <text x="569" y="24" text-anchor="middle" fill="#FFFFFF" font-size="9.6" font-weight="700">⑥ 条件概率 P(下一词|上文) 与交叉熵（猜错惩罚尺）</text>
+
+  <rect x="398" y="42" width="342" height="38" rx="4" fill="#F0FDFA" stroke="#5EEAD4"/>
+  <text x="569" y="57" text-anchor="middle" fill="#0F766E" font-size="8.6" font-weight="700">条件概率：P( “沸腾” | “水烧到100度会” ) = 92%</text>
+  <text x="569" y="72" text-anchor="middle" fill="#475569" font-size="7.8">大模型生成的本质：在已知上文条件下，给词表里每个候选词算条件概率！</text>
+
+  <rect x="398" y="86" width="342" height="38" rx="4" fill="#FFFBEB" stroke="#FCD34D"/>
+  <text x="569" y="101" text-anchor="middle" fill="#92400E" font-size="8.5" font-weight="700">交叉熵（Cross-Entropy Loss = -ln(猜中正确答案的概率)）：</text>
+  <text x="569" y="116" text-anchor="middle" fill="#475569" font-size="7.8">若标准答案被你猜 90% → 仅罚 0.1 分；若只猜 1% → 重罚 4.6 分！（越离谱罚得越狠）</text>
+
+  <!-- Panel 3: Loss & Gradient Descent -->
+  <rect x="8" y="142" width="366" height="124" rx="7" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
+  <rect x="8" y="142" width="366" height="24" rx="7" fill="#B45309"/>
+  <rect x="8" y="156" width="366" height="10" fill="#B45309"/>
+  <text x="191" y="158" text-anchor="middle" fill="#FFFFFF" font-size="9.6" font-weight="700">⑦ 损失函数（Loss 山谷）与梯度下降（蒙眼下山）</text>
+
+  <!-- Valley curve -->
+  <path d="M 30 182 Q 115 278 200 182" fill="none" stroke="#1E3A5F" stroke-width="2.2"/>
+  <circle cx="52" cy="202" r="5" fill="#DC2626"/>
+  <text x="48" y="192" fill="#DC2626" font-size="7.8" font-weight="700">起点(误差大)</text>
+  <path d="M 57 206 L 82 224" stroke="#DC2626" stroke-width="1.8" marker-end="url(#arr-c2)"/>
+  <circle cx="88" cy="227" r="4.5" fill="#B45309"/>
+  <path d="M 94 229 L 110 232" stroke="#DC2626" stroke-width="1.6" marker-end="url(#arr-c2)"/>
+  <circle cx="115" cy="231" r="5" fill="#0F766E"/>
+  <text x="115" y="252" text-anchor="middle" fill="#0F766E" font-size="8.0" font-weight="700">谷底 (Loss最小!)</text>
+
+  <rect x="208" y="176" width="154" height="80" rx="5" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="216" y="193" fill="#1E3A5F" font-size="8.2" font-weight="700">• 梯度指向最陡上坡</text>
+  <text x="216" y="210" fill="#0F766E" font-size="8.2" font-weight="700">• 反着梯度走 = 下山！</text>
+  <text x="216" y="227" fill="#92400E" font-size="8.0">• 步长（学习率）：</text>
+  <text x="216" y="241" fill="#475569" font-size="7.6">太大容易跨过山谷乱跳，</text>
+  <text x="216" y="252" fill="#475569" font-size="7.6">太小下山慢如蜗牛。</text>
+
+  <!-- Panel 4: Floating Point & Numerical Stability -->
+  <rect x="386" y="142" width="366" height="124" rx="7" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
+  <rect x="386" y="142" width="366" height="24" rx="7" fill="#991B1B"/>
+  <rect x="386" y="156" width="366" height="10" fill="#991B1B"/>
+  <text x="569" y="158" text-anchor="middle" fill="#FFFFFF" font-size="9.6" font-weight="700">⑧ 浮点数与数值稳定性：为什么怕“爆表（NaN）”？</text>
+
+  <rect x="398" y="176" width="342" height="80" rx="5" fill="#FEF2F2" stroke="#FCA5A5"/>
+  <text x="410" y="194" fill="#991B1B" font-size="8.4" font-weight="700">⚠️ 计算机装小数的盒子容量有限（FP16 最大只能表示 65,504）：</text>
+  <text x="410" y="211" fill="#334155" font-size="8.0">1. <tspan font-weight="700" fill="#DC2626">上溢爆表 (Overflow)</tspan>：若内积算出 100，求指数 e¹⁰⁰ = 2.6×10⁴³ → 直接撑爆变 NaN！</text>
+  <text x="410" y="227" fill="#0F766E" font-size="8.0" font-weight="700">   → 解药 A：注意力算完内积必须立刻除以 √d_k，把数字压回 [-10, +10] 安全区！</text>
+  <text x="410" y="244" fill="#0F766E" font-size="8.0" font-weight="700">   → 解药 B：每层加 LayerNorm（稳压器），防止 32 层矩阵连乘后数字越滚越大！</text>
+</svg>
+    <div class="figure-caption"><strong>图 1-2</strong>　后四块数学拼图一图流：⑤ 偏导、梯度与链式法则（多层齿轮连环传锅）；⑥ 条件概率与交叉熵（猜错惩罚尺）；⑦ 损失函数与梯度下降（蒙眼下山）；⑧ 浮点数与数值稳定性（防爆表解药）。</div>
+  </div>
+
+  <h2>1.3 拼图三：偏导、梯度与链式法则 <span class="en">Partial Derivative, Gradient &amp; Chain Rule</span></h2>
+  <p>看到微积分这三个词千万别慌！在神经网络里，它们只做一件事——<strong>当模型猜错答案时，搞清楚内部几亿个参数旋钮分别该往哪边拧</strong>（对照图 1-2 左上角）：</p>
+  <ul>
+    <li><strong>导数与偏导数（Partial Derivative）——“只拧 1 个旋钮，看结果变多少”</strong>：<br>
+    假设一台机器上有 1,000 个调音旋钮（权重参数）。如果我把其他 999 个旋钮锁死不动，<strong>只把第 1 号旋钮轻轻往右拧 1 小格</strong>，结果最终的误差分数上升了 <code>2</code> 分——那么第 1 号旋钮的<strong>偏导数就是 <code>+2</code></strong>（说明往右拧会让误差变大，应该往左拧！）。</li>
+    <li><strong>梯度（Gradient）——“所有旋钮的偏导数打包成的最陡上坡清单”</strong>：<br>
+    把全部 1,000 个旋钮各自的偏导数装进同一个数组里：<code>[第1号偏导, 第2号偏导, ...]</code>，这个汇总向量就叫<strong>梯度</strong>。在几何山坡上，梯度这支箭头永远指向<strong>当前位置最陡的上坡方向</strong>。</li>
+    <li><strong>链式法则（Chain Rule）——“多层齿轮咬合的连环传锅（反向传播）”</strong>：<br>
+    Transformer 有几十层深，排在第 1 层的旋钮并没直接连着最终输出，怎么算它的偏导数？中学物理告诉我们：如果<strong>第 1 级齿轮转 1 圈能带动第 2 级齿轮转 2 圈（放大 2 倍）</strong>，而<strong>第 2 级齿轮转 1 圈能带动最终指针走 3 格（放大 3 倍）</strong>，那么拧动第 1 级齿轮 1 圈，最终指针一共走多少格？直接连乘：<strong><code>2 × 3 = 6 格</code></strong>！<br>
+    这就是<strong>链式法则（复合函数求导 = 各层导数直接相乘）</strong>。训练模型时著名的<strong>反向传播（Backpropagation）</strong>，不过是顺着第 32 层往第 1 层一路用乘法把误差责任“连环传锅”回来而已！</li>
+  </ul>
+
+  <h2>1.4 拼图四：概率基础、条件概率、期望与交叉熵 <span class="en">Probability, Conditional Prob, Expectation &amp; Cross-Entropy</span></h2>
+  <p>大语言模型本质上是一台<strong>“概率猜词机”</strong>，它说话和训练全靠以下四个概率概念（对照图 1-2 右上角）：</p>
+  <ul>
+    <li><strong>概率（Probability）与条件概率（Conditional Probability，记作 <code>P(B | A)</code>）</strong>：<br>
+    竖线 <code>|</code> 读作“在……已经发生的条件下”。例如 <code>P( 下一个词是“沸腾” | 上文是“水烧到100度会” ) = 92%</code>。<strong>整个 Transformer 干的唯一一件事，就是在给定上文 <code>A</code> 的条件下，算出词表里 3 万个候选词各自的条件概率 <code>P(候选词 | 上文)</code>！</strong></li>
+    <li><strong>期望（Expectation）——“按概率加权算出来的平均结果”</strong>：<br>
+    如果买彩票有 <code>90%</code> 概率得 <code>0</code> 元、<code>10%</code> 概率得 <code>50</code> 元，那你买一张彩票的期望收益就是 <code>0.9×0 + 0.1×50 = 5 元</code>。第 3 章注意力机制最后一步“按 Softmax 百分比权重抽取各个词的 <code>V</code> 向量加起来”，在数学上就叫求<strong>期望向量（加权平均）</strong>！</li>
+    <li><strong>交叉熵（Cross-Entropy）——“衡量模型猜的概率离标准答案差多远的惊吓度扣分尺”</strong>：<br>
+    训练时，已知标准答案的下一个词是<strong>“沸腾”（真实概率 100%）</strong>。怎么给模型的预测打扣分？用的就是<strong>交叉熵公式：<code>扣分 = -ln(模型给正确答案猜的概率)</code></strong>：
+      <ul>
+        <li>如果模型很聪明，猜“沸腾”的概率是 <strong><code>90% (0.9)</code></strong> → 交叉熵扣分 <code>-ln(0.9) ≈ <strong>0.10 分</strong></code>（扣分极少，表扬！）；</li>
+        <li>如果模型胡猜，给“沸腾”只分了 <strong><code>1% (0.01)</code></strong> 的概率 → 交叉熵扣分 <code>-ln(0.01) ≈ <strong>4.60 分</strong></code>（猜得越离谱，扣分呈指数级暴涨重罚！）。</li>
+      </ul>
+    </li>
+  </ul>
+
+  <h2>1.5 拼图五：梯度下降和损失函数 <span class="en">Gradient Descent &amp; Loss Function</span></h2>
+  <p>把 1.3 节和 1.4 节合在一起，你就彻底看懂了神经网络是怎么“学会思考”的（对照图 1-2 左下角）：</p>
+  <ul>
+    <li><strong>损失函数（Loss Function）</strong>：就是用 1.4 节的<strong>交叉熵</strong>算出来的“模型当前一共猜错了多少分”。把所有参数比作地理坐标，Loss 就是你脚下的<strong>山坡海拔高度</strong>——猜得越准，海拔越低；我们的终极目标就是走到<strong>海拔最低的山谷谷底（Loss 最小）</strong>。</li>
+    <li><strong>梯度下降（Gradient Descent）</strong>：既然 1.3 节算出的<strong>梯度</strong>指向脚下最陡的<strong>上坡</strong>方向，那我们只需要<strong>反着梯度的方向（往最陡的下坡方向）迈出一小步</strong>，把所有矩阵参数轻轻改写一点点（这一步迈多大叫<strong>学习率 Learning Rate</strong>）。重复“猜词 → 算交叉熵 Loss → 链式法则算梯度 → 反着梯度往下迈一步”几十万次，模型就从满嘴乱码进化成了绝顶聪明的 AI！</li>
+  </ul>
+
+  <h2>1.6 拼图六：浮点数和数值稳定性基础 <span class="en">Floating-Point Numbers &amp; Numerical Stability</span></h2>
+  <p>最后这一块拼图，是纯数学书里绝不会讲、但身为客户端开发者的你一定一听就懂的<strong>计算机底层避坑铁律</strong>（对照图 1-2 右下角）：</p>
+  <p>在真实数学世界里，数字可以无限大、也可以无限小；但在计算机内存和显卡里，每一个小数都是装在固定宽度的二进制小盒子里的——这就是<strong>浮点数（Floating-Point，如 32 位的 <code>FP32</code>，或大模型最常用的 16 位半精度 <code>FP16 / BF16</code>）</strong>。</p>
+  <ul>
+    <li><strong>什么是上溢爆表（Overflow）与下溢归零（Underflow）？</strong><br>
+    以常用的 <code>FP16</code> 浮点数盒子为例，它最大只能装下 <strong><code>65,504</code></strong> 这个数！一旦计算过程中某个数字超过了 65,504，盒子就会当场撑爆，变成 <strong><code>Inf</code>（无穷大）</strong>，紧接着下一步加减乘除就会全部变成 <strong><code>NaN</code>（Not a Number，无效数字）</strong>，整个模型瞬间崩溃死机！反过来，如果一个正数小到了 <code>0.00000006</code> 以下，盒子装不下这么细的精度，就会直接被抹成 <strong><code>0</code></strong>（叫下溢 Underflow，导致除零错误或梯度彻底断流）。</li>
+    <li><strong>为什么这件事直接决定了 Transformer 的两大核心架构设计？</strong>
+      <ol>
+        <li><strong>解开了第 3 章“为什么要除以 <code>√d_k</code>”之谜</strong>：两个长度为 512 维的向量做内积（512 对数字相乘再相加），累加出来的总分很容易冲到 <code>100</code> 以上。如果直接拿 <code>100</code> 去算 Softmax 的第一步 <code>e¹⁰⁰</code>，结果高达 <code>2.6 × 10⁴³</code>，<strong>当场就会让浮点数盒子上溢爆表（NaN）</strong>！哪怕用大盒子勉强装下，最大的那个数也会吃掉 <code>99.99999%</code> 的概率，其余词全变 <code>0%</code>。所以必须在算完内积后<strong>立刻除以 <code>√d_k</code></strong>，把分数稳稳压回 <code>[-10, +10]</code> 的安全区！</li>
+        <li><strong>解开了第 4 章“为什么每层都要加归一化（LayerNorm）”之谜</strong>：信号要连续穿过几十层矩阵乘法和加法，如果不加控制，数字就会像复利滚雪球一样越乘越大（爆表）或越乘越小（归零）。<strong>每层出口加一道 LayerNorm 稳压器，就是强制把每一层的浮点数重新拉回均值 0、大小约在 <code>[-1, +1]</code> 的黄金安全区！</strong></li>
+      </ol>
+    </li>
+  </ul>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记（6 Minimal Math Building Blocks）</div>
+    <ul>
+      <li><strong>矩阵与转置</strong>：向量是单行属性数组，矩阵是二维表格；<strong>转置（<code>Aᵀ</code>）</strong>是把横表竖过来，为了让两张表能对上形状做乘法（中间维度消消乐）；<strong>广播</strong>是小表自动复印对齐大表。</li>
+      <li><strong>内积、范数与 Softmax</strong>：<strong>内积</strong>相乘相加测箭头方向像不像；<strong>范数</strong>用勾股定理量箭头长度；<strong>Softmax</strong> 用 <code>eˣ / 总和</code> 把正负打分变成加总 100% 的概率。</li>
+      <li><strong>梯度、交叉熵与数值稳定</strong>：<strong>交叉熵</strong>给猜错的概率打扣分（Loss），<strong>链式法则</strong>把责任反向传回每一层算出<strong>梯度</strong>，<strong>梯度下降</strong>顺着下坡改参数；除以 <code>√d_k</code> 和加 <code>Norm</code> 则是为了防止<strong>浮点数上溢爆表（NaN）</strong>！</li>
+    </ul>
+  </div>
+</section>
+
+<section class="chapter" id="ch02">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART II · 第二部分：拆解 2017 原版论文两大神图</div>
+    <h1 class="chapter-title" data-running="第 2 章 · 原论文 Figure 1 双塔架构全景图">第 2 章：一图看懂 Transformer 全貌——原论文“左编码器 + 右解码器”双塔全景图</h1>
+    <p class="chapter-subtitle-en">The Big Picture: Station-by-Station Annotated Walkthrough of Figure 1 from "Attention Is All You Need"</p>
+  </div>
+
+  <p>补齐了第 1 章的 6 块最小数学拼图后，现在我们正式推开 2017 年 Google 那篇划时代论文<strong>《Attention Is All You Need》</strong>的大门。很多初学者第一次打开这篇论文，看到第 3 页那张纵横交错的架构图（原论文 <strong>Figure 1</strong>）都会发怵：为什么分成左右两半？那些箭头到底是怎么流的？</p>
+  <p>别急！这一章我们先不钻进任何一个小零件里，而是像看城市地铁图一样，<strong>先把整座大楼的左右双塔全景立在你的脑海里</strong>。</p>
+
+  <h2>2.1 一句话背景：为什么 2017 年要掀翻老架构，发明这座双塔大楼？ <span class="en">Why Replace RNNs?</span></h2>
+  <p>在 2017 年之前，机器做翻译或读文章用的是<strong>循环神经网络（RNN / LSTM）</strong>。它的最大毛病就是<strong>“单列排队传话”</strong>：读一句话时，必须先读第 1 个字，算完传给第 2 个字，再传给第 3 个字……</p>
+  <ul>
+    <li><strong>第一，传到句尾早忘了句首（金鱼记忆）</strong>：句子一长，前面传过来的信息在中途被反复冲淡，读到句尾的代词“它”时，早就忘了句首的“狗”。</li>
+    <li><strong>第二，必须排队，显卡算力全在闲置</strong>：算第 10 个字必须等前 9 个字排完队，几千个 GPU 核心只能干瞪眼。</li>
+  </ul>
+  <p>于是，Transformer 提出了一个极其大胆的破局思路：<strong>彻底取消排队传话！把一句话里的所有词同时请进同一个会议室，用第 1 章学过的“矩阵内积（<code>Q · Kᵀ</code>）”让任意两个词一步直连！</strong></p>
+
+  <h2>2.2 原论文 Figure 1 全景神图：左塔“读原文”，右塔“写译文” <span class="en">Paper Figure 1 Annotated Map</span></h2>
+  <p>2017 年原版论文解决的任务是<strong>机器翻译</strong>——比如把中文 <strong><code>“我 爱 机器 学习”</code></strong> 翻译成英文 <strong><code>“I love machine learning”</code></strong>。为了完成这个任务，论文设计了下面这张闻名天下的<strong>“左编码器（Encoder）+ 右解码器（Decoder）”双塔架构图</strong>（请顺着图中的数字编号 <strong>① → ⑩</strong> 看一遍，整个数据传送路线就会瞬间清晰）：</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 440" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="arr-p1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E3A5F"/>
+    </marker>
+    <marker id="arr-p1-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E"/>
+    </marker>
+    <marker id="arr-p1-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Title Header -->
+  <rect x="10" y="6" width="740" height="28" rx="6" fill="#1E3A5F"/>
+  <text x="380" y="24" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">2017 原论文《Attention Is All You Need》Figure 1 全景架构大图（中英对照 + 传送编号 ①→⑩）</text>
+
+  <!-- ==================== LEFT TOWER: ENCODER ==================== -->
+  <rect x="24" y="102" width="318" height="232" rx="10" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="2"/>
+  <rect x="34" y="112" width="94" height="22" rx="4" fill="#1E3A5F"/>
+  <text x="81" y="127" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="700">编码器 Encoder (×N层)</text>
+  <text x="235" y="126" text-anchor="middle" fill="#1E3A5F" font-size="8.5" font-weight="700">职责：双向通读源句子，提炼理解笔记</text>
+
+  <!-- Encoder Input at Bottom -->
+  <rect x="88" y="404" width="190" height="28" rx="5" fill="#F8FAFC" stroke="#1E3A5F" stroke-width="1.4"/>
+  <text x="183" y="422" text-anchor="middle" fill="#1E3A5F" font-size="9.2" font-weight="700">输入原文 Inputs（例：“我 爱 机器 学习”）</text>
+
+  <line x1="183" y1="404" x2="183" y2="386" stroke="#1E3A5F" stroke-width="1.8" marker-end="url(#arr-p1)"/>
+
+  <!-- Step 1: Input Embedding -->
+  <rect x="78" y="356" width="210" height="28" rx="5" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.4"/>
+  <text x="183" y="374" text-anchor="middle" fill="#991B1B" font-size="9.0" font-weight="700">① 词嵌入 Input Embedding (字 → 512维向量)</text>
+
+  <!-- Step 2: Positional Encoding -->
+  <circle cx="183" cy="342" r="9" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
+  <text x="183" y="346" text-anchor="middle" fill="#92400E" font-size="10" font-weight="700">+</text>
+  <rect x="18" y="331" width="136" height="22" rx="4" fill="#FFFBEB" stroke="#F59E0B"/>
+  <text x="86" y="345" text-anchor="middle" fill="#92400E" font-size="8.0" font-weight="700">② 位置编码 Positional Encoding</text>
+  <line x1="154" y1="342" x2="173" y2="342" stroke="#B45309" stroke-width="1.4"/>
+
+  <line x1="183" y1="333" x2="183" y2="314" stroke="#1E3A5F" stroke-width="1.8" marker-end="url(#arr-p1)"/>
+  <!-- Split into Q, K, V arrows -->
+  <path d="M 183 322 L 135 322 L 135 314" fill="none" stroke="#1E3A5F" stroke-width="1.4" marker-end="url(#arr-p1)"/>
+  <path d="M 183 322 L 231 322 L 231 314" fill="none" stroke="#1E3A5F" stroke-width="1.4" marker-end="url(#arr-p1)"/>
+  <text x="275" y="325" fill="#475569" font-size="7.6">一分为三 (V, K, Q)</text>
+
+  <!-- Step 3: Encoder Multi-Head Attention -->
+  <rect x="68" y="268" width="230" height="44" rx="6" fill="#FFFBEB" stroke="#B45309" stroke-width="1.6"/>
+  <text x="183" y="287" text-anchor="middle" fill="#92400E" font-size="9.5" font-weight="700">③ 多头自注意力 Multi-Head Attention</text>
+  <text x="183" y="302" text-anchor="middle" fill="#475569" font-size="8.0">全句所有词互相连线交换上下文（双向无遮挡）</text>
+
+  <!-- Step 4: Add & Norm 1 -->
+  <line x1="183" y1="268" x2="183" y2="254" stroke="#1E3A5F" stroke-width="1.6" marker-end="url(#arr-p1)"/>
+  <rect x="78" y="226" width="210" height="26" rx="4" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.4"/>
+  <text x="183" y="243" text-anchor="middle" fill="#0F766E" font-size="8.8" font-weight="700">④ 残差与归一化 Add &amp; Norm (留原稿+稳压)</text>
+  <!-- Residual loop 1 -->
+  <path d="M 183 326 L 44 326 L 44 239 L 76 239" fill="none" stroke="#0F766E" stroke-width="1.5" stroke-dasharray="3,2" marker-end="url(#arr-p1-g)"/>
+
+  <!-- Step 5: Feed Forward -->
+  <line x1="183" y1="226" x2="183" y2="210" stroke="#1E3A5F" stroke-width="1.6" marker-end="url(#arr-p1)"/>
+  <rect x="68" y="168" width="230" height="40" rx="6" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="1.6"/>
+  <text x="183" y="186" text-anchor="middle" fill="#1E3A5F" font-size="9.5" font-weight="700">⑤ 前馈网络 Feed Forward (FFN)</text>
+  <text x="183" y="200" text-anchor="middle" fill="#475569" font-size="8.0">每个词回工位独立消化特征（升维→激活→降维）</text>
+
+  <!-- Add & Norm 2 -->
+  <line x1="183" y1="168" x2="183" y2="156" stroke="#1E3A5F" stroke-width="1.6" marker-end="url(#arr-p1)"/>
+  <rect x="78" y="138" width="210" height="22" rx="4" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.4"/>
+  <text x="183" y="153" text-anchor="middle" fill="#0F766E" font-size="8.6" font-weight="700">Add &amp; Norm (再次留原稿 + 稳压)</text>
+  <!-- Residual loop 2 -->
+  <path d="M 183 220 L 44 220 L 44 149 L 76 149" fill="none" stroke="#0F766E" stroke-width="1.5" stroke-dasharray="3,2" marker-end="url(#arr-p1-g)"/>
+
+  <!-- ==================== CROSS-TOWER MEMORY BRIDGE ==================== -->
+  <path d="M 183 138 L 183 92 L 368 92 L 368 232 L 458 232" fill="none" stroke="#B45309" stroke-width="2.6" marker-end="url(#arr-p1-a)"/>
+  <rect x="202" y="70" width="154" height="32" rx="5" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
+  <text x="279" y="84" text-anchor="middle" fill="#92400E" font-size="8.4" font-weight="700">★ 跨塔传送带：送出 K 和 V</text>
+  <text x="279" y="96" text-anchor="middle" fill="#B45309" font-size="7.5">左塔读懂的“原文记忆”供右塔随时查阅</text>
+
+  <!-- ==================== RIGHT TOWER: DECODER ==================== -->
+  <rect x="414" y="88" width="328" height="252" rx="10" fill="#F0FDFA" stroke="#0F766E" stroke-width="2"/>
+  <rect x="424" y="96" width="96" height="20" rx="4" fill="#0F766E"/>
+  <text x="472" y="110" text-anchor="middle" fill="#FFFFFF" font-size="9.2" font-weight="700">解码器 Decoder (×N层)</text>
+  <text x="630" y="110" text-anchor="middle" fill="#0F766E" font-size="8.4" font-weight="700">职责：一个词接一个词往外生成译文/回答</text>
+
+  <!-- Decoder Input at Bottom -->
+  <rect x="476" y="404" width="212" height="28" rx="5" fill="#F8FAFC" stroke="#0F766E" stroke-width="1.4"/>
+  <text x="582" y="417" text-anchor="middle" fill="#0F766E" font-size="8.8" font-weight="700">已生成的上文 Outputs (shifted right)</text>
+  <text x="582" y="428" text-anchor="middle" fill="#64748B" font-size="7.5">例：已吐出 “&lt;起始&gt; I love”，正准备猜下一个词</text>
+
+  <line x1="582" y1="404" x2="582" y2="386" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arr-p1-g)"/>
+
+  <!-- Output Embedding -->
+  <rect x="476" y="356" width="212" height="28" rx="5" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.4"/>
+  <text x="582" y="374" text-anchor="middle" fill="#991B1B" font-size="9.0" font-weight="700">词嵌入 Output Embedding + 位置编码</text>
+
+  <line x1="582" y1="356" x2="582" y2="334" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arr-p1-g)"/>
+
+  <!-- Step 6: Masked Multi-Head Attention -->
+  <rect x="462" y="294" width="240" height="38" rx="6" fill="#FFFBEB" stroke="#B45309" stroke-width="1.6"/>
+  <text x="582" y="310" text-anchor="middle" fill="#92400E" font-size="9.2" font-weight="700">⑥ 掩码多头自注意力 Masked Multi-Head</text>
+  <text x="582" y="324" text-anchor="middle" fill="#DC2626" font-size="7.8" font-weight="700">戴上防剧透眼罩：只能看前面已生成的字，禁止偷看未来！</text>
+
+  <!-- Add & Norm -->
+  <rect x="476" y="266" width="212" height="20" rx="4" fill="#FFFFFF" stroke="#0F766E"/>
+  <text x="582" y="280" text-anchor="middle" fill="#0F766E" font-size="8.2" font-weight="700">Add &amp; Norm (残差 + 归一化)</text>
+
+  <!-- Step 7: Cross Multi-Head Attention -->
+  <rect x="462" y="216" width="240" height="42" rx="6" fill="#FFFBEB" stroke="#B45309" stroke-width="1.8"/>
+  <text x="582" y="233" text-anchor="middle" fill="#92400E" font-size="9.2" font-weight="700">⑦ 跨塔交叉注意力 Cross Multi-Head Attention</text>
+  <text x="582" y="248" text-anchor="middle" fill="#475569" font-size="7.8">右塔出 Q (该翻哪了？) × 左塔送来的 K 和 V (查中文原文)</text>
+
+  <!-- Add & Norm -->
+  <rect x="476" y="190" width="212" height="20" rx="4" fill="#FFFFFF" stroke="#0F766E"/>
+  <text x="582" y="204" text-anchor="middle" fill="#0F766E" font-size="8.2" font-weight="700">Add &amp; Norm (残差 + 归一化)</text>
+
+  <!-- Step 8: Decoder Feed Forward -->
+  <rect x="462" y="146" width="240" height="36" rx="6" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="1.5"/>
+  <text x="582" y="162" text-anchor="middle" fill="#1E3A5F" font-size="9.0" font-weight="700">⑧ 前馈网络 Feed Forward (FFN)</text>
+  <text x="582" y="175" text-anchor="middle" fill="#475569" font-size="7.7">整合原文与译文线索，提炼下一词特征</text>
+
+  <!-- Add & Norm -->
+  <rect x="476" y="120" width="212" height="20" rx="4" fill="#FFFFFF" stroke="#0F766E"/>
+  <text x="582" y="134" text-anchor="middle" fill="#0F766E" font-size="8.2" font-weight="700">Add &amp; Norm (残差 + 归一化)</text>
+
+  <!-- Step 9 & 10: Top Exit Linear + Softmax -->
+  <line x1="582" y1="120" x2="582" y2="74" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arr-p1-g)"/>
+  <rect x="424" y="42" width="148" height="30" rx="5" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.5"/>
+  <text x="498" y="56" text-anchor="middle" fill="#1E3A5F" font-size="8.8" font-weight="700">⑨ 线性层 Linear</text>
+  <text x="498" y="68" text-anchor="middle" fill="#475569" font-size="7.4">投射到词表给 3 万候选词打分</text>
+
+  <line x1="572" y1="57" x2="594" y2="57" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arr-p1-g)"/>
+
+  <rect x="596" y="42" width="146" height="30" rx="5" fill="#0F766E"/>
+  <text x="669" y="56" text-anchor="middle" fill="#FFFFFF" font-size="8.8" font-weight="700">⑩ Softmax 选出最高概率词</text>
+  <text x="669" y="68" text-anchor="middle" fill="#99F6E4" font-size="7.6" font-weight="700">吐出 “machine” (概率 89%)！</text>
+</svg>
+    <div class="figure-caption"><strong>图 2-1</strong>　2017 原论文《Attention Is All You Need》Figure 1 完整中英双语还原图。左塔为编码器（Encoder，负责一次性读懂中文原文），右塔为解码器（Decoder，负责结合左塔记忆逐词生成英文译文）。</div>
+  </div>
+
+  <h2>2.3 顺着编号 ①→⑩ 走一遍：左右双塔是怎么打配合的？ <span class="en">Step-by-Step Dual-Tower Cooperation</span></h2>
+  <p>把图 2-1 分成<strong>左塔（阅读官）</strong>、<strong>中间跨塔传送带</strong>和<strong>右塔（翻译官）</strong>三段来记，你只需要 2 分钟就能倒背如流：</p>
+
+  <div class="two-col">
+    <div class="mini-card">
+      <h4>🏛️ 左塔：编码器 Encoder（编号 ① → ⑤）</h4>
+      <p style="margin-bottom:1.2mm;"><strong>核心职责：一次性把整句中文 <code>“我 爱 机器 学习”</code> 读透，浓缩成一份深层理解笔记。</strong></p>
+      <ul>
+        <li><strong>① 词嵌入（Input Embedding）</strong>：4 个中文词进大门，先查词向量表，每个词变成一行长度为 <code>512</code> 的属性数字（拼成 <code>[4 × 512]</code> 的矩阵）。</li>
+        <li><strong>② 加位置编码（Positional Encoding）</strong>：因为 4 个词是同时并排进场的，为了不把语序搞乱，给每个词加上对应座位号（1号、2号、3号、4号）的波纹数字。</li>
+        <li><strong>③ 多头自注意力（Multi-Head Attention）</strong>：4 个中文词在会议室里<strong>全员开灯互看（双向无遮挡）</strong>，互相做内积算关联，搞清楚“谁是主语、谁修饰谁”。</li>
+        <li><strong>④ 残差与归一化（Add &amp; Norm）</strong>：加上进门前的原稿（防失忆），并用稳压器把数字拉回安全范围（防爆表）。</li>
+        <li><strong>⑤ 前馈网络（Feed Forward）</strong>：每个词回自己工位独立消化一遍。如此在左塔里往上叠 <strong>6 层（<code>×N, N=6</code>）</strong>后，左塔顶部就产出了吃透全文的<strong>最终记忆矩阵（拆成索引标签 <code>K</code> 和内容干货 <code>V</code>）</strong>！</li>
+      </ul>
+    </div>
+    <div class="mini-card">
+      <h4>✍️ 右塔：解码器 Decoder（编号 ⑥ → ⑩）</h4>
+      <p style="margin-bottom:1.2mm;"><strong>核心职责：看着左塔送来的中文笔记，从左到右一个词接一个词地往外吐英文！</strong></p>
+      <ul>
+        <li><strong>底部入口（已生成的上文）</strong>：右塔是<strong>自回归（接龙）</strong>工作的——假设前两轮已经吐出了 <code>“&lt;起始&gt; I love”</code>，现在把这几个已生成的词送进右塔底部，准备猜第 3 个英文词。</li>
+        <li><strong>⑥ 掩码多头自注意力（Masked Multi-Head）</strong>：右塔先低头看看自己刚刚写出的 <code>“I love”</code>。注意这里写着 <strong>Masked（戴眼罩）</strong>——训练时为了防止右塔偷看后面的标准答案，必须用眼罩把后面的字遮住！</li>
+        <li><strong>⑦ 跨塔交叉注意力（Cross-Attention，双塔连接处！）</strong>：<strong>全场最关键的一步！</strong>右塔抬头发出查询 <code>Q</code>（<em>“我已经写出 I love 了，接下来该翻中文里的哪个词？”</em>），顺着中间那根黄色大箭头去刷左塔送来的中文 <code>K</code> 和 <code>V</code>，精准锁定中文里的 <strong><code>“机器”</code></strong>！</li>
+        <li><strong>⑧→⑨→⑩ 消化、线性打分与 Softmax 吐字</strong>：经过前馈网络（⑧）消化 6 层后，在顶楼经 <strong>Linear 线性层（⑨）</strong>给词表里 3 万个英文候选词打分，最后过 <strong>Softmax（⑩）</strong>变成百分比——<strong><code>“machine”</code> 以 89% 最高概率胜出！</strong></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="box box-tip">
+    <div class="box-title">💡 3 秒记忆锚点：左塔和右塔到底差在哪？</div>
+    <p>仔细对比图 2-1 的左右两座塔，你会发现右塔（解码器）只比左塔（编码器）多干了两件事：<br>
+    1. <strong>底下的自注意力加了“防剧透眼罩（Masked）”</strong>：左塔读原文时可以前后随便看；右塔写答案时只能看已经写出来的字，不能偷看还没写的字。<br>
+    2. <strong>中间多了一层“跨塔交叉注意力（编号 ⑦）”</strong>：专门用来接收左塔顶部横跨送过来的那两根箭头（原文的 <code>K</code> 和 <code>V</code>），实现“边看原文笔记，边写译文”！</p>
+  </div>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记（Paper Figure 1 Big Picture）</div>
+    <ul>
+      <li><strong>左塔是阅读官（Encoder）</strong>：把输入原文一次性并行读进去，经 6 层“自注意力互看 + FFN 消化”，提炼出原文记忆（<code>K</code> 和 <code>V</code>）。</li>
+      <li><strong>右塔是翻译/生成官（Decoder）</strong>：先用“掩码自注意力”回顾自己已写出的前半句，再用“跨塔交叉注意力”去查左塔的原文记忆，最后在塔顶通过 <code>Linear + Softmax</code> 选出概率最高的下一个词！</li>
+    </ul>
+  </div>
+</section>
+
+<section class="chapter" id="ch03">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART II · 第二部分：拆解 2017 原版论文两大神图</div>
+    <h1 class="chapter-title" data-running="第 3 章 · 到底什么是注意力与多头注意力？（论文 Figure 2）">第 3 章：放大镜看核心——到底什么是“注意力”与“多头注意力”？</h1>
+    <p class="chapter-subtitle-en">Deep-Dive into Paper Figure 2: Scaled Dot-Product Attention &amp; Multi-Head Attention Explained in Plain Language</p>
+  </div>
+
+  <p>在第 2 章的双塔全景图里，最核心、出现次数最多的就是写着 <strong>Multi-Head Attention（多头注意力）</strong> 的橙色方框。原版论文专门在 <strong>Figure 2</strong> 里画了一左一右两张大图，把注意力机制的内部五脏六腑彻底剖开。这一章我们就对着这张大图，用最直白的生活比喻，让你彻底搞懂什么叫<strong>注意力</strong>、什么叫<strong>多头注意力</strong>。</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 360" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="arr-f2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E3A5F"/>
+    </marker>
+    <marker id="arr-f2-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E"/>
+    </marker>
+    <marker id="arr-f2-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- ==================== LEFT HALF: SCALED DOT-PRODUCT ATTENTION ==================== -->
+  <rect x="8" y="8" width="364" height="344" rx="8" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="1.6"/>
+  <rect x="8" y="8" width="364" height="28" rx="8" fill="#1E3A5F"/>
+  <rect x="8" y="24" width="364" height="12" fill="#1E3A5F"/>
+  <text x="190" y="26" text-anchor="middle" fill="#FFFFFF" font-size="10.2" font-weight="700">论文 Figure 2 (左)：缩放点积注意力 Scaled Dot-Product Attention</text>
+
+  <!-- Bottom Inputs Q, K, V -->
+  <rect x="28" y="308" width="84" height="32" rx="5" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>
+  <text x="70" y="323" text-anchor="middle" fill="#92400E" font-size="9.2" font-weight="700">Query (Q)</text>
+  <text x="70" y="335" text-anchor="middle" fill="#64748B" font-size="7.5">手里的寻人启事</text>
+
+  <rect x="132" y="308" width="84" height="32" rx="5" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5"/>
+  <text x="174" y="323" text-anchor="middle" fill="#0F766E" font-size="9.2" font-weight="700">Key (K)</text>
+  <text x="174" y="335" text-anchor="middle" fill="#64748B" font-size="7.5">胸前的身份名牌</text>
+
+  <rect x="266" y="308" width="84" height="32" rx="5" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.5"/>
+  <text x="308" y="323" text-anchor="middle" fill="#1E3A5F" font-size="9.2" font-weight="700">Value (V)</text>
+  <text x="308" y="335" text-anchor="middle" fill="#64748B" font-size="7.5">兜里的真实干货</text>
+
+  <!-- Arrows from Q and K to MatMul 1 -->
+  <line x1="70" y1="308" x2="112" y2="282" stroke="#1E3A5F" stroke-width="1.6" marker-end="url(#arr-f2)"/>
+  <line x1="174" y1="308" x2="132" y2="282" stroke="#1E3A5F" stroke-width="1.6" marker-end="url(#arr-f2)"/>
+
+  <!-- Box 1: MatMul (Q * K^T) -->
+  <rect x="38" y="250" width="184" height="30" rx="5" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.4"/>
+  <text x="130" y="264" text-anchor="middle" fill="#1E3A5F" font-size="9.0" font-weight="700">① MatMul (矩阵乘法 Q · Kᵀ)</text>
+  <text x="130" y="276" text-anchor="middle" fill="#475569" font-size="7.6">拿寻人启事刷所有人的胸牌，算内积相似度得分</text>
+
+  <line x1="130" y1="250" x2="130" y2="234" stroke="#1E3A5F" stroke-width="1.6" marker-end="url(#arr-f2)"/>
+
+  <!-- Box 2: Scale (divide by sqrt(d_k)) -->
+  <rect x="38" y="202" width="184" height="30" rx="5" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.4"/>
+  <text x="130" y="216" text-anchor="middle" fill="#92400E" font-size="9.0" font-weight="700">② Scale (除以 √d_k 降温)</text>
+  <text x="130" y="228" text-anchor="middle" fill="#475569" font-size="7.6">缩小过热分数，防止后面算 eˣ 爆表或独裁</text>
+
+  <line x1="130" y1="202" x2="130" y2="186" stroke="#1E3A5F" stroke-width="1.6" marker-end="url(#arr-f2)"/>
+
+  <!-- Box 3: Mask (opt.) -->
+  <rect x="38" y="154" width="184" height="30" rx="5" fill="#FEF2F2" stroke="#EF4444" stroke-width="1.4" stroke-dasharray="4,2"/>
+  <text x="130" y="168" text-anchor="middle" fill="#991B1B" font-size="9.0" font-weight="700">③ Mask (opt. 可选防剧透眼罩)</text>
+  <text x="130" y="180" text-anchor="middle" fill="#475569" font-size="7.6">解码器专用：把未来词分数涂成 -∞ 禁止偷看</text>
+
+  <line x1="130" y1="154" x2="130" y2="138" stroke="#1E3A5F" stroke-width="1.6" marker-end="url(#arr-f2)"/>
+
+  <!-- Box 4: Softmax -->
+  <rect x="38" y="106" width="184" height="30" rx="5" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5"/>
+  <text x="130" y="120" text-anchor="middle" fill="#0F766E" font-size="9.0" font-weight="700">④ Softmax (变成 100% 概率权重)</text>
+  <text x="130" y="132" text-anchor="middle" fill="#475569" font-size="7.6">例：狗分到 78% 权重、疲惫 15%、马路 1%</text>
+
+  <!-- Arrow from Softmax & V to Final MatMul -->
+  <line x1="130" y1="106" x2="195" y2="82" stroke="#0F766E" stroke-width="1.6" marker-end="url(#arr-f2-g)"/>
+  <line x1="308" y1="308" x2="308" y2="96" stroke="#1E3A5F" stroke-width="1.6"/>
+  <line x1="308" y1="96" x2="235" y2="82" stroke="#1E3A5F" stroke-width="1.6" marker-end="url(#arr-f2)"/>
+
+  <!-- Box 5: Final MatMul (Weights * V) -->
+  <rect x="86" y="48" width="236" height="32" rx="6" fill="#1E3A5F"/>
+  <text x="204" y="63" text-anchor="middle" fill="#FFFFFF" font-size="9.2" font-weight="700">⑤ MatMul (按百分比打包抽取 V 干货)</text>
+  <text x="204" y="75" text-anchor="middle" fill="#99F6E4" font-size="7.6">输出：融合了上下文的全新词向量（“它”已变成“疲惫的狗”）</text>
+
+  <!-- ==================== RIGHT HALF: MULTI-HEAD ATTENTION ==================== -->
+  <rect x="388" y="8" width="364" height="344" rx="8" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.6"/>
+  <rect x="388" y="8" width="364" height="28" rx="8" fill="#0F766E"/>
+  <rect x="388" y="24" width="364" height="12" fill="#0F766E"/>
+  <text x="570" y="26" text-anchor="middle" fill="#FFFFFF" font-size="10.2" font-weight="700">论文 Figure 2 (右)：多头注意力 Multi-Head Attention (h=8头并行)</text>
+
+  <!-- Bottom V, K, Q inputs -->
+  <rect x="424" y="310" width="76" height="28" rx="4" fill="#EFF4FA" stroke="#1E3A5F"/>
+  <text x="462" y="328" text-anchor="middle" fill="#1E3A5F" font-size="9.0" font-weight="700">V (512维)</text>
+  <rect x="532" y="310" width="76" height="28" rx="4" fill="#F0FDFA" stroke="#0F766E"/>
+  <text x="570" y="328" text-anchor="middle" fill="#0F766E" font-size="9.0" font-weight="700">K (512维)</text>
+  <rect x="640" y="310" width="76" height="28" rx="4" fill="#FFFBEB" stroke="#B45309"/>
+  <text x="678" y="328" text-anchor="middle" fill="#92400E" font-size="9.0" font-weight="700">Q (512维)</text>
+
+  <line x1="462" y1="310" x2="462" y2="288" stroke="#1E3A5F" stroke-width="1.5" marker-end="url(#arr-f2)"/>
+  <line x1="570" y1="310" x2="570" y2="288" stroke="#0F766E" stroke-width="1.5" marker-end="url(#arr-f2-g)"/>
+  <line x1="678" y1="310" x2="678" y2="288" stroke="#B45309" stroke-width="1.5" marker-end="url(#arr-f2-a)"/>
+
+  <!-- Step 1: Linear Projections (Splitting into 8 heads) -->
+  <rect x="408" y="250" width="324" height="36" rx="5" fill="#F8FAFC" stroke="#64748B" stroke-width="1.3"/>
+  <text x="570" y="266" text-anchor="middle" fill="#1E3A5F" font-size="9.0" font-weight="700">① 8 组线性投影矩阵 Linear (把 512 维切成 8 份 × 64 维)</text>
+  <text x="570" y="280" text-anchor="middle" fill="#475569" font-size="7.7">就像把一句话复印 8 份，发给 8 位戴不同滤镜眼镜的审稿专家</text>
+
+  <!-- Step 2: Parallel Heads 1..8 -->
+  <rect x="406" y="158" width="76" height="72" rx="5" fill="#FFFBEB" stroke="#B45309" stroke-width="1.4"/>
+  <text x="444" y="176" text-anchor="middle" fill="#92400E" font-size="8.6" font-weight="700">Head 1 (64维)</text>
+  <text x="444" y="191" text-anchor="middle" fill="#475569" font-size="7.5">跑一遍左图漏斗</text>
+  <text x="444" y="205" text-anchor="middle" fill="#B45309" font-size="7.5" font-weight="700">专盯：代词指代</text>
+  <text x="444" y="218" text-anchor="middle" fill="#64748B" font-size="7.2">(“它” → “狗”)</text>
+
+  <rect x="490" y="158" width="76" height="72" rx="5" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.4"/>
+  <text x="528" y="176" text-anchor="middle" fill="#0F766E" font-size="8.6" font-weight="700">Head 2 (64维)</text>
+  <text x="528" y="191" text-anchor="middle" fill="#475569" font-size="7.5">跑一遍左图漏斗</text>
+  <text x="528" y="205" text-anchor="middle" fill="#0F766E" font-size="7.5" font-weight="700">专盯：动作主谓</text>
+  <text x="528" y="218" text-anchor="middle" fill="#64748B" font-size="7.2">(“狗” → “没过”)</text>
+
+  <rect x="574" y="158" width="76" height="72" rx="5" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.4"/>
+  <text x="612" y="176" text-anchor="middle" fill="#1E3A5F" font-size="8.6" font-weight="700">Head 3 (64维)</text>
+  <text x="612" y="191" text-anchor="middle" fill="#475569" font-size="7.5">跑一遍左图漏斗</text>
+  <text x="612" y="205" text-anchor="middle" fill="#1E3A5F" font-size="7.5" font-weight="700">专盯：因果程度</text>
+  <text x="612" y="218" text-anchor="middle" fill="#64748B" font-size="7.2">(“疲惫” ↔ “太累”)</text>
+
+  <rect x="658" y="158" width="76" height="72" rx="5" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.4"/>
+  <text x="696" y="176" text-anchor="middle" fill="#334155" font-size="8.6" font-weight="700">Head 4..8</text>
+  <text x="696" y="191" text-anchor="middle" fill="#475569" font-size="7.5">其余 5 个小头</text>
+  <text x="696" y="205" text-anchor="middle" fill="#334155" font-size="7.5" font-weight="700">时态/修饰/语序</text>
+  <text x="696" y="218" text-anchor="middle" fill="#64748B" font-size="7.2">8 头同时并行算!</text>
+
+  <line x1="444" y1="250" x2="444" y2="232" stroke="#1E3A5F" stroke-width="1.4" marker-end="url(#arr-f2)"/>
+  <line x1="528" y1="250" x2="528" y2="232" stroke="#1E3A5F" stroke-width="1.4" marker-end="url(#arr-f2)"/>
+  <line x1="612" y1="250" x2="612" y2="232" stroke="#1E3A5F" stroke-width="1.4" marker-end="url(#arr-f2)"/>
+  <line x1="696" y1="250" x2="696" y2="232" stroke="#1E3A5F" stroke-width="1.4" marker-end="url(#arr-f2)"/>
+
+  <!-- Step 3: Concat -->
+  <line x1="444" y1="158" x2="510" y2="138" stroke="#0F766E" stroke-width="1.4"/>
+  <line x1="528" y1="158" x2="550" y2="138" stroke="#0F766E" stroke-width="1.4"/>
+  <line x1="612" y1="158" x2="590" y2="138" stroke="#0F766E" stroke-width="1.4"/>
+  <line x1="696" y1="158" x2="630" y2="138" stroke="#0F766E" stroke-width="1.4"/>
+
+  <rect x="428" y="106" width="284" height="30" rx="5" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5"/>
+  <text x="570" y="120" text-anchor="middle" fill="#0F766E" font-size="9.0" font-weight="700">③ Concat (把 8 份 64 维笔记首尾拼接回 512 维)</text>
+  <text x="570" y="132" text-anchor="middle" fill="#475569" font-size="7.6">[64 | 64 | 64 | 64 | 64 | 64 | 64 | 64] → 完整 512 维长向量</text>
+
+  <line x1="570" y1="106" x2="570" y2="82" stroke="#0F766E" stroke-width="1.6" marker-end="url(#arr-f2-g)"/>
+
+  <!-- Step 4: Final Linear W_O -->
+  <rect x="428" y="48" width="284" height="32" rx="6" fill="#0F766E"/>
+  <text x="570" y="63" text-anchor="middle" fill="#FFFFFF" font-size="9.2" font-weight="700">④ Linear (乘总汇矩阵 W_O 交叉融合 8 位专家意见)</text>
+  <text x="570" y="75" text-anchor="middle" fill="#99F6E4" font-size="7.6">输出：既懂指代、又懂语法和因果的终极注意力表示！</text>
+</svg>
+    <div class="figure-caption"><strong>图 3-1</strong>　2017 原论文《Attention Is All You Need》Figure 2 完整双语还原大图。左图：单个注意力头内部的 5 步计算漏斗（缩放点积注意力）；右图：把向量切成 8 个小分身同时做注意力的“多头注意力（Multi-Head Attention）”。</div>
+  </div>
+
+  <h2>3.1 先搞懂底部的三个入口：到底什么是 Q、K、V？ <span class="en">What Are Query, Key &amp; Value?</span></h2>
+  <p>不管是图 3-1 的左图还是右图，最底下都有三支箭头并排往上走，分别叫 <strong><code>Q (Query)</code></strong>、<strong><code>K (Key)</code></strong>、<strong><code>V (Value)</code></strong>。它们到底是从哪冒出来的？</p>
+  <p>其实，它们都来自<strong>同一个词向量</strong>！当句子里的每个词（比如 512 维的向量 <code>X</code>）走进注意力框时，系统会准备三张训练好的滤镜矩阵 <code>W_Q</code>、<code>W_K</code>、<code>W_V</code>，用第 1 章 1.1 节学过的<strong>矩阵乘法</strong>，把每个词向量一分为三，变出三个角色分身。</p>
+  <p>为了让你一秒记住这三个分身，请想象在一场<strong>“找搭档交流会”</strong>上，句子<em>“那只 疲惫 的 狗 没 过 马路 ， 因为 <strong>它</strong> 太 累 了”</em>里的每个词都进场了：</p>
+
+  <table>
+    <thead>
+      <tr><th style="width:20%;">角色名称</th><th style="width:17%;">怎么变出来的？</th><th style="width:24%;">最直白的生活比喻</th><th>在例句中，“它”和“狗”分别拿着什么？</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="nowrap"><strong>Query（查询 <code>Q</code>）</strong></td>
+        <td class="nowrap">词向量 × <code>W_Q</code></td>
+        <td><strong>手里举着的“寻人启事”</strong><br>（我想找什么样的上下文搭档？）</td>
+        <td><strong>“它”的 Q</strong>：<em>“我是个代词，后面写着‘太累了’，急寻上文里一个<strong>有生命、会累的名词主角</strong>！”</em></td>
+      </tr>
+      <tr>
+        <td class="nowrap"><strong>Key（键标签 <code>K</code>）</strong></td>
+        <td class="nowrap">词向量 × <code>W_K</code></td>
+        <td><strong>胸前挂着的“身份名牌”</strong><br>（我具备什么属性供别人匹配？）</td>
+        <td><strong>“狗”的 K</strong>：<em>“动物、活物、主语！”</em><br><strong>“马路”的 K</strong>：<em>“建筑、死物、地点！”</em></td>
+      </tr>
+      <tr>
+        <td class="nowrap"><strong>Value（值内容 <code>V</code>）</strong></td>
+        <td class="nowrap">词向量 × <code>W_V</code></td>
+        <td><strong>兜里揣着的“真实干货档案”</strong><br>（配对成功后，我借给你的语义特征）</td>
+        <td><strong>“狗”的 V</strong>：装满了“犬科动物、刚刚没过马路的那只主角”等实质含义。</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>3.2 顺着图 3-1（左图）从下往上走：单次注意力只需 5 步！ <span class="en">5 Steps of Scaled Dot-Product Attention</span></h2>
+  <p>搞懂了 <code>Q、K、V</code>，请把目光移到<strong>图 3-1 左半幅（缩放点积注意力 Scaled Dot-Product Attention）</strong>，从最底下的 <code>Q, K, V</code> 顺着箭头往上走，一共只有 5 个小方框——完全就是第 1 章数学拼图的流水线拼接：</p>
+  <ol>
+    <li><strong>第 ① 框 <code>MatMul</code>（拿寻人启事刷所有人的胸牌：<code>Q · Kᵀ</code>）</strong>：<br>
+    代词“它”拿着自己的寻人启事 <code>Q</code>，和全句所有词把横表竖过来的胸牌 <code>Kᵀ</code>（第 1 章 1.1 节的<strong>转置</strong>）做矩阵乘法——其实就是挨个算<strong>内积（点积）</strong>！因为“它”要找活物，而“狗”的胸牌正好是活物主语，两支箭头方向高度一致，内积打出高分 <strong><code>68.0</code></strong>；和“疲惫”打出 <strong><code>41.0</code></strong>；和死物“马路”方向不合，只打出 <strong><code>3.2</code></strong>。</li>
+    <li><strong>第 ② 框 <code>Scale</code>（除以 <code>√d_k</code> 给分数降温）</strong>：<br>
+    假设每个头的向量长度 <code>d_k = 64</code>，开根号 <code>√64 = 8</code>。我们把刚才的得分全部除以 <code>8</code>，降温变成 <strong><code>8.5</code></strong>、<strong><code>5.1</code></strong>、<strong><code>0.4</code></strong>。<br>
+    <em>为什么要除这一下？</em>完全就是第 1 章 1.6 节讲的<strong>浮点数数值稳定性</strong>！如果不除以 8，几十上百的大数字一进第 ④ 步求指数 <code>eˣ</code>，要么直接撑爆浮点数盒子变成 <code>NaN</code>，要么让最高分独吞 100% 权重导致梯度卡死。</li>
+    <li><strong>第 ③ 框 <code>Mask (opt.)</code>（可选：给未来词盖上防剧透眼罩）</strong>：<br>
+    方框里写着 <code>opt.</code>（Optional，可选），意思是<strong>左塔编码器不用它，只有右塔解码器才用它</strong>。当右塔在逐字生成回答时，绝不能偷看后面还没生成的字，所以把后面未来词的分数强行涂成 <strong><code>-∞</code>（负无穷大）</strong>。</li>
+    <li><strong>第 ④ 框 <code>Softmax</code>（把分数变成加起来 100% 的注意力百分比）</strong>：<br>
+    套用第 1 章 1.2 节的 Softmax 漏斗（先算 <code>eˣ</code> 再除以总和）：刚才涂成 <code>-∞</code> 的未来词变成了铁板钉钉的 <strong><code>0%</code></strong>；而前面的词则按分数高低分到了百分比饼图：<strong>狗分到 <code>78%</code>、疲惫分到 <code>15%</code>、其他词 <code>6%</code>、马路只有 <code>1%</code></strong>！</li>
+    <li><strong>第 ⑤ 框 <code>MatMul</code>（按百分比打包抽取每个人的 <code>V</code> 干货）</strong>：<br>
+    最后一步，拿第 ④ 步算出的百分比，去乘最右边一直在等待的 <strong><code>V（干货档案）</code></strong> 并加起来（第 1 章 1.4 节的求期望/加权平均）：<br>
+    <code>“它”的新向量 = 78% × 狗的V + 15% × 疲惫的V + 1% × 马路的V + ...</code><br>
+    <strong>一句话点透注意力的本质</strong>：进门前，“它”只是一个冷冰冰的空洞代词；走出第 ⑤ 框时，<strong>“它”的身体里已经装进了 78% 的“狗”和 15% 的“疲惫”</strong>！这就是计算机“读懂上下文”的全部秘密！</li>
+  </ol>
+
+  <h2>3.3 顺着图 3-1（右图）看：到底什么是“多头注意力（Multi-Head）”？ <span class="en">What Is Multi-Head Attention?</span></h2>
+  <p>看懂了左图，再看<strong>图 3-1 右半幅（Multi-Head Attention）</strong>就只剩一层窗户纸了：既然左图已经能帮“它”找到“狗”了，为什么右图要把 <code>V, K, Q</code> 分成好几路（论文里是 <code>h = 8</code> 路）呢？</p>
+  <p>因为一句话里的关系是<strong>多维度的</strong>！如果只有 1 个注意力头（只有 1 位审稿人），他把 93% 的注意力都拿去连线<em>“它 → 疲惫的狗”</em>了，那<em>“因为……所以没过马路”</em>的因果逻辑谁来管？<em>“没过 → 马路”</em>的动宾动作谁来管？</p>
+  <p>于是，论文作者想出了<strong>“分身术（多头注意力）”</strong>——沿着图 3-1 右半幅从下往上走，只需记住 4 步：</p>
+  <ul>
+    <li><strong>第 ① 步：切分 8 个小分身（8 组 Linear 投影）</strong>：原本词向量总宽度是 <code>512</code> 维。模型并没有把计算量翻 8 倍，而是通过 8 组小矩阵，把 <code>512</code> 维<strong>平均切成了 8 份，每份只有 <code>64</code> 维（<code>512 ÷ 8 = 64</code>）</strong>。</li>
+    <li><strong>第 ② 步：8 位专家戴不同眼镜同时开会（8 个 Head 并行跑左图漏斗）</strong>：这 8 个 64 维的小头，各自独立跑一遍左图的 5 步注意力漏斗！在训练过程中，8 个头会自动分工出不同的关注视角：
+      <ul>
+        <li><strong>1 号头（指代专家）</strong>：专门把“它”连向“狗”；</li>
+        <li><strong>2 号头（动作专家）</strong>：专门把“狗”连向“没过”和“马路”；</li>
+        <li><strong>3 号头（因果与状态专家）</strong>：专门把“因为”、“太累”和“疲惫”连在一起；</li>
+        <li><strong>4~8 号头</strong>：分别盯住时态、标点断句、修饰语等其他线索。</li>
+      </ul>
+    </li>
+    <li><strong>第 ③ 步：<code>Concat</code>（把 8 份小笔记首尾拼接回 512 维）</strong>：8 位专家各自算出一份 <code>64</code> 维的结果向量后，直接像拼火腿肠一样横向拼在一起（<code>8 × 64 = 512</code> 维）。</li>
+    <li><strong>第 ④ 步：<code>Linear</code>（乘总汇矩阵 <code>W_O</code> 写出最终报告）</strong>：最后乘上一张 <code>[512 × 512]</code> 的总汇矩阵 <code>W_O</code>，把 8 位专家的见解彻底揉合在一起，输出给下一层！</li>
+  </ul>
+
+  <h2>3.4 一表记牢：原论文双塔里的“三处多头注意力”有什么区别？ <span class="en">Three Types of Attention in the Paper</span></h2>
+  <p>回看第 2 章图 2-1 的双塔大图，你会发现整座大楼里一共有<strong>三个地方</strong>用了多头注意力。它们内部的 5 步漏斗一模一样，唯一区别只是<strong>“底下的 Q、K、V 谁出，以及戴不戴眼罩”</strong>：</p>
+
+  <table>
+    <thead>
+      <tr><th style="width:23%;">所在位置（对应图 2-1 编号）</th><th style="width:25%;">Q、K、V 分别由谁提供？</th><th style="width:16%;">戴防剧透眼罩吗？</th><th>一句话大白话作用</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="nowrap"><strong>③ 左塔：编码器自注意力</strong><br><span class="term-en">Encoder Self-Attention</span></td>
+        <td><code>Q、K、V</code> 全部来自<strong>左塔自己的中文词</strong></td>
+        <td class="nowrap">❌ 不戴（双向全看）</td>
+        <td>让中文原文里的每个词互相看来看去，彻底吃透中文句意。</td>
+      </tr>
+      <tr>
+        <td class="nowrap"><strong>⑥ 右塔底部：掩码自注意力</strong><br><span class="term-en">Masked Self-Attention</span></td>
+        <td><code>Q、K、V</code> 全部来自<strong>右塔已生成的英文词</strong></td>
+        <td class="nowrap">✅ <strong>必戴（涂 <code>-∞</code>）</strong></td>
+        <td>让右塔回顾自己刚刚已经写出了哪几个英文词，且绝不许偷看后面的答案。</td>
+      </tr>
+      <tr>
+        <td class="nowrap"><strong>⑦ 右塔中部：跨塔交叉注意力</strong><br><span class="term-en">Encoder-Decoder Attention</span></td>
+        <td><strong>右塔英文词出 <code>Q</code></strong>；<br><strong>左塔中文记忆出 <code>K</code> 和 <code>V</code></strong>！</td>
+        <td class="nowrap">❌ 不戴（看全部原文）</td>
+        <td><strong>双塔桥梁</strong>：右塔拿着当前英文进度 <code>Q</code>，去左塔的中文笔记 <code>K/V</code> 里查接下来该翻译哪个字！</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记（Attention &amp; Multi-Head Takeaways）</div>
+    <ul>
+      <li><strong>注意力 5 步漏斗</strong>：拿寻人启事 <code>Q</code> 刷胸牌 <code>Kᵀ</code> 算内积 → 除以 <code>√d_k</code> 降温防爆表 →（右塔盖 <code>-∞</code> 防剧透眼罩）→ 过 <code>Softmax</code> 变百分比 → 按百分比打包抽取 <code>V</code> 干货！</li>
+      <li><strong>多头 = 8 位专家戴不同眼镜同时审稿</strong>：把 512 维切成 8 个 64 维小头并行跑注意力（分别盯指代、动作、因果），最后 <code>Concat</code> 拼回 512 维并乘总汇矩阵 <code>Linear (W_O)</code>。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="chapter" id="ch04">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART III · 第三部分：护航零件与全流程闭眼复盘</div>
+    <h1 class="chapter-title" data-running="第 4 章 · 四大护航零件：位置编码、Add&amp;Norm 与 FFN">第 4 章：四大护航零件——位置编码、残差连接（Add）、归一化（Norm）与前馈网络</h1>
+    <p class="chapter-subtitle-en">The Four Supporting Blocks: Positional Encoding, Residual Bypass, LayerNorm Stabilizer &amp; Feed-Forward Network</p>
+  </div>
+
+  <p>拿下了最核心的多头注意力后，再回看第 2 章的原论文双塔大图（图 2-1），整张图里就只剩下四个负责保驾护航的基础零件了：大门入口处的 <strong>Positional Encoding（位置编码）</strong>、每个模块头顶都有的 <strong>Add &amp; Norm（残差与归一化）</strong>、每层上半部分的 <strong>Feed Forward（前馈网络）</strong>，以及右塔屋顶的 <strong>Linear + Softmax（线性打分与选词出口）</strong>。</p>
+  <p>这一章我们用三幅最直观的图示和生活比喻，把这四个零件的作用彻底吃透。</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 225" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="arr-sb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E3A5F"/>
+    </marker>
+    <marker id="arr-sba" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <!-- Panel 1: Positional Encoding -->
+  <rect x="8" y="10" width="238" height="205" rx="7" fill="#FFFFFF" stroke="#1E3A5F" stroke-width="1.4"/>
+  <rect x="8" y="10" width="238" height="26" rx="7" fill="#1E3A5F"/>
+  <rect x="8" y="24" width="238" height="12" fill="#1E3A5F"/>
+  <text x="127" y="28" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="700">① 位置编码 Positional Encoding</text>
+
+  <rect x="20" y="48" width="214" height="36" rx="4" fill="#EFF4FA" stroke="#93C5FD"/>
+  <text x="127" y="64" text-anchor="middle" fill="#1E3A5F" font-size="8.6" font-weight="700">原始词向量 (只有字义，没有顺序)</text>
+  <text x="127" y="77" text-anchor="middle" fill="#475569" font-size="7.6">[0.25, -0.40, 0.80, 0.12 ...]</text>
+
+  <text x="127" y="100" text-anchor="middle" fill="#B45309" font-size="13" font-weight="700">⊕ 直接对应相加</text>
+
+  <rect x="20" y="108" width="214" height="40" rx="4" fill="#FFFBEB" stroke="#F59E0B"/>
+  <text x="127" y="124" text-anchor="middle" fill="#92400E" font-size="8.6" font-weight="700">座位号波纹印章 (第 1 号位专属波形)</text>
+  <text x="127" y="139" text-anchor="middle" fill="#B45309" font-size="7.6">[+0.01, +0.99, +0.05, +0.98 ...]</text>
+
+  <rect x="20" y="158" width="214" height="44" rx="4" fill="#F0FDFA" stroke="#14B8A6"/>
+  <text x="127" y="175" text-anchor="middle" fill="#0F766E" font-size="8.6" font-weight="700">带位置印章的词向量</text>
+  <text x="127" y="190" text-anchor="middle" fill="#475569" font-size="7.6">从此“狗咬人”和“人咬狗”再也不会搞混！</text>
+
+  <!-- Panel 2: Add & Norm -->
+  <rect x="258" y="10" width="244" height="205" rx="7" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.4"/>
+  <rect x="258" y="10" width="244" height="26" rx="7" fill="#0F766E"/>
+  <rect x="258" y="24" width="244" height="12" fill="#0F766E"/>
+  <text x="380" y="28" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="700">② Add &amp; Norm (原稿直通 + 稳压)</text>
+
+  <rect x="315" y="176" width="130" height="24" rx="4" fill="#EFF4FA" stroke="#1E3A5F"/>
+  <text x="380" y="192" text-anchor="middle" fill="#1E3A5F" font-size="8.5" font-weight="700">本层输入原稿 X</text>
+
+  <line x1="380" y1="176" x2="380" y2="156" stroke="#1E3A5F" stroke-width="1.5" marker-end="url(#arr-sb)"/>
+
+  <rect x="305" y="122" width="150" height="32" rx="4" fill="#F8FAFC" stroke="#64748B"/>
+  <text x="380" y="136" text-anchor="middle" fill="#334155" font-size="8.5" font-weight="700">注意力 / FFN 加工结果 F(X)</text>
+  <text x="380" y="148" text-anchor="middle" fill="#64748B" font-size="7.4">(只负责提供本层的增量新信息)</text>
+
+  <!-- Residual bypass arrow -->
+  <path d="M 315 188 L 274 188 L 274 97 L 312 97" fill="none" stroke="#B45309" stroke-width="2" stroke-dasharray="3,2" marker-end="url(#arr-sba)"/>
+  <text x="290" y="142" text-anchor="middle" fill="#B45309" font-size="7.6" font-weight="700">直通车</text>
+
+  <line x1="380" y1="122" x2="380" y2="110" stroke="#1E3A5F" stroke-width="1.5"/>
+  <rect x="315" y="84" width="130" height="26" rx="4" fill="#FFFBEB" stroke="#B45309" stroke-width="1.4"/>
+  <text x="380" y="101" text-anchor="middle" fill="#92400E" font-size="8.6" font-weight="700">Add：X + F(X) 防忘原稿</text>
+
+  <line x1="380" y1="84" x2="380" y2="72" stroke="#1E3A5F" stroke-width="1.5" marker-end="url(#arr-sb)"/>
+  <rect x="295" y="44" width="170" height="26" rx="4" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.4"/>
+  <text x="380" y="61" text-anchor="middle" fill="#0F766E" font-size="8.6" font-weight="700">Norm：拉回 [-1,+1] 防数值爆表</text>
+
+  <!-- Panel 3: Feed-Forward Network (FFN) -->
+  <rect x="514" y="10" width="238" height="205" rx="7" fill="#FFFFFF" stroke="#B45309" stroke-width="1.4"/>
+  <rect x="514" y="10" width="238" height="26" rx="7" fill="#B45309"/>
+  <rect x="514" y="24" width="238" height="12" fill="#B45309"/>
+  <text x="633" y="28" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="700">③ 前馈网络 FFN (回工位独立消化)</text>
+
+  <rect x="573" y="172" width="120" height="26" rx="4" fill="#EFF4FA" stroke="#1E3A5F"/>
+  <text x="633" y="189" text-anchor="middle" fill="#1E3A5F" font-size="8.4" font-weight="700">输入向量 (512 维)</text>
+
+  <line x1="633" y1="172" x2="633" y2="146" stroke="#1E3A5F" stroke-width="1.5" marker-end="url(#arr-sb)"/>
+  <text x="692" y="162" fill="#0F766E" font-size="7.6" font-weight="700">① 升维拉宽 4 倍</text>
+
+  <rect x="528" y="102" width="210" height="42" rx="5" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.5"/>
+  <text x="633" y="119" text-anchor="middle" fill="#92400E" font-size="8.8" font-weight="700">中间宽层 (2048 维) + ReLU 非线性激活</text>
+  <text x="633" y="134" text-anchor="middle" fill="#475569" font-size="7.5">摊开在桌面上过滤无效负数，查阅脑内常识库</text>
+
+  <line x1="633" y1="102" x2="633" y2="76" stroke="#1E3A5F" stroke-width="1.5" marker-end="url(#arr-sb)"/>
+  <text x="692" y="92" fill="#1E3A5F" font-size="7.6" font-weight="700">② 降维压回原尺寸</text>
+
+  <rect x="573" y="46" width="120" height="28" rx="4" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.4"/>
+  <text x="633" y="64" text-anchor="middle" fill="#0F766E" font-size="8.5" font-weight="700">输出向量 (512 维)</text>
+</svg>
+    <div class="figure-caption"><strong>图 4-1</strong>　Transformer 四大护航零件直观图解：① 位置编码（给并行进场的词盖上座位号波纹印章）；② Add &amp; Norm（原稿直通车防失忆 + 音量稳压器防数值爆表）；③ 前馈网络 FFN（回个人工位拉宽 4 倍独立消化）。</div>
+  </div>
+
+  <h2>4.1 位置编码（Positional Encoding）：给并行进场的每个词发一张“座位坐标卡” <span class="en">Why Positional Encoding?</span></h2>
+  <p>为什么进大门查完词嵌入表（Input Embedding）后，非要在圆圈 <code>⊕</code> 处加上一个 <strong>Positional Encoding（位置编码）</strong>？</p>
+  <ul>
+    <li><strong>痛点：并行开会不分先后</strong>。老一代 RNN 是一个字接一个字排队进门的，天然知道谁第一、谁第二；但 Transformer 为了速度，让一句话里的所有词<strong>同时并排走进矩阵</strong>。如果不做标记，在注意力算内积时，<em>“狗 咬 人”</em>和<em>“人 咬 狗”</em>算出来的分数会一模一样！</li>
+    <li><strong>解法：在词向量上直接叠印“座位号波纹”</strong>（见图 4-1 左侧）。原版论文用不同频率的正弦和余弦波（<code>sin / cos</code>），为第 1 号座位、第 2 号座位、第 3 号座位……各生成了一串同样是 <code>512</code> 维的独特波纹数字，然后直接和词向量<strong>逐格相加（<code>+</code>）</strong>！<br>
+    <em>大白话记忆</em>：就像给进会议室的每个人胸前贴上一张<strong>带有座位坐标的荧光贴纸</strong>。这样一来，向量里既保留了“这个词是什么意思”，又永久刻上了“它坐在第几排第几号、离别的词隔了几个座位”！</li>
+  </ul>
+
+  <h2>4.2 <code>Add &amp; Norm</code> 到底在干嘛？（Add = 原稿直通车，Norm = 音量稳压器） <span class="en">Residual Connection &amp; LayerNorm</span></h2>
+  <p>在原论文双塔大图里，你会发现无论是多头注意力框，还是前馈网络框，外面都绕着一根虚线箭头，汇入顶上的 <strong><code>Add &amp; Norm</code></strong> 方框（见图 4-1 中间）。它其实是由两个极其精妙的保命动作拼成的：</p>
+
+  <div class="two-col">
+    <div class="mini-card">
+      <h4>🛣️ 动作一：Add（残差连接 <code>X + F(X)</code>）</h4>
+      <p style="margin-bottom:1.2mm;"><strong>大白话：永远在原稿上叠透明批注纸，绝不扔掉原稿！</strong></p>
+      <ul>
+        <li>进模块前的输入向量叫<strong>原稿 <code>X</code></strong>，模块加工出来的结果叫<strong>新增量 <code>F(X)</code></strong>。</li>
+        <li><code>Add</code> 就是把原稿 <code>X</code> 顺着旁边的直通车直接引过来，和加工结果加在一起：<strong><code>输出 = 原稿 X + 新增量 F(X)</code></strong>。</li>
+        <li><strong>两大救命好处</strong>：① 就算信号穿过 6 层甚至 100 层，最底层的原始字面意思也能顺着直通车毫发无损地传到塔顶，绝不会“传话失忆”；② 训练反向传播算梯度（第 1 章 1.3 节链式法则）时，误差梯度能顺着这条直通高速路一脚油门直达第 1 层，不会在中途越乘越小变成 0！</li>
+      </ul>
+    </div>
+    <div class="mini-card">
+      <h4>🎚️ 动作二：Norm（层归一化 LayerNorm）</h4>
+      <p style="margin-bottom:1.2mm;"><strong>大白话：防浮点数爆表的“自动音量稳压器”！</strong></p>
+      <ul>
+        <li>完全呼应<strong>第 1 章 1.6 节的浮点数与数值稳定性</strong>！</li>
+        <li>每做完一次矩阵乘法和 <code>Add</code> 原稿相加，向量里 512 个数字的数值大小就可能会膨胀一圈。连续叠几十层下来，数字很容易像滚雪球一样冲破 <code>65,504</code>，导致计算机浮点数上溢爆表（<code>NaN</code>）。</li>
+        <li><code>Norm</code> 就像音响上的<strong>自动音量均衡器</strong>：每次出模块时，强制把这 512 个数字重新按比例拉回到<strong>“平均值为 0、波动范围约在 <code>[-1, +1]</code> 之间”</strong>的标准音量——只把过大或过小的音量拉回安全区，完全不改变词向量的语义比例！</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>4.3 前馈网络（Feed-Forward Network, FFN）：开完会回个人工位“独立消化” <span class="en">Feed-Forward Network</span></h2>
+  <p>穿过注意力和第一道 <code>Add &amp; Norm</code> 后，每个词都会走进写着 <strong>Feed Forward</strong> 的方框（见图 4-1 右侧）。初学者常问：<em>“刚才在多头注意力里不都已经乘过矩阵了吗？为什么这里还要再过一个前馈网络？”</em></p>
+  <ul>
+    <li><strong>分工完全不同：注意力是“横向开会借信息”，FFN 是“纵向回工位独立思考”</strong>。<br>
+    在多头注意力里，词与词之间在互相刷卡借干货（比如“它”把“狗”和“疲惫”的特征借到了自己身上）；而进入 FFN 后，<strong>词与词之间不再有任何交流</strong>，每个词各自回到自己的独立座位上，把刚刚借来的上下文好好消化提炼一番。</li>
+    <li><strong>内部只有极简三步（升维 → 激活 → 降维）</strong>：
+      <ol>
+        <li><strong>先升维拉宽 4 倍（<code>512 维 → 2048 维</code>）</strong>：乘上一张宽矩阵，就像把一个紧巴巴的包裹摊开在 4 倍宽的大桌面上，让各种细微特征充分暴露出来；</li>
+        <li><strong>过非线性激活开关（<code>ReLU</code>，小于 0 的数直接归零）</strong>：如果只有纯矩阵乘法，叠多少层都等于一张表；加上这道非线性开关，才能过滤掉无效杂音，触发模型在训练时存在 FFN 矩阵里的世界常识（比如看到“疲惫的狗”就联想到“要休息”）；</li>
+        <li><strong>再降维压回原尺寸（<code>2048 维 → 512 维</code>）</strong>：乘上一张窄矩阵，重新打包回标准的 512 维向量，确保能原样塞进上一层继续循环！</li>
+      </ol>
+    </li>
+  </ul>
+
+  <h2>4.4 屋顶出口（Linear + Softmax）：512 维向量是怎么变成下一个单词的？ <span class="en">Top Exit: Linear &amp; Softmax</span></h2>
+  <p>当信号在右塔（解码器）里跑完最后一层（第 6 层）的 FFN 和 <code>Add &amp; Norm</code> 后，就来到了整座大厦的屋顶出口（图 2-1 右上角的编号 ⑨ 和 ⑩）：</p>
+  <ol>
+    <li><strong>⑨ 线性层（Linear，词表打分官）</strong>：此时从右塔顶层出来的，是一个长度为 <code>512</code> 维的浓缩向量（它代表了模型心目中“下一个词应该长什么样”的终极画像）。如果我们的英文词表里一共有 <code>30,000</code> 个单词，<code>Linear</code> 层就是一张形状为 <strong><code>[512 × 30,000]</code></strong> 的大矩阵——拿 <code>[1 × 512]</code> 的向量乘以它（中间 512 抵消），瞬间就得到了 <code>[1 × 30,000]</code> 的一排原始打分（即给词表里全部 3 万个候选单词挨个打了一个匹配分）！</li>
+    <li><strong>⑩ Softmax（概率选词官）</strong>：最后用第 1 章 1.2 节的 <code>Softmax</code>，把这 3 万个原始打分变成加起来等于 <code>100%</code> 的条件概率分布（例如 <code>machine: 89%</code>、<code>deep: 5%</code>、<code>book: 0.01%</code>……），挑出概率第一名的 <strong><code>“machine”</code></strong> 作为本轮生成的单词！</li>
+  </ol>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记（Supporting Blocks Takeaways）</div>
+    <ul>
+      <li><strong>位置编码（Positional Encoding）</strong>：给并行进场的每个词向量叠加上专属的“座位号波纹”，让矩阵运算能分清词的先后语序。</li>
+      <li><strong>Add &amp; Norm 双保镖</strong>：<code>Add</code>（残差连接 <code>X + F(X)</code>）走直通车保留原稿防失忆；<code>Norm</code>（层归一化）把数字拉回 <code>[-1, +1]</code> 防浮点数爆表。</li>
+      <li><strong>FFN 与屋顶出口</strong>：注意力负责横向开会借上下文，<code>FFN</code> 负责回工位“升维 4 倍 → 激活 → 降维”独立消化；塔顶用 <code>Linear + Softmax</code> 给全词表 3 万个词打分选出下一个字！</li>
+    </ul>
+  </div>
+</section>
+
+<section class="chapter" id="ch05">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART III · 第三部分：护航零件与全流程闭眼复盘</div>
+    <h1 class="chapter-title" data-running="第 5 章 · 10 站地铁传送沙盘图与 30 秒闭眼复盘">第 5 章：一气呵成！跟着一句话走完 Transformer 10 站传送全流程</h1>
+    <p class="chapter-subtitle-en">10-Station End-to-End Data Transfer Map, Matrix Shape Trace &amp; 30-Second Memory Formula</p>
+  </div>
+
+  <p>前四章我们已经把数学拼图、双塔全景、多头注意力和四大护航零件逐个拆解完毕。现在到了全书最爽快的收官时刻——<strong>我们把所有碎片串成一条一气呵成的单线流水线，让你哪怕合上书本、闭上眼睛，也能在 30 秒内把整个 Transformer 的传送流程从头到尾完整想起来！</strong></p>
+
+  <h2>5.1 全流程 10 站地铁图：当把 <code>“我 爱 AI”</code> 翻译成 <code>“I love AI”</code> 时发生了什么？ <span class="en">10-Station End-to-End Trace</span></h2>
+  <p>请顺着下面这张<strong>“10 站地铁传送沙盘图”</strong>（图 5-1），重点盯住每一站里<strong>数据的意思</strong>和<strong>矩阵形状（Shape）的变化</strong>：</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 270" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="arr-sub" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E3A5F"/>
+    </marker>
+    <marker id="arr-sub-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E"/>
+    </marker>
+    <marker id="arr-sub-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <rect x="8" y="6" width="744" height="26" rx="5" fill="#1E3A5F"/>
+  <text x="380" y="23" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="700">一张图印在脑海里：一句话在 Transformer 里的 10 站传送地铁图（以“我 爱 AI → I love AI”为例）</text>
+
+  <!-- ROW 1: ENCODER STATIONS (1 -> 5) -->
+  <text x="16" y="48" fill="#1E3A5F" font-size="9.0" font-weight="700">【上半程：左塔编码器 Encoder —— 一次性并行读懂中文原文“我 爱 AI”】</text>
+
+  <!-- Station 1 -->
+  <rect x="12" y="56" width="128" height="72" rx="6" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.4"/>
+  <text x="76" y="73" text-anchor="middle" fill="#1E3A5F" font-size="8.8" font-weight="700">① 分词与查嵌入表</text>
+  <text x="76" y="88" text-anchor="middle" fill="#0F172A" font-size="7.8">“我 / 爱 / AI”</text>
+  <text x="76" y="102" text-anchor="middle" fill="#0F766E" font-size="7.8" font-family="'Consolas', 'Courier New', monospace">形状: [3 × 512]</text>
+  <text x="76" y="116" text-anchor="middle" fill="#64748B" font-size="7.3">3个词各拿512个属性小数</text>
+
+  <line x1="142" y1="92" x2="158" y2="92" stroke="#1E3A5F" stroke-width="1.8" marker-end="url(#arr-sub)"/>
+
+  <!-- Station 2 -->
+  <rect x="161" y="56" width="128" height="72" rx="6" fill="#FFFBEB" stroke="#B45309" stroke-width="1.4"/>
+  <text x="225" y="73" text-anchor="middle" fill="#92400E" font-size="8.8" font-weight="700">② 盖位置印章 (+PE)</text>
+  <text x="225" y="88" text-anchor="middle" fill="#475569" font-size="7.8">加上 1/2/3 号座位波形</text>
+  <text x="225" y="102" text-anchor="middle" fill="#0F766E" font-size="7.8" font-family="'Consolas', 'Courier New', monospace">形状不变: [3 × 512]</text>
+  <text x="225" y="116" text-anchor="middle" fill="#64748B" font-size="7.3">锁死词的先后语序</text>
+
+  <line x1="291" y1="92" x2="307" y2="92" stroke="#1E3A5F" stroke-width="1.8" marker-end="url(#arr-sub)"/>
+
+  <!-- Station 3 -->
+  <rect x="310" y="56" width="142" height="72" rx="6" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.4"/>
+  <text x="381" y="73" text-anchor="middle" fill="#1E3A5F" font-size="8.8" font-weight="700">③ 多头自注意力 + 稳压</text>
+  <text x="381" y="88" text-anchor="middle" fill="#475569" font-size="7.7">变出 Q/K/V，3个词互相刷卡</text>
+  <text x="381" y="102" text-anchor="middle" fill="#0F766E" font-size="7.8" font-family="'Consolas', 'Courier New', monospace">Add&amp;Norm → [3 × 512]</text>
+  <text x="381" y="116" text-anchor="middle" fill="#64748B" font-size="7.3">每个词都装进了全句上下文</text>
+
+  <line x1="454" y1="92" x2="470" y2="92" stroke="#1E3A5F" stroke-width="1.8" marker-end="url(#arr-sub)"/>
+
+  <!-- Station 4 -->
+  <rect x="473" y="56" width="128" height="72" rx="6" fill="#EFF4FA" stroke="#1E3A5F" stroke-width="1.4"/>
+  <text x="537" y="73" text-anchor="middle" fill="#1E3A5F" font-size="8.8" font-weight="700">④ FFN 消化 (×6层循环)</text>
+  <text x="537" y="88" text-anchor="middle" fill="#475569" font-size="7.7">升维 2048 → 激活 → 压回 512</text>
+  <text x="537" y="102" text-anchor="middle" fill="#0F766E" font-size="7.8" font-family="'Consolas', 'Courier New', monospace">重复 6 层 → [3 × 512]</text>
+  <text x="537" y="116" text-anchor="middle" fill="#64748B" font-size="7.3">彻底吃透中文深层含义</text>
+
+  <line x1="603" y1="92" x2="619" y2="92" stroke="#B45309" stroke-width="2" marker-end="url(#arr-sub-a)"/>
+
+  <!-- Station 5 -->
+  <rect x="622" y="56" width="126" height="72" rx="6" fill="#FFFBEB" stroke="#B45309" stroke-width="1.8"/>
+  <text x="685" y="73" text-anchor="middle" fill="#92400E" font-size="8.8" font-weight="700">⑤ 导出原文记忆 K, V</text>
+  <text x="685" y="88" text-anchor="middle" fill="#B45309" font-size="7.8" font-weight="700">左塔使命完成！</text>
+  <text x="685" y="102" text-anchor="middle" fill="#475569" font-size="7.5">把 3 个中文词的 K 和 V</text>
+  <text x="685" y="116" text-anchor="middle" fill="#475569" font-size="7.5">挂在空中供右塔随时查阅</text>
+
+  <!-- Turn-around arrow from Station 5 to Station 6 -->
+  <path d="M 685 128 L 685 144 L 76 144 L 76 164" fill="none" stroke="#B45309" stroke-width="2" stroke-dasharray="4,2" marker-end="url(#arr-sub-a)"/>
+
+  <!-- ROW 2: DECODER STATIONS (6 -> 10) -->
+  <text x="16" y="158" fill="#0F766E" font-size="9.0" font-weight="700">【下半程：右塔解码器 Decoder —— 自回归循环，一次猜一个英文词（当前已吐出 “&lt;起始&gt; I”，正准备猜 “love”）】</text>
+
+  <!-- Station 6 -->
+  <rect x="12" y="166" width="128" height="88" rx="6" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.4"/>
+  <text x="76" y="183" text-anchor="middle" fill="#0F766E" font-size="8.8" font-weight="700">⑥ 已生成词进右塔</text>
+  <text x="76" y="198" text-anchor="middle" fill="#0F172A" font-size="7.8">输入: “&lt;起始&gt; I”</text>
+  <text x="76" y="212" text-anchor="middle" fill="#475569" font-size="7.6">查嵌入表 + 盖位置印章</text>
+  <text x="76" y="226" text-anchor="middle" fill="#0F766E" font-size="7.8" font-family="'Consolas', 'Courier New', monospace">形状: [2 × 512]</text>
+  <text x="76" y="241" text-anchor="middle" fill="#64748B" font-size="7.2">代表当前已写出的2个词</text>
+
+  <line x1="142" y1="210" x2="158" y2="210" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arr-sub-g)"/>
+
+  <!-- Station 7 -->
+  <rect x="161" y="166" width="128" height="88" rx="6" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.4"/>
+  <text x="225" y="183" text-anchor="middle" fill="#0F766E" font-size="8.8" font-weight="700">⑦ 掩码自注意力</text>
+  <text x="225" y="198" text-anchor="middle" fill="#DC2626" font-size="7.7" font-weight="700">戴防剧透眼罩 (-∞)</text>
+  <text x="225" y="212" text-anchor="middle" fill="#475569" font-size="7.5">回顾自己刚写了 “I”</text>
+  <text x="225" y="226" text-anchor="middle" fill="#475569" font-size="7.5">知道主语已经翻译完了</text>
+  <text x="225" y="241" text-anchor="middle" fill="#0F766E" font-size="7.6" font-family="'Consolas', 'Courier New', monospace">Add&amp;Norm → [2 × 512]</text>
+
+  <line x1="291" y1="210" x2="307" y2="210" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arr-sub-g)"/>
+
+  <!-- Station 8 -->
+  <rect x="310" y="166" width="142" height="88" rx="6" fill="#FFFBEB" stroke="#B45309" stroke-width="1.6"/>
+  <text x="381" y="183" text-anchor="middle" fill="#92400E" font-size="8.8" font-weight="700">⑧ 跨塔交叉注意力 ★</text>
+  <text x="381" y="198" text-anchor="middle" fill="#475569" font-size="7.6">右塔拿 “I” 的 Q 去刷第 ⑤ 站</text>
+  <text x="381" y="212" text-anchor="middle" fill="#475569" font-size="7.6">左塔的中文 K：“我”已翻完，</text>
+  <text x="381" y="226" text-anchor="middle" fill="#B45309" font-size="7.7" font-weight="700">90% 注意力锁定中文“爱”的 V!</text>
+  <text x="381" y="241" text-anchor="middle" fill="#0F766E" font-size="7.6" font-family="'Consolas', 'Courier New', monospace">Add&amp;Norm → [2 × 512]</text>
+
+  <line x1="454" y1="210" x2="470" y2="210" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arr-sub-g)"/>
+
+  <!-- Station 9 -->
+  <rect x="473" y="166" width="128" height="88" rx="6" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.4"/>
+  <text x="537" y="183" text-anchor="middle" fill="#0F766E" font-size="8.8" font-weight="700">⑨ FFN + 线性层打分</text>
+  <text x="537" y="198" text-anchor="middle" fill="#475569" font-size="7.5">经 FFN 消化 (×6层) 后，</text>
+  <text x="537" y="212" text-anchor="middle" fill="#475569" font-size="7.5">取最后一个向量乘 Linear</text>
+  <text x="537" y="226" text-anchor="middle" fill="#1E3A5F" font-size="7.6" font-weight="700">给 3 万个英文候选词打分</text>
+  <text x="537" y="241" text-anchor="middle" fill="#0F766E" font-size="7.6" font-family="'Consolas', 'Courier New', monospace">[1×512] → [1×30000]</text>
+
+  <line x1="603" y1="210" x2="619" y2="210" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arr-sub-g)"/>
+
+  <!-- Station 10 -->
+  <rect x="622" y="166" width="126" height="88" rx="6" fill="#0F766E"/>
+  <text x="685" y="184" text-anchor="middle" fill="#FFFFFF" font-size="8.8" font-weight="700">⑩ Softmax 吐字 &amp; 循环</text>
+  <text x="685" y="200" text-anchor="middle" fill="#99F6E4" font-size="8.0" font-weight="700">“love” 概率 94% 胜出!</text>
+  <text x="685" y="216" text-anchor="middle" fill="#FFFFFF" font-size="7.5">把 “love” 拼回第 ⑥ 站入口</text>
+  <text x="685" y="230" text-anchor="middle" fill="#FFFFFF" font-size="7.5">下一轮吐出 “AI” → “&lt;结束&gt;”</text>
+  <text x="685" y="244" text-anchor="middle" fill="#FCD34D" font-size="7.5" font-weight="700">整句翻译大功告成！</text>
+</svg>
+    <div class="figure-caption"><strong>图 5-1</strong>　一图记牢 Transformer 全流程：将中文 <code>“我 爱 AI”</code>（3 个词）翻译成英文 <code>“I love AI”</code> 的 10 站端到端传送沙盘图。注意左塔是一次性并行算完，右塔是每猜出一个新词就循环跑一趟。</div>
+  </div>
+
+  <h3>【上半程：第 ①→⑤ 站】左塔编码器（Encoder）一次性并行吃透中文原文</h3>
+  <ol>
+    <li><strong>第 ① 站：分词与查词嵌入表（Input Embedding）</strong><br>
+    输入中文 <code>“我 爱 AI”</code>，切成 <code>3</code> 个词。去词嵌入表里查出每个词的 <code>512</code> 维属性数字，拼成一张 <strong><code>[3 行 × 512 列]</code></strong> 的矩阵进场。</li>
+    <li><strong>第 ② 站：盖上位置印章（+ Positional Encoding）</strong><br>
+    在 <code>[3 × 512]</code> 矩阵上直接加上第 1、2、3 号座位的正弦/余弦波纹印章。<strong>形状依然是 <code>[3 × 512]</code></strong>，但每个词已经带上了先后顺序坐标。</li>
+    <li><strong>第 ③ 站：多头自注意力 + 残差稳压（Multi-Head Self-Attention + Add &amp; Norm）</strong><br>
+    3 个中文词各自乘矩阵变出 <code>Q、K、V</code>，分成 8 个头同时在会议室里互相刷卡算内积（<code>Q · Kᵀ / √d_k → Softmax → ×V</code>），让每个词都吸收整句话的上下文；出来后加上原稿（<code>Add</code>）并稳压（<code>Norm</code>），<strong>形状依然保持标准的 <code>[3 × 512]</code></strong>。</li>
+    <li><strong>第 ④ 站：前馈网络独立消化（FFN + Add &amp; Norm，连续循环 6 层）</strong><br>
+    每个词各自回工位拉宽到 <code>2048</code> 维消化特征，再压回 <code>512</code> 维并过 <code>Add &amp; Norm</code>。把“第 ③ 站 + 第 ④ 站”垂直重复走满 <strong>6 层</strong>，<strong>输出的形状还是 <code>[3 × 512]</code></strong>，但里面的数字已经变成了浓缩全文精髓的高阶理解！</li>
+    <li><strong>第 ⑤ 站：导出原文记忆（输出左塔的 <code>K</code> 和 <code>V</code>）</strong><br>
+    左塔把第 6 层顶部的最终输出转化成原文的<strong>身份名牌 <code>K</code></strong> 和<strong>干货内容 <code>V</code></strong>，顺着跨塔传送带挂在半空中。<strong>至此，左塔的工作全部结束（整句翻译过程中左塔只需跑这 1 次）！</strong></li>
+  </ol>
+
+  <h3>【下半程：第 ⑥→⑩ 站】右塔解码器（Decoder）逐词接龙循环吐出英文</h3>
+  <p>左塔读完后，右塔开始像打字机一样<strong>一轮只猜一个英文词</strong>（下面展示当第 1 轮已猜出 <code>“I”</code>，正在跑第 2 轮猜 <code>“love”</code> 时的传送过程）：</p>
+  <ol start="6">
+    <li><strong>第 ⑥ 站：已生成的上文进右塔大门（Output Embedding + 位置印章）</strong><br>
+    把目前已经写出来的两个词 <code>“&lt;起始符&gt; I”</code> 送进右塔底部，查英文嵌入表并盖上 1 号、2 号位置印章，形成一张 <strong><code>[2 行 × 512 列]</code></strong> 的矩阵。</li>
+    <li><strong>第 ⑦ 站：戴眼罩的掩码自注意力（Masked Multi-Head Self-Attention + Add &amp; Norm）</strong><br>
+    右塔里的词先自己跟自己开会（戴着 <code>-∞</code> 防剧透眼罩，确保前面的词绝不能偷看后面的词）。算完后，排在最后的 <code>“I”</code> 已经清楚知道：<em>“我是整句话的开头主语，我已经翻译完了！”</em> <strong>输出形状仍是 <code>[2 × 512]</code></strong>。</li>
+    <li><strong>第 ⑧ 站：跨塔交叉注意力——抬头查左塔的中文笔记！（Cross-Attention + Add &amp; Norm）</strong><br>
+    <strong>双塔合璧的核心站！</strong>右塔里的 <code>“I”</code> 举起自己的寻人启事 <strong><code>Q</code></strong>（<em>“主语我翻完了，接下来该翻中文里的谓语动词了！”</em>），去刷第 ⑤ 站左塔挂在空中的中文名牌 <strong><code>K</code></strong>。一算内积 + Softmax：中文里的<strong><code>“爱”</code>获得了 90% 的注意力权重</strong>！于是右塔把中文<code>“爱”</code>的干货 <strong><code>V</code></strong> 打包吸收到自己身上！<strong>输出形状仍是 <code>[2 × 512]</code></strong>。</li>
+    <li><strong>第 ⑨ 站：前馈网络消化（×6 层）+ 屋顶线性层给全词表打分（FFN + Linear）</strong><br>
+    经过 FFN 消化并跑满右塔 6 层后，取出排在最末尾的那个 <code>[1 × 512]</code> 向量（它刚刚吸满了中文“爱”的语义），乘上屋顶的 <code>Linear [512 × 30000]</code> 词表矩阵，瞬间算出 3 万个英文候选词的原始打分 <strong><code>[1 × 30000]</code></strong>！</li>
+    <li><strong>第 ⑩ 站：Softmax 选出冠军词 + 塞回入口继续下一轮循环！</strong><br>
+    3 万个打分过一道 <code>Softmax</code> 变成百分比，英文单词 <strong><code>“love”</code> 以 94% 的压倒性概率胜出！</strong>紧接着，系统把刚出炉的 <code>“love”</code> 拼接到第 ⑥ 站入口（变成 <code>“&lt;起始符&gt; I love”</code>，形状 <code>[3 × 512]</code>），再跑一趟第 ⑥→⑩ 站吐出 <strong><code>“AI”</code></strong>；再跑一趟吐出代表句号结束的 <strong><code>“&lt;结束符 EOS&gt;”</code></strong>——循环正式终止，整句翻译大功告成！</li>
+  </ol>
+
+  <h2>5.2 贯通古今：为什么现在的 ChatGPT / DeepSeek 只留了半座塔？ <span class="en">From Dual-Tower to Modern LLMs</span></h2>
+  <p>看懂了 2017 年的左右双塔，你可能会问：<em>“那昨天《拆开大语言模型》里讲的 Llama 2、Qwen、DeepSeek 和 ChatGPT，它们也是左右两座塔吗？”</em></p>
+  <p><strong>不是！它们是对双塔做了“减法”之后的进化体</strong>——在 2017 年之后，AI 界沿着双塔分出了三条路：</p>
+  <ul>
+    <li><strong>只留左塔（Encoder-only，代表：BERT、搜索向量模型）</strong>：砍掉右塔，只留擅长“双向同时看全句”的左塔。它不会聊天写文章，但做<strong>阅读理解、情感分类、搜索关键词匹配</strong>快如闪电！</li>
+    <li><strong>只留右塔（Decoder-only，代表：GPT 系列、Llama、Qwen、DeepSeek）★当今大模型绝对主流</strong>：研究者发现，其实根本不需要左塔！只要把你的问题和左塔取消掉，直接把<strong><code>“请把‘我爱AI’翻译成英文：”</code></strong>当成右塔第 ⑥ 站的“已生成上文”塞进右塔，右塔顺着往下接龙猜词，自然就会接着吐出 <strong><code>“I love AI”</code></strong>！因为砍掉了左塔和中间的跨塔交叉注意力，整座大楼结构极其纯粹统一，非常适合堆到几百亿、上千亿参数——这就是今天统治世界的大语言模型！</li>
+    <li><strong>保留完整双塔（Encoder-Decoder，代表：原版 Transformer、T5、Whisper 语音识别）</strong>：在专门的机器翻译和语音转文字（左塔读音频波形、右塔吐中英文字幕）领域依然大放异彩。</li>
+  </ul>
+
+  <div class="box box-concept">
+    <div class="box-title">🧠 终极记忆锦囊：30 秒闭眼复盘 Transformer 的“三句口诀”</div>
+    <p>以后无论谁问你 Transformer 的工作流程，或者你几个月后想快速回忆起来，只需在脑海里默念这三句口诀（一共 21 个字）：</p>
+    <ol>
+      <li><strong>“进门两步走”</strong>：先<strong>查嵌入表</strong>（字变向量），再<strong>盖位置章</strong>（加上座位号波纹）。</li>
+      <li><strong>“单层四件套”</strong>：一进<strong>多头注意力</strong>（分裂 Q/K/V，拿 <code>Q·Kᵀ/√d_k</code> 过 Softmax 借来上下文的 <code>V</code>），二过 <strong>Add &amp; Norm</strong>（加原稿防忘、稳压防爆表），三进 <strong>FFN 前馈工位</strong>（拉宽 4 倍独立消化再压回），四过 <strong>Add &amp; Norm</strong>（如果是右塔，中间多一步抬头查左塔 K/V 的交叉注意力）。</li>
+      <li><strong>“出门两步投”</strong>：塔顶先过 <strong>Linear 线性层</strong>（给全词表 3 万候选词打分），再过 <strong>Softmax</strong>（变成百分比挑出最高分词，塞回入口继续猜下一个字，直到命中结束符）！</li>
+    </ol>
+  </div>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记（End-to-End Flow Takeaways）</div>
+    <ul>
+      <li><strong>矩阵形状全程不变（等宽流水线）</strong>：从第 ① 站进门到第 ⑧ 站出塔顶，无论叠多少层，向量矩阵的宽度始终保持不变（如原论文的 <code>512</code> 维，或 Llama 2 7B 的 <code>4096</code> 维），直到塔顶第 ⑨ 站 <code>Linear</code> 才投射成词表大小（如 <code>30,000</code> 维）。</li>
+      <li><strong>左塔并行算一次，右塔循环吐字</strong>：左塔一次性读完原文产出 <code>K, V</code> 记忆；右塔每吐出 1 个新字，都要拼回入口再走一趟，直到吐出 <code>&lt;结束符&gt;</code>。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="chapter" id="appendix">
+  <div class="chapter-header">
+    <div class="chapter-part-label">APPENDIX · 案头速查附录：核心概念一页表与权威学习链接</div>
+    <h1 class="chapter-title" data-running="附录 · 数学与架构一页速查表 &amp; 权威引用链接">附录：数学与架构概念一页速查表 &amp; 延伸学习权威链接</h1>
+    <p class="chapter-subtitle-en">One-Page Plain-English Concept Cheat Sheet &amp; Curated Reference Links for Papers, Videos and Engineering</p>
+  </div>
+
+  <p>本附录将第 1 章的 <strong>6 大最小数学模块</strong>与第 2–5 章的 <strong>Transformer 全部核心零件</strong>浓缩为一张“零公式恐惧”的大白话速查表，并在下半页整理了原版论文、可视化动画与工程微调的官方权威链接，方便你随时按需查阅。</p>
+
+  <h2>A.1 数学地基与 Transformer 核心零件“一句话大白话”速查总表 <span class="en">All-in-One Plain-English Cheat Sheet</span></h2>
+
+  <table class="rules-compact">
+    <thead>
+      <tr><th style="width:16%;">所属模块</th><th style="width:23%;">核心概念 / 术语</th><th style="width:31%;">最简单的大白话直觉</th><th>在 Transformer 流程的哪一站用到？</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="nowrap"><strong>数学拼图 1</strong><br>线性代数表格</td>
+        <td><strong>向量、矩阵、形状、转置（<code>Aᵀ</code>）、矩阵乘法、广播</strong></td>
+        <td>向量是单行属性数组；矩阵是二维表；<strong>转置</strong>是把横表竖过来；<strong>乘法</strong>是中间相同维度抵消、换个滤镜视角；<strong>广播</strong>是小表自动复印对齐大表。</td>
+        <td>全程每一站！尤其是变出 <code>Q/K/V</code> 的线性层乘法，以及算内积前把 <code>K</code> 竖过来的转置 <code>Kᵀ</code>。</td>
+      </tr>
+      <tr>
+        <td class="nowrap"><strong>数学拼图 2</strong><br>距离与百分比</td>
+        <td><strong>内积（点积）、范数（<code>||x||</code>）、Softmax</strong></td>
+        <td><strong>内积</strong>相乘相加测两支箭头方向有多像；<strong>范数</strong>用勾股定理量箭头长度；<strong>Softmax</strong> 用 <code>eˣ / 总和</code> 把正负打分变成加总 100% 的概率饼图。</td>
+        <td>注意力漏斗的第 ① 步（<code>Q·Kᵀ</code> 内积算相似度）、第 ④ 步（Softmax 算权重）及塔顶第 ⑩ 站选词。</td>
+      </tr>
+      <tr>
+        <td class="nowrap"><strong>数学拼图 3</strong><br>微积分传锅</td>
+        <td><strong>偏导、梯度、链式法则</strong></td>
+        <td><strong>偏导</strong>是只拧一个旋钮看误差变多少；<strong>梯度</strong>是所有旋钮偏导拼成的最陡上坡箭头；<strong>链式法则</strong>是多层齿轮放大倍数直接连乘（反向传锅）。</td>
+        <td>模型训练时的<strong>反向传播（Backpropagation）</strong>：把塔顶的猜词误差一路传回每一层矩阵。</td>
+      </tr>
+      <tr>
+        <td class="nowrap"><strong>数学拼图 4</strong><br>概率与扣分尺</td>
+        <td><strong>概率、条件概率 <code>P(B|A)</code>、期望、交叉熵</strong></td>
+        <td><strong>条件概率</strong>是在已知上文 <code>A</code> 时猜下一词 <code>B</code> 的概率；<strong>期望</strong>是按概率百分比加权求和；<strong>交叉熵</strong>是 <code>-ln(猜中正确答案的概率)</code>，猜得越离谱罚分越狠。</td>
+        <td>注意力第 ⑤ 步按百分比抽 <code>V</code> 就是求期望；塔顶第 ⑩ 站输出条件概率，训练时用交叉熵算扣分。</td>
+      </tr>
+      <tr>
+        <td class="nowrap"><strong>数学拼图 5</strong><br>优化学习</td>
+        <td><strong>损失函数（Loss）、梯度下降</strong></td>
+        <td><strong>损失函数</strong>是交叉熵算出的总脱靶海拔高度；<strong>梯度下降</strong>是反着梯度（顺着最陡下坡）每次迈一小步（学习率）拧动参数，直到走入谷底。</td>
+        <td>训练阶段：让模型内部原本随机初始化的权重矩阵自动进化出精准的语法与知识滤镜。</td>
+      </tr>
+      <tr>
+        <td class="nowrap"><strong>数学拼图 6</strong><br>计算机底层</td>
+        <td><strong>浮点数（FP16/BF16）与数值稳定性</strong></td>
+        <td>计算机装小数的二进制盒子容量有限（FP16 最大 65,504），数字太大就会<strong>上溢爆表（变 <code>NaN</code> 死机）</strong>，太小就会<strong>下溢归零</strong>。</td>
+        <td>直接决定了注意力第 ② 步必须<strong>除以 <code>√d_k</code> 降温</strong>，以及每层出口必须加 <strong>LayerNorm 稳压器</strong>！</td>
+      </tr>
+      <tr>
+        <td class="nowrap"><strong>架构核心 1</strong><br>论文 Figure 2</td>
+        <td><strong>注意力（Q / K / V）与多头注意力（Multi-Head）</strong></td>
+        <td><strong>Q 是寻人启事，K 是胸前名牌，V 是兜里干货</strong>（刷名牌算内积 → 按百分比借干货）；<strong>多头</strong>是切成 8 个小分身戴不同眼镜同时审稿再拼接汇总。</td>
+        <td>全流程第 ③ 站（左塔双向互看）、第 ⑦ 站（右塔戴 <code>-∞</code> 眼罩回顾上文）、第 ⑧ 站（右塔抬头查左塔原文）。</td>
+      </tr>
+      <tr>
+        <td class="nowrap"><strong>架构核心 2</strong><br>护航四件套</td>
+        <td><strong>位置编码、Add &amp; Norm、前馈网络（FFN）</strong></td>
+        <td><strong>位置编码</strong>盖座位号波纹；<strong>Add</strong> 走直通车留原稿防失忆；<strong>Norm</strong> 把音量拉回 <code>[-1,+1]</code>；<strong>FFN</strong> 回个人工位拉宽 4 倍独立消化再压回。</td>
+        <td>全流程第 ② 站（位置印章）、第 ③/④/⑦/⑧/⑨ 站的每一层车间内部护航。</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>A.2 权威学习资源与工程实践引用链接（按需进阶查阅） <span class="en">Curated Reference Links</span></h2>
+  <p>当你通过本手册建立起扎实的原理与全流程直觉后，若想进一步对照阅读 2017 年原版英文论文、观看 3D 动态视频演示，或者在工程中了解如何使用开源库调用与微调（如 LoRA）模型，可直接点击或访问以下权威资源：</p>
+
+  <div class="cheat-grid">
+    <div class="cheat-card">
+      <span class="formula-label">📄 1. 原版论文与顶级可视化动画（原理巩固首选）</span>
+      • <strong>2017 原版开山论文《Attention Is All You Need》PDF</strong>：<br>
+        <a href="https://proceedings.neurips.cc/paper_files/paper/2017/file/3f5ee243547dee91fbd053c1c4a845aa-Paper.pdf" target="_blank" style="color:#1E3A5F; word-break:break-all;">https://proceedings.neurips.cc/paper_files/paper/2017/file/3f5ee243547dee91fbd053c1c4a845aa-Paper.pdf</a><br>
+      • <strong>B 站 Transformer 全流程直观动画解析参考视频</strong>：<br>
+        <a href="https://www.bilibili.com/video/BV1fj6vBfEnu/" target="_blank" style="color:#0F766E; word-break:break-all;">https://www.bilibili.com/video/BV1fj6vBfEnu/</a><br>
+      • <strong>Jay Alammar 经典图解博客《The Illustrated Transformer》</strong>：<br>
+        <a href="https://jalammar.github.io/illustrated-transformer/" target="_blank" style="color:#1E3A5F; word-break:break-all;">https://jalammar.github.io/illustrated-transformer/</a>
+      <span class="sub-note">建议：先看本书第 2、3、5 章的大图，再打开原论文第 3–4 页对照，你会发现整篇英文论文瞬间变得无比亲切！</span>
+    </div>
+    <div class="cheat-card">
+      <span class="formula-label">🛠️ 2. 工程调用与微调（LoRA）官方入门指南链接</span>
+      • <strong>Hugging Face 官方大模型免费开源课程（LLM Course）</strong>：<br>
+        <a href="https://huggingface.co/learn/llm-course/zh-CN/chapter1/1" target="_blank" style="color:#1E3A5F; word-break:break-all;">https://huggingface.co/learn/llm-course/zh-CN/chapter1/1</a><br>
+      • <strong>Hugging Face Transformers 极速上手文档（Quicktour）</strong>：<br>
+        <a href="https://huggingface.co/docs/transformers/quicktour" target="_blank" style="color:#0F766E; word-break:break-all;">https://huggingface.co/docs/transformers/quicktour</a><br>
+      • <strong>PEFT / LoRA 参数高效微调官方原理与文档</strong>：<br>
+        <a href="https://huggingface.co/docs/peft/conceptual_guides/lora" target="_blank" style="color:#1E3A5F; word-break:break-all;">https://huggingface.co/docs/peft/conceptual_guides/lora</a><br>
+      • <strong>LLaMA-Factory（零代码网页界面微调开源框架）</strong>：<br>
+        <a href="https://github.com/hiyouga/LLaMA-Factory" target="_blank" style="color:#0F766E; word-break:break-all;">https://github.com/hiyouga/LLaMA-Factory</a>
+      <span class="sub-note">提示：如果未来在业务中需要动手调用或微调模型，无需自己写底层算法，直接参考上述官方文档或零代码微调面板即可。</span>
+    </div>
+  </div>
+
+  <h2>A.3 原理认知 5 步自检清单 &amp; 案头随手笔记 <span class="en">5-Step Intuition Checklist &amp; Notes</span></h2>
+
+  <ul class="checklist">
+    <li><strong>Step 1（6 块数学拼图）</strong>：一看到“转置 <code>Kᵀ</code>”就想起“横表竖过来为了对上形状相乘”；一看到“内积”就想起“测箭头方向像不像”；一看到“除以 <code>√d_k</code>”就想起“防浮点数上溢爆表（NaN）”。</li>
+    <li><strong>Step 2（原论文 Figure 1 双塔全貌）</strong>：能在脑海里画出左塔编码器（读懂原文送出 <code>K, V</code>）和右塔解码器（戴眼罩看已生成词 + 跨塔查左塔 <code>K, V</code> + 塔顶选词）的配合路线。</li>
+    <li><strong>Step 3（原论文 Figure 2 注意力与多头）</strong>：能用“寻人启事 Q、胸前名牌 K、兜里干货 V”讲清楚注意力 5 步漏斗，并明白“多头”就是切成 8 个小分身从不同角度同时审稿。</li>
+    <li><strong>Step 4（护航四件套）</strong>：记住位置编码是“盖座位号波纹”，<code>Add</code> 是“留原稿直通车”，<code>Norm</code> 是“防爆表音量稳压器”，<code>FFN</code> 是“回工位拉宽 4 倍独立消化”。</li>
+    <li><strong>Step 5（10 站全流程闭眼复盘）</strong>：能合上书本，用<strong>“进门两步走、单层四件套、出门两步投”</strong>21 字口诀，在 30 秒内还原一句话从进入大门到吐出译文的完整传送流程！</li>
+  </ul>
+
+  <div class="notes-box">
+    <div class="notes-title">📝 案头学习随手笔记（记录你的流程复盘心得或关键直觉）</div>
+    <div class="note-line"></div>
+    <div class="note-line"></div>
+  </div>
+
+  <div class="colophon">
+    <div><strong>《图解 Transformer：从数学地基到全流程原理（零代码直觉版）》</strong> · 与《拆开大语言模型》《AI 部署硬件识卡与避坑指南》组成完整三部曲</div>
+    <div>Minimal Math · Visual Flow · Zero Code Overhead</div>
+  </div>
+</section>
+
+    </article>
+  </main>
+
+  <!-- Image & SVG Zoom Lightbox -->
+  <div class="modal-backdrop" id="lightbox">
+    <div class="lightbox-content" id="lightboxBody"></div>
+  </div>
+
+  <!-- Interactive Attention & Softmax Simulator -->
+  <div class="modal-backdrop" id="calcModal">
+    <div class="calc-modal">
+      <div class="calc-header">
+        <h3>🧮 注意力打分缩放（÷√d_k）与 Softmax 权重模拟器</h3>
+        <button class="calc-close" id="calcClose" aria-label="关闭">×</button>
+      </div>
+      <div class="calc-grid">
+        <div class="calc-field">
+          <label>“它” 与 “狗” 的内积得分 (Q·Kᵀ)</label>
+          <input type="number" id="simS1" value="68" step="1">
+        </div>
+        <div class="calc-field">
+          <label>“它” 与 “疲惫” 的内积得分</label>
+          <input type="number" id="simS2" value="41" step="1">
+        </div>
+        <div class="calc-field">
+          <label>“它” 与 “马路” 的内积得分</label>
+          <input type="number" id="simS3" value="3.2" step="0.5">
+        </div>
+        <div class="calc-field">
+          <label>是否除以 √d_k 降温？（数值稳定性开关）</label>
+          <select id="simDk">
+            <option value="64" selected>除以 √64 = 8（论文标准单头 64 维）★安全稳定</option>
+            <option value="128">除以 √128 ≈ 11.3（现代大模型单头 128 维）</option>
+            <option value="1">不缩放（除以 1）⚠️ 观察高分独裁与爆表风险</option>
+          </select>
+        </div>
+      </div>
+      <div class="calc-output" id="calcOut"></div>
+    </div>
+  </div>
+
+  <script>
+
+(function() {
+  // 1. Theme switcher (light -> sepia -> dark)
+  const themes = ['light', 'sepia', 'dark'];
+  const themeLabels = { light: '☀️ 纸白', sepia: '📜 护眼', dark: '🌙 夜间' };
+  const themeBtn = document.getElementById('themeBtn');
+  let curTheme = localStorage.getItem('llm_book_theme') || 'light';
+  function applyTheme(t) {
+    curTheme = t;
+    document.documentElement.setAttribute('data-theme', t === 'light' ? '' : t);
+    themeBtn.textContent = themeLabels[t];
+    localStorage.setItem('llm_book_theme', t);
+  }
+  applyTheme(curTheme);
+  themeBtn.addEventListener('click', () => {
+    const next = themes[(themes.indexOf(curTheme) + 1) % themes.length];
+    applyTheme(next);
+  });
+
+  // 2. Font size controls
+  let fontSize = parseInt(localStorage.getItem('llm_book_fs') || '16', 10);
+  function applyFont(sz) {
+    fontSize = Math.min(20, Math.max(13, sz));
+    document.documentElement.style.setProperty('--base-font', fontSize + 'px');
+    localStorage.setItem('llm_book_fs', String(fontSize));
+  }
+  applyFont(fontSize);
+  document.getElementById('fontDec').addEventListener('click', () => applyFont(fontSize - 1));
+  document.getElementById('fontInc').addEventListener('click', () => applyFont(fontSize + 1));
+
+  // 3. Mobile sidebar toggle
+  const sidebar = document.getElementById('sidebar');
+  const menuBtn = document.getElementById('menuBtn');
+  menuBtn.addEventListener('click', () => sidebar.classList.toggle('open'));
+  document.querySelectorAll('.nav-link').forEach(a => {
+    a.addEventListener('click', () => sidebar.classList.remove('open'));
+  });
+
+  // 4. Make front-matter TOC rows clickable
+  const tocIds = ['ch01','ch02','ch03','ch04','ch05','appendix'];
+  document.querySelectorAll('.front-section .toc-item').forEach((item, idx) => {
+    if (tocIds[idx]) {
+      item.addEventListener('click', () => {
+        const el = document.getElementById(tocIds[idx]);
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      });
+    }
+  });
+
+  // 5. Scrollspy & reading progress bar
+  const progressBar = document.getElementById('progressBar');
+  const sections = Array.from(document.querySelectorAll('section[id]'));
+  const navLinks = Array.from(document.querySelectorAll('.nav-link'));
+  function onScroll() {
+    const scrollTop = window.scrollY;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    progressBar.style.width = (docHeight > 0 ? Math.min(100, (scrollTop / docHeight) * 100) : 0) + '%';
+
+    let currentId = sections[0] ? sections[0].id : '';
+    for (const sec of sections) {
+      if (sec.getBoundingClientRect().top <= 130) currentId = sec.id;
+    }
+    navLinks.forEach(a => {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + currentId);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  // 6. Instant full-text search
+  const searchInput = document.getElementById('searchInput');
+  const searchClear = document.getElementById('searchClear');
+  const searchResults = document.getElementById('searchResults');
+  const searchableBlocks = Array.from(document.querySelectorAll('section[id] h1, section[id] h2, section[id] p, section[id] li, section[id] td'));
+
+  function doSearch() {
+    const q = searchInput.value.trim();
+    searchClear.style.display = q ? 'block' : 'none';
+    if (!q) {
+      searchResults.style.display = 'none';
+      searchResults.innerHTML = '';
+      return;
+    }
+    const lower = q.toLowerCase();
+    const hits = [];
+    for (const el of searchableBlocks) {
+      const txt = el.textContent.trim();
+      const idx = txt.toLowerCase().indexOf(lower);
+      if (idx !== -1) {
+        const sec = el.closest('section[id]');
+        const secTitle = sec.querySelector('h1') ? sec.querySelector('h1').textContent.slice(0, 18) : sec.id;
+        const start = Math.max(0, idx - 18);
+        const snippet = txt.slice(start, start + 60).replace(/</g, '&lt;');
+        hits.push({ el, secTitle, snippet, q });
+        if (hits.length >= 12) break;
+      }
+    }
+    searchResults.style.display = 'block';
+    if (!hits.length) {
+      searchResults.innerHTML = '<div>未找到包含 “' + q.replace(/</g, '&lt;') + '” 的内容</div>';
+      return;
+    }
+    searchResults.innerHTML = '<div>找到 ' + hits.length + ' 处匹配（点击跳转）：</div>';
+    hits.forEach(h => {
+      const a = document.createElement('a');
+      a.className = 'search-hit';
+      a.href = '#';
+      const re = new RegExp('(' + h.q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig');
+      a.innerHTML = '<strong>' + h.secTitle + '</strong><br>' + h.snippet.replace(re, '<mark>$1</mark>') + '…';
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        h.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        sidebar.classList.remove('open');
+      });
+      searchResults.appendChild(a);
+    });
+  }
+  searchInput.addEventListener('input', doSearch);
+  searchClear.addEventListener('click', () => { searchInput.value = ''; doSearch(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && document.activeElement !== searchInput && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'INPUT') {
+      e.preventDefault();
+      searchInput.focus();
+    }
+  });
+
+  // 7. Click-to-zoom lightbox
+  const lightbox = document.getElementById('lightbox');
+  const lightboxBody = document.getElementById('lightboxBody');
+  document.querySelectorAll('.figure, .shot-card img').forEach(el => {
+    el.addEventListener('click', () => {
+      lightboxBody.innerHTML = '';
+      if (el.tagName === 'IMG') {
+        const img = document.createElement('img');
+        img.src = el.src;
+        img.alt = el.alt;
+        lightboxBody.appendChild(img);
+      } else {
+        const svg = el.querySelector('svg');
+        if (svg) lightboxBody.appendChild(svg.cloneNode(true));
+      }
+      lightbox.classList.add('open');
+    });
+  });
+  lightbox.addEventListener('click', (e) => {
+    if (e.target === lightbox) lightbox.classList.remove('open');
+  });
+
+  // 8. Interactive Checklist + Desk Notes persistence
+  const savedChecks = JSON.parse(localStorage.getItem('tf_book_checks') || '{}');
+  document.querySelectorAll('.checklist li').forEach((li, i) => {
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = !!savedChecks[i];
+    if (cb.checked) li.classList.add('done-item');
+    const span = document.createElement('span');
+    span.innerHTML = li.innerHTML;
+    li.innerHTML = '';
+    li.appendChild(cb);
+    li.appendChild(span);
+    cb.addEventListener('change', () => {
+      savedChecks[i] = cb.checked;
+      li.classList.toggle('done-item', cb.checked);
+      localStorage.setItem('tf_book_checks', JSON.stringify(savedChecks));
+    });
+  });
+
+  const notesBox = document.querySelector('.notes-box');
+  if (notesBox) {
+    const ta = document.createElement('textarea');
+    ta.className = 'desk-textarea';
+    ta.placeholder = '在这里记录你的数学直觉笔记、Hugging Face pipeline 实验或 LoRA 调参记录（自动保存在当前浏览器）...';
+    ta.value = localStorage.getItem('tf_book_notes') || '';
+    ta.addEventListener('input', () => localStorage.setItem('tf_book_notes', ta.value));
+    notesBox.appendChild(ta);
+  }
+
+  // 9. Interactive Attention & Softmax Scaling Simulator
+  const calcModal = document.getElementById('calcModal');
+  document.getElementById('calcBtn').addEventListener('click', () => calcModal.classList.add('open'));
+  document.getElementById('calcClose').addEventListener('click', () => calcModal.classList.remove('open'));
+  calcModal.addEventListener('click', (e) => { if (e.target === calcModal) calcModal.classList.remove('open'); });
+
+  function updateAttnSim() {
+    const s1 = parseFloat(document.getElementById('simS1').value) || 68;
+    const s2 = parseFloat(document.getElementById('simS2').value) || 41;
+    const s3 = parseFloat(document.getElementById('simS3').value) || 3.2;
+    const dk = parseFloat(document.getElementById('simDk').value) || 64;
+    const scale = Math.sqrt(dk);
+
+    const a1 = s1 / scale, a2 = s2 / scale, a3 = s3 / scale;
+    const maxA = Math.max(a1, a2, a3);
+    const e1 = Math.exp(a1 - maxA), e2 = Math.exp(a2 - maxA), e3 = Math.exp(a3 - maxA);
+    const sumE = e1 + e2 + e3;
+    const p1 = (e1 / sumE) * 100, p2 = (e2 / sumE) * 100, p3 = (e3 / sumE) * 100;
+
+    let warn = dk === 1
+      ? '<span style="color:#DC2626;font-weight:700;">⚠️ 未除以 √d_k（缩放因子=1）：分数过热！最高分几乎独吞 100% 权重，且大数求 eˣ 极易触发 FP16 上溢爆表（NaN）！</span>'
+      : '<span style="color:#0F766E;font-weight:700;">✅ 已除以 √' + dk + ' = ' + scale.toFixed(1) + ' 降温：分数落入安全区，Softmax 概率层次分明且数值极其稳定！</span>';
+
+    document.getElementById('calcOut').innerHTML =
+      '<div>① 原始内积得分 (Q·Kᵀ)：狗=<strong>' + s1 + '</strong> · 疲惫=<strong>' + s2 + '</strong> · 马路=<strong>' + s3 + '</strong></div>' +
+      '<div>② 除以 √d_k (' + scale.toFixed(1) + ') 降温后：狗=<strong>' + a1.toFixed(2) + '</strong> · 疲惫=<strong>' + a2.toFixed(2) + '</strong> · 马路=<strong>' + a3.toFixed(2) + '</strong></div>' +
+      '<div>③ Softmax 注意力百分比：<strong>狗 ' + p1.toFixed(1) + '%</strong> + <strong>疲惫 ' + p2.toFixed(1) + '%</strong> + <strong>马路 ' + p3.toFixed(1) + '%</strong> = <strong>100%</strong></div>' +
+      '<div style="margin-top:4px;font-size:12.5px;">' + warn + '</div>';
+  }
+  ['simS1','simS2','simS3','simDk'].forEach(id => {
+    document.getElementById(id).addEventListener('input', updateAttnSim);
+    document.getElementById(id).addEventListener('change', updateAttnSim);
+  });
+  updateAttnSim();
+})();
+
+  </script>
+</body>
+</html>

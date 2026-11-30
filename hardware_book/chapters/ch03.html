@@ -1,0 +1,115 @@
+<section class="chapter" id="ch03">
+  <div class="chapter-header">
+    <div class="chapter-part-label">PART II · 第二部分：整机配件与纸面验机</div>
+    <h1 class="chapter-title" data-running="第 3 章 · CPU 与整机六大件全景与区分指南">第 3 章：CPU 与整机核心配件——主流厂商、系列分级与六大件区分指南</h1>
+    <p class="chapter-subtitle-en">Complete Taxonomy &amp; Decoders for CPUs, Motherboards, RAM, SSDs, PSUs &amp; Cooling</p>
+  </div>
+
+  <p>很多人装 AI 主机时，要么看到满屏的 <code>i7-14700KF</code>、<code>Ultra 7 265K</code>、<code>R7 9800X3D</code>、<code>E5-2673 v3</code>、<code>EPYC 9654</code> 一头雾水，要么买回来的内存插不进主板、买来的电源线把显卡烧冒烟。本章采用<strong>“先看主流公司与产品谱系 → 再学命名解码与区分方法 → 最后讲 AI 装机避坑”</strong>的结构，把除显卡外的整机六大件一次讲透。</p>
+
+  <h2>3.1 CPU 识卡第一步：主流厂商与三大产品层级全景 <span class="en">CPU Vendors &amp; 3 Tiers</span></h2>
+  <p>在 PC 和服务器世界里，CPU 市场由两大 x86 巨头 <strong>Intel（英特尔，蓝厂）</strong> 和 <strong>AMD（超威，红厂）</strong> 统治（外加自成一体的 <strong>Apple M 系列 / ARM 服务器芯片</strong>）。无论 Intel 还是 AMD，都严格把自家 CPU 划分为<strong>三个互不越界的产品层级</strong>——买 CPU 前，必须先看懂它属于哪一层：</p>
+
+  <table>
+    <thead>
+      <tr><th>产品层级</th><th>Intel（英特尔）产品线</th><th>AMD（超威）产品线</th><th>核心物理特征（怎么一眼区分？）</th><th>在 AI 部署里的真实角色</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>① 家用消费级<br>(Consumer Desktop/Mobile)</strong></td><td><strong>酷睿 Core 系列</strong><br>• 传统：<code>Core i3 / i5 / i7 / i9</code>（1~14代）<br>• 全新：<code>Core Ultra 5 / 7 / 9</code>（200系起）</td><td><strong>锐龙 Ryzen 系列</strong><br>• 桌面：<code>Ryzen 3 / 5 / 7 / 9</code>（1000~9000系）<br>• 移动AI：<code>Ryzen AI 300 / Max+</code></td><td>• 单核频率极高（5.0–6.0 GHz），日常响应飞快<br>• 多带核显（除 F 后缀）<br>• <strong>硬上限：仅 2 通道内存 + 20~28 条 PCIe 通道</strong></td><td><strong>单卡/双卡个人主力机首选</strong>。日常办公写代码极爽；但插 2 张以上显卡通道就不够分，内存带宽也限制在 ~80–100 GB/s。</td></tr>
+      <tr><td><strong>② 发烧工作站级<br>(HEDT / Workstation)</strong></td><td><strong>至强 W 系列</strong><br><code>Xeon W-2400 / W-3400 / W-2500 / W-3500</code></td><td><strong>线程撕裂者 Threadripper</strong><br><code>Threadripper 7000 / PRO 7000 WX</code></td><td>• 巴掌大的巨型 CPU 外壳<br>• 兼顾 5.0GHz 高主频与海量通道：<strong>4~8 通道内存 + 64~128 条 PCIe 5.0</strong></td><td><strong>土豪工作室 4 卡静音桌机</strong>。既能满速插 4 张 4090/5090，又能放办公室当开发机，但 CPU+主板动辄数万元。</td></tr>
+      <tr><td><strong>③ 服务器数据中心级<br>(Server / Datacenter)</strong></td><td><strong>至强 Xeon 服务器系列</strong><br>• 老洋垃圾：<code>Xeon E5-26xx v1~v4</code><br>• 现代：<code>Xeon 铜/银/金/铂金 (Scalable 1~5代)</code> → <code>Xeon 6</code></td><td><strong>霄龙 EPYC 系列</strong><br><code>EPYC 7001 / 7002 / 7003</code>（DDR4）<br><code>EPYC 9004 / 9005</code>（DDR5）</td><td>• 单核频率偏低（2.0–3.8 GHz），<strong>全部无核显</strong><br>• 核心数极多（12~192核），支持双路（1块主板装2颗CPU）<br>• <strong>4~12 通道 ECC 服务器内存 + 40~128 条 PCIe</strong></td><td><strong>两极分化神物</strong>：① 40元的退役老 <code>E5 v3/v4</code> 是千元捡漏机带计算卡的神U；② 现代二手 <code>EPYC</code> 是插 4–8 卡或靠 460GB/s 内存带宽硬跑 671B 大模型的终极武器。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>3.2 CPU 型号逐位拆解器：看懂数字与后缀字母字典 <span class="en">CPU Naming &amp; Suffix Decoder</span></h2>
+  <p>为什么同样叫 i5 或 R7，有的卖 800 元、有的卖 3000 元？有的插上主板亮不了屏？因为秘密全在<strong>代际数字</strong>和<strong>末尾字母后缀</strong>里：</p>
+
+  <div class="figure">
+    {{SVG:svg_cpu_naming_lanes}}
+    <div class="figure-caption"><strong>图 3-1</strong>　Intel 与 AMD 全系 CPU 型号逐位拆解器，以及消费级、工作站级与服务器级三大平台在内存通道与 PCIe 通道上的结构差异。</div>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>阵营与系列</th><th>命名公式与典型拆解案例</th><th>末尾后缀字母全字典（买错一个字母就踩坑！）</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Intel 消费级<br>酷睿 Core</strong></td><td>• <strong>旧命名（1~14代）</strong>：<code>i7 - 14 700 K F</code> → <code>i7</code>=高端档次，<code>14</code>=第14代（2024），<code>700</code>=同代定位（400/500中端，600中高，700高，900旗舰）。<br>• <strong>新命名（2024底起）</strong>：取消“i”，改叫 <code>Core Ultra 7 265K</code>（<code>2</code>=Ultra 第2代，<code>65</code>=定位）。</td><td>• <strong>无后缀</strong>（如 <code>i5-13400</code>）：锁倍频标准版，<strong>自带核显</strong>（拔掉独显也能接显示器）。<br>• <strong><code>K</code></strong>（如 <code>14600K</code>）：解锁功耗与超频，默频更高，自带核显。<br>• <strong><code>F</code> / <code>KF</code></strong>（如 <code>14600KF</code>）：<strong>砍掉核显版！</strong>比带核显便宜 100–200 元，但<strong>主板上的 HDMI 口完全作废</strong>，必须插带显示口的独显才能亮机！<br>• <strong><code>T</code></strong>：35W 节能降频版（性能缩水）；<strong><code>U / P / H / HX</code></strong>：焊在笔记本或迷你主机上的移动版 CPU。</td></tr>
+      <tr><td><strong>AMD 消费级<br>锐龙 Ryzen</strong></td><td>• <strong>命名公式</strong>：<code>Ryzen 7 9 700 X</code> → <code>Ryzen 7</code>=高端档次（R3/R5/R7/R9），首位数字 <code>9</code>=代际（<code>5000系</code>=Zen3 DDR4；<code>7000/9000系</code>=Zen4/Zen5 DDR5；<code>8000G系</code>=移动APU桌面版）。</td><td>• <strong><code>X</code></strong>：高频满血版；<strong>无后缀</strong>（如 <code>R7 7700</code>）：功耗更低、性价比极高。<br>• <strong><code>X3D</code></strong>（如 <code>7800X3D / 9800X3D</code>）：叠加大容量 3D 缓存，<strong>网游帧率神U，但对 GPU 跑大模型几乎零加成</strong>，AI 装机不必多花一两千元买 X3D。<br>• <strong><code>F</code></strong>（如 <code>7500F</code>）：无核显高性价比神U（注意：7000/9000 系非 F 型号均自带基础亮机核显，而老 5000 系除非带 G 否则全系无核显！）。<br>• <strong><code>G / GT</code></strong>（如 <code>8700G</code>）：自带超强核显，但<strong>代价是被砍掉一半 PCIe 通道（仅剩 PCIe 4.0 ×8）</strong>，插独显跑 AI 慎买！</td></tr>
+      <tr><td><strong>Intel 服务器<br>至强 Xeon</strong></td><td>• <strong>老 E5（洋垃圾主力）</strong>：<code>E5 - 2 6 73 v3</code> → <code>2</code>=最高支持双路（两颗CPU），<code>6</code>=LGA2011插槽级别，<code>73</code>=核心/频率编号，<strong><code>v3</code>=第3代 Haswell（支持 DDR3/DDR4），<code>v4</code>=第4代 Broadwell（仅 DDR4）</strong>。<br>• <strong>现代至强 Scalable</strong>：分铜(3)/银(4)/金(5,6)/铂金(8)四档，如 <code>Xeon Gold 6430</code>（第2位数字 <code>4</code>=第4代至强，支持 DDR5 + PCIe 5.0 + AMX 矩阵指令）。</td><td>• <strong><code>L</code></strong>：低功耗版（频率偏低）。<br>• <strong><code>C / OEM 定制型号</code></strong>（如 <code>E5-2673 v3</code>、<code>2680 v4</code>）：微软/阿里等云大厂机房退役下来的海量拆机U，所以才卖 <strong>30–80 元一颗</strong>！<br>• <strong>购买铁律</strong>：认准 <strong>正式版（正显）</strong>，避开早期不稳定的 <code>ES（工程测试版，CPU-Z 不显示完整型号）</code>。</td></tr>
+      <tr><td><strong>AMD 服务器<br>霄龙 EPYC</strong></td><td>• <strong>命名公式</strong>：4 位数字 <code>EPYC 7 5 4 3</code> 或 <code>EPYC 9 6 5 4</code> → 第1位 <code>7</code>=DDR4平台(SP3)，<code>9</code>=DDR5平台(SP5)；第2~3位越大核心越多；<strong>最后1位数字代表 Zen 架构代数</strong>（<code>2</code>=Zen2 罗马，<code>3</code>=Zen3 米兰，<code>4</code>=Zen4 热那亚，<code>5</code>=Zen5 都灵）。</td><td>• <strong><code>P</code></strong>（如 <code>9654P</code>）：<strong>仅限单路主板使用</strong>（比双路版便宜很多，单机装 AI 服务器极具性价比）。<br>• <strong><code>F</code></strong>：高频版；<strong><code>X</code></strong>：超大缓存版；<strong><code>V / K</code></strong>（如 <code>7V13 / 7K62</code>）：云厂商定制退役神U，二手性价比极高。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="box box-tip">
+    <div class="box-title">💡 CPU 包装术语秒懂：盒装 vs 散片 vs 正式版 vs ES 测试版</div>
+    <p>• <strong>盒装（Boxed）</strong>：带原厂彩盒（部分带散热器），享官方 3 年个人送保，价格最贵。<br>
+    • <strong>散片（Tray）</strong>：无彩盒、装在塑料托盘里流出的全新正品的芯片，<strong>性能与盒装 100% 相同</strong>（CPU 极难坏，店保 1~3 年），比盒装便宜 10%–20%，DIY 装机首选！<br>
+    • <strong>正式版（正显） vs ES/QS（工程测试版）</strong>：二手老至强/霄龙必看！<strong>正式版</strong>稳定可靠；<strong>ES 版（Engineering Sample）</strong>是芯片流片早期的测试品，常有 PCIe 掉通道、内存挑条、锁低频等暗病，新手绝对别碰 ES 版。</p>
+  </div>
+
+  <h2>3.3 主板（Motherboard）识卡：主流品牌、芯片组等级与插槽区分 <span class="en">Motherboards &amp; Chipsets</span></h2>
+  <p>CPU 选好后，不能随便买块主板往上按——<strong>Intel 和 AMD 的插槽完全不通，同一家不同代际的插槽也经常换！</strong>学会看主板的<strong>“品牌梯队 + 芯片组字母 + 物理版型”</strong>：</p>
+
+  <table>
+    <thead>
+      <tr><th>区分维度</th><th>分类与命名编码规则</th><th>怎么一眼区分与 AI 装机避坑要点</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>① 主流主板品牌<br>（三大阵营）</strong></td><td>• <strong>消费级御三家+1</strong>：<strong>华硕 (ASUS)</strong>、<strong>微星 (MSI)</strong>、<strong>技嘉 (GIGABYTE)</strong> + <strong>华擎 (ASRock)</strong>（BIOS 最成熟，Above 4G/多卡拆分支持最好）。<br>• <strong>专业服务器大厂</strong>：<strong>超微 (Supermicro)</strong>、<strong>泰安 (TYAN)</strong>、<strong>永擎 (ASRock Rack)</strong>（自带 BMC 远程管理与 AST2400 板载亮机显卡，多卡首选）。<br>• <strong>国产 X99“魔改寨板”</strong>：<strong>华南金牌 (Huananzhi)</strong>、<strong>精粤 (Jginyue)</strong> 等。</td><td>为什么 1200 元 P100 配置单里一块 <code>X99D3</code> 主板只要 130 元？因为它是国内小厂用退役服务器芯片改出来的“寨板”（支持极便宜的 DDR3 服务器内存）。<strong>买这类板子必问卖家一句话：“BIOS 里有没有 Above 4G Decoding 开关？”</strong>——没有这个开关，插 16G/24G 计算卡直接黑屏点不亮！</td></tr>
+      <tr><td><strong>② 芯片组前缀字母<br>（决定扩展能力）</strong></td><td>• <strong>Intel 消费级</strong>：<code>H610/H810</code>（入门丐版） &lt; <strong><code>B760/B860</code>（主流甜点，单卡首选）</strong> &lt; <strong><code>Z790/Z890</code>（旗舰，支持超频与双卡 ×8+×8 拆分）</strong>。<br>• <strong>AMD 消费级</strong>：<code>A620</code>（入门） &lt; <strong><code>B650/B850</code>（主流性价比之王）</strong> &lt; <strong><code>X670E/X870E</code>（旗舰多通道）</strong>。<br>• <strong>服务器/工作站级</strong>：老 E5 用 <code>X99 / C612</code>；至强 W 用 <code>W790</code>；霄龙/撕裂者用 <code>TRX50 / WRX90 / SP3 / SP5</code>。</td><td><strong>单卡 AI 主机</strong>买 <code>B760</code> 或 <code>B650/B850</code> 完全够用，没必要多花两千元买 Z/X 旗舰板。<br><strong>打算插双卡（如双 3090/4090）</strong>：普通 B 系列主板的第二条长插槽往往只有 <code>PCIe ×4</code>（走南桥绕路，带宽慢 4 倍）！双卡必须选支持 <strong>CPU 直连 PCIe ×8 + ×8 拆分</strong> 的 Z790/X670E/服务器主板，且两条插槽之间<strong>物理间距至少隔 3 个槽位</strong>！</td></tr>
+      <tr><td><strong>③ 版型大小与亮机卡<br>(ATX vs MATX)</strong></td><td>• <code>E-ATX</code>（加宽服务器大板） &gt; <code>ATX</code>（标准大板，7个扩展槽） &gt; <code>M-ATX</code>（紧凑中板，4个槽） &gt; <code>ITX</code>（巴掌迷你板，仅1条显卡槽）。</td><td>• 厚重的 3090/4090 或双卡配置，优先选 <strong>ATX 大板 + 大机箱</strong>，M-ATX 小板插完厚显卡会把底部的电源开关跳线孔全挡死！<br>• <strong>亮机卡原理</strong>：当 CPU 无核显（如 E5 或 F 后缀）+ 显卡无视频口（如 P100）同时出现时，机器无法接显示器进 BIOS。此时需花 30–80 元买张二手亮机卡（如 GT610/GTX960，或买自带 <code>AST2400</code> 板载显存的服务器主板）过渡装完 Ubuntu + SSH。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>3.4 内存（RAM）与硬盘（SSD）：代际、颗粒与服务器专用条怎么区分？ <span class="en">RAM &amp; SSD Guide</span></h2>
+  <p>内存和硬盘是新手买二手配件最容易“买回来插不上”的重灾区。记住以下核心分类与防呆铁律：</p>
+
+  <div class="two-col">
+    <div class="mini-card">
+      <h4>🧩 内存（RAM）：普通条 vs 服务器 ECC 条</h4>
+      <ul>
+        <li><strong>主流品牌</strong>：上游原厂颗粒仅三巨头——<strong>海力士 (SK Hynix)、三星 (Samsung)、美光 (Micron)</strong>。消费级常见品牌有金士顿、威刚、宏碁、金百达、光威等。</li>
+        <li><strong>代际防呆（绝对不可混插！）</strong>：<code>DDR3</code>（老 E5+X99D3 用）→ <code>DDR4</code>（2133–3600MHz，12~14代酷睿 / 锐龙5000 / E5 v4 用）→ <code>DDR5</code>（4800–6400MHz+，锐龙7000/9000 / Ultra / EPYC 9004 用）。金手指防呆缺口位置不同，<strong>主板写 DDR4 就绝对插不进 DDR3 或 DDR5</strong>！</li>
+        <li><strong>怎么区分 3 种内存形态？（最关键避坑！）</strong><br>
+          ① <strong>普通台式机条（UDIMM Non-ECC）</strong>：所有家用酷睿/锐龙主板通用。<br>
+          ② <strong>服务器寄存器纠错条（ECC REG / RDIMM）</strong>：条子正中间多一颗寄存器芯片，二手极便宜（32G DDR3/DDR4 仅百元），但<strong>只能在 X99 / 至强 / 霄龙服务器主板上点亮！插普通家用主板 100% 黑屏开机不了</strong>，且严禁与普通条混插！<br>
+          ③ <strong>笔记本短条（SO-DIMM）</strong>：长度只有台式机一半，专供笔记本与迷你主机。</li>
+        <li><strong>AI 容量法则</strong>：系统内存容量应 <strong>≥ 总显存的 1.5–2 倍</strong>（如 16G 显存配 32G 内存，24G 显存配 32–64G），且务必成对插满双通道/四通道。</li>
+      </ul>
+    </div>
+    <div class="mini-card">
+      <h4>💾 硬盘（SSD）：接口协议与颗粒寿命区分</h4>
+      <ul>
+        <li><strong>主流品牌</strong>：三星(Samsung)、西数(WD)、<strong>致态(Zhitai，长江存储原厂颗粒口碑极佳)</strong>、铠侠(Kioxia)、Solidigm（原 Intel 企业级）。</li>
+        <li><strong>怎么区分 3 种接口形态与速度？</strong><br>
+          ① <strong>3.5寸机械硬盘 (HDD)</strong>：仅 0.15 GB/s，加载 20G 模型要等 2 分钟，<strong>严禁放活跃大模型权重</strong>（仅做冷备份）。<br>
+          ② <strong>2.5寸 SATA 固态或 M.2 SATA 协议</strong>：上限被锁死在 <strong>0.55 GB/s</strong>。<br>
+          ③ <strong>M.2 NVMe 固态（AI 标配，口香糖大小直接拧在主板上）</strong>：走 PCIe 通道！<code>PCIe 3.0 ×4 ≈ 3.5 GB/s</code>，<code>PCIe 4.0 ×4 ≈ 7.0 GB/s</code>，加载几十 GB 模型仅需几秒。（企业级还有形似 2.5 寸盘但走 PCIe 通道的高耐久 <strong>U.2 / U.3 固态</strong>，需转接卡）。</li>
+        <li><strong>怎么区分颗粒好坏（TLC vs QLC）？</strong><br>
+          认准 <strong>原厂 TLC 颗粒</strong>（擦写寿命长、掉速慢）；<strong>避开廉价 QLC 颗粒与杂牌拆机颗粒</strong>——大模型动辄几十 GB 连续写入，劣质 QLC 缓外速度会暴跌到比 U 盘还慢（50 MB/s），且极易掉盘丢数据！容量建议 <strong>512GB–1TB NVMe 起步</strong>。</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>3.5 电源（PSU）与散热器：认识正规标准与保命红线 <span class="en">PSU &amp; Cooling Lifelines</span></h2>
+  <p>前面所有配件选错顶多点不亮或跑得慢，唯有<strong>电源（PSU）和计算卡散热选错会物理烧毁硬件</strong>。教你 1 分钟看懂电源与散热分类：</p>
+
+  <table>
+    <thead>
+      <tr><th>配件类别</th><th>主流靠谱品牌与分类标准</th><th>怎么区分接口与 AI 装机保命铁律</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>⚡ 电源 (PSU)<br>（全机心脏）</strong></td><td>• <strong>一线大厂/代工</strong>：海韵(Seasonic)、振华(Super Flower)、长城(Great Wall)、台达(Delta，服务器霸主)、航嘉、酷冷至尊、追风者、海盗船。<br>• <strong>转换效率认证</strong>：<code>80Plus 白牌 &lt; 铜牌 &lt; 金牌 &lt; 白金 &lt; 钛金</code>（认证越高，发热越小、用料越扎实）。<br>• <strong>规范代际</strong>：<strong>ATX 3.0 / 3.1 规范</strong>专为现代高功耗显卡设计，能承受高达 200% 的毫秒级瞬时峰值功耗而不跳电，并原生带 <code>12V-2x6 (16-pin)</code> 4090/5090 新接口。</td><td><strong>三大保命红线</strong>：<br>1. <strong>功率计算公式</strong>：<code>额定瓦数 ≥ (所有显卡 TDP + CPU TDP + 100W) × 1.3</code>（单卡 P100/3060 用正规 550–650W；单卡 3090/4090 用正规 850W–1000W；双卡用 1300W–1600W 或服务器冗余电源）。<br>2. <strong>绝不买百元内虚标杂牌电源！</strong>预算只有 150 元时，宁可买<strong>二手台达/长城服务器拆机电源或二手正规铜牌</strong>，也绝不碰 78 元全新杂牌“700W”！<br>3. <strong>致命线序区分（CPU 8-pin vs 显卡 PCIe 8-pin）</strong>：普通显卡插的是 <code>6+2 pin PCIe 供电线</code>；而 <strong>Tesla P100 / P40 / V100 计算卡尾部的 8-pin 口是 CPU EPS-12V 线序（+12V 与地线位置和普通显卡正好相反）！</strong>硬插普通显卡线通电瞬间必烧，必须用<strong>双 PCIe 8-pin 转 CPU EPS 8-pin 专用转接线</strong>！</td></tr>
+      <tr><td><strong>❄️ 散热系统<br>（CPU 与计算卡）</strong></td><td>• <strong>CPU 散热</strong>：风冷看热管数（<strong>4热管单塔</strong>约50–80元，可压 150W 内的 i5/R5/老E5；<strong>6热管双塔</strong>如利民 PA120 约150元，可压 250W 内的 i7/R9）；360 水冷仅高功耗旗舰或挡显卡风道时才需考虑。<br>• <strong>显卡散热三形态</strong>：消费级开放式三风扇（向机箱内散风，需机箱风道好）vs 工作站涡轮扇（向机箱外排风，适合多卡）vs <strong>数据中心纯被动散热片（无风扇！）</strong>。</td><td><strong>计算卡改装铁律</strong>：<br>所有机房拆机计算卡（<strong>P100 / P40 / V100 / T4 / A10 / A100 PCIe</strong>）出厂都是<strong>没有风扇的纯金属砖头</strong>！直接插家用主板开机跑模型，2 分钟内核心飙破 95°C 触发过热保护掉卡黑屏。<br><strong>解决方法</strong>：淘宝搜对应型号（如“P100 散热风扇”），花 <strong>30–50 元买一套 3D 打印导风罩 + 9733 暴力涡轮风扇（带调速器）</strong>卡在显卡尾部，满载温度可稳稳压在 65–75°C。</td></tr>
+    </tbody>
+  </table>
+
+  <div class="chapter-summary">
+    <div class="chapter-summary-title">📌 本章一句话速记</div>
+    <ul>
+      <li><strong>CPU 先分层级再看后缀</strong>：单卡买消费级中端 <code>i5 / R5</code>（注意 <code>F</code> 无核显、<code>G</code> 砍通道、<code>X3D</code> 无需为 AI 溢价）；千元捡漏用 <code>老 E5 v3/v4 + X99</code>；多卡或大内存跑巨型 MoE 上 <code>EPYC / Xeon Scalable</code>。</li>
+      <li><strong>整机防呆四查</strong>：① 主板芯片组与插槽匹配 CPU，且 BIOS 开 <code>Above 4G Decoding</code>；② 服务器 <code>ECC REG 内存</code>不能插家用主板；③ 权重盘选 <code>NVMe TLC 固态 (≥512G)</code>；④ 电源认准正规品牌足额功率，计算卡必配<strong>涡轮导风罩 + EPS 8-pin 正确转接线</strong>。</li>
+    </ul>
+  </div>
+</section>
